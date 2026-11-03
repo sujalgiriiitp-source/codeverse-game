@@ -2,7 +2,7 @@ import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Float,Grid,Sparkles} from '@react-three/drei';
 import {CanvasTexture,Group,InstancedMesh,Object3D,SRGBColorSpace,Vector3} from 'three';
-import {BUILDINGS,CHALLENGES,DEPOT_WALLS,ITEM_INFO,LOOT,type Building,type MissionId,type V3} from '../game/world';
+import {BUILDINGS,DEPOT_WALLS,ITEM_INFO,challengesForMode,lootForMode,type Building,type MissionId,type V3} from '../game/world';
 import {useGame} from '../game/store';
 
 function Box({p,s,color='#25313a',emissive=false}:{p:V3;s:V3;color?:string;emissive?:boolean}){
@@ -42,14 +42,15 @@ function Windows(){
   return <instancedMesh ref={ref} args={[undefined,undefined,positions.length]} frustumCulled={false}><boxGeometry args={[.65,.60,.035]}/><meshBasicMaterial color="#8caba5" transparent opacity={.45}/></instancedMesh>;
 }
 function Gate(){
-  const solved=useGame(s=>s.solved.includes('primary'));
+  const solved=useGame(s=>s.mode==='combat'||s.solved.includes('primary'));
+  const freeAccess=useGame(s=>s.mode==='combat'&&!s.solved.includes('primary'));
   const door=useRef<Group>(null);
   useFrame((_,dt)=>{if(door.current)door.current.position.y+=( (solved?6.3:0)-door.current.position.y)*Math.min(1,dt*2.5);});
   return <group>
     {[-5.8,5.8].map(x=><Box key={x} p={[x,3,3]} s={[1.3,6,1.4]} color="#47545a"/>)}
     <Box p={[0,6,3]} s={[13,.7,1.5]} color="#39454f"/>
     <Box p={[0,6.39,3.1]} s={[11,.06,1]} color={solved?'#71e6d5':'#d7ff7f'} emissive/>
-    <Sign text={solved?'IDENTITY VERIFIED  ·  GATE OPEN':'01   PRIMARY KEY GATE'} position={[0,7.2,3]} scale={1.3}/>
+    <Sign text={freeAccess?'EXPLORATION ACCESS  ·  GATE OPEN':solved?'IDENTITY VERIFIED  ·  GATE OPEN':'01   PRIMARY KEY GATE'} position={[0,7.2,3]} scale={1.3}/>
     <group ref={door}>
       <Box p={[0,2.7,3]} s={[10.4,5.4,.45]} color="#182b31"/>
       {[-4,-2,0,2,4].map(x=><Box key={x} p={[x,2.7,3.26]} s={[.05,5.4,.035]} color="#b5db75" emissive/>)}
@@ -89,8 +90,8 @@ function Gardens(){
   </group>;
 }
 function LootCaches(){
-  const collected=useGame(s=>s.collected);
-  return <>{LOOT.filter(l=>!collected.includes(l.id)).map(l=><group key={l.id} position={l.position}>
+  const collected=useGame(s=>s.collected),mode=useGame(s=>s.mode);
+  return <>{lootForMode(mode).filter(l=>!collected.includes(l.id)).map(l=><group key={l.id} position={l.position}>
     <mesh position={[0,.08,0]}><cylinderGeometry args={[.65,.75,.16,6]}/><meshStandardMaterial color="#304046"/></mesh>
     <Float speed={3} floatIntensity={.3} rotationIntensity={.2}>
       <mesh position={[0,.65,0]} rotation={[.15,Math.PI/4,0]} castShadow><boxGeometry args={[.55,.55,.55]}/><meshStandardMaterial color={ITEM_INFO[l.kind].color} emissive={ITEM_INFO[l.kind].color} emissiveIntensity={.32} roughness={.3} metalness={.6}/></mesh>
@@ -107,7 +108,8 @@ export function Skyline({lobby=false}:{lobby?:boolean}){
   </group>)}</group>;
 }
 export function City(){
-  const solved=useGame(s=>s.solved);
+  const mode=useGame(s=>s.mode);
+  const extractionReady=useGame(s=>s.mode==='combat'?['active','complete'].includes(s.combat.operations[2].status):['primary','index','join'].every(id=>s.solved.includes(id as MissionId)));
   return <group>
     <mesh rotation={[-Math.PI/2,0,0]} receiveShadow><planeGeometry args={[170,170]}/><meshStandardMaterial color="#18262c" roughness={.88}/></mesh>
     <Grid position={[0,.012,0]} args={[90,90]} cellSize={2} sectionSize={10} cellColor="#34454a" sectionColor="#4e6b6d" cellThickness={.5} sectionThickness={.8} fadeDistance={55} infiniteGrid={false}/>
@@ -115,15 +117,16 @@ export function City(){
     <Box p={[0,.028,-10]} s={[53,.02,5]} color="#29383d"/>
     {Array.from({length:12},(_,i)=><Box key={i} p={[0,.04,20-i*4]} s={[.10,.02,1.6]} color="#647d73" emissive/>)}
     {BUILDINGS.map(b=><CityBuilding key={b.id} b={b}/>)}<Windows/><Gate/><Gardens/>
-    {CHALLENGES.map(c=><Terminal key={c.id} id={c.id} position={c.position} color={c.color}/>)}
+    {challengesForMode(mode).map(c=><Terminal key={c.id} id={c.id} position={c.position} color={c.color}/>)}
+    {mode==='combat'&&<Sign text="NORMALIZATION VAULT  /  OPTIONAL SHIELD" position={[-3,4,-20]} color="#ffbd88" scale={.85}/>}
     <LootCaches/><Skyline/>
     {[-26.7,26.7].map(x=><Box key={x} p={[x,.45,-5]} s={[.25,.9,56]} color="#6a8c86"/>)}
     {[-32.7,22.7].map(z=><Box key={z} p={[0,.45,z]} s={[54,.9,.25]} color="#6a8c86"/>)}
     <Sign text="LANDING ZONE  /  DBMS CITY" position={[0,4,20]} scale={1.1}/>
     <group position={[0,0,-29]}>
-      <mesh rotation={[-Math.PI/2,0,0]} position={[0,.05,0]}><ringGeometry args={[2.4,2.65,48]}/><meshBasicMaterial color={solved.length===3?'#d7ff7f':'#4b676a'} side={2}/></mesh>
-      <Sign text={solved.length===3?'EXTRACTION READY  ·  INTERACT':'EXTRACTION  /  3 SIGNALS REQUIRED'} position={[0,3,0]} scale={1}/>
-      {solved.length===3&&<Sparkles count={30} scale={[4,5,4]} size={3} speed={.6} color="#d7ff7f"/>}
+      <mesh rotation={[-Math.PI/2,0,0]} position={[0,.05,0]}><ringGeometry args={[2.4,2.65,48]}/><meshBasicMaterial color={extractionReady?'#d7ff7f':'#4b676a'} side={2}/></mesh>
+      <Sign text={extractionReady?(mode==='combat'?'EXTRACTION READY  ·  ENTER RING':'EXTRACTION READY  ·  INTERACT'):mode==='combat'?'EXTRACTION  /  COMPLETE OPERATIONS':'EXTRACTION  /  3 SIGNALS REQUIRED'} position={[0,3,0]} scale={1}/>
+      {extractionReady&&<Sparkles count={30} scale={[4,5,4]} size={3} speed={.6} color="#d7ff7f"/>}
     </group>
     {[-24,24].flatMap(x=>[17,-1,-21].map(z=><group key={`${x}/${z}`}>
       <Box p={[x,3.5,z]} s={[.15,7,.15]} color="#4d5e66"/>

@@ -15,3 +15,12 @@ The camera orbits behind the character and shortens its desired distance when a 
 Keep stable entity IDs and typed movement inputs. Move authoritative movement, proximity, rewards and mission validation to a real-time server; never trust this client’s Zustand state, answer index or XP. Introduce a transport adapter, snapshots/interpolation, persistence, authentication and match lifecycle. Run server load and cheating tests before claiming 50–60-player support. Static hosting alone does not provide those systems.
 
 Nex can later use an online tutor adapter. The current guide is explicit scripted content with no fabricated live AI responses. SQL execution needs its own safe sandbox; the current multiple-choice tasks do not execute queries.
+
+## Phase 2 additions
+
+- `game/combat/types.ts`, `config.ts`, `navigation.ts` and `engine.ts`: renderer-independent mutable simulation, bounded projectile/effect pools, enemy state machine, route finding, damage, recovery and missions.
+- `game/store.ts`: bridges interaction/inventory/questions to simulation, publishes HUD snapshots and isolates v1 learning saves from v2 combat saves.
+- `components/CombatWorld.tsx`: runs combat frames only while gameplay is active; updates drone transforms and instanced projectiles/effects without React per-frame state updates.
+- `components/WeaponModel.tsx` and `game/avatar.ts`: original weapon geometry, recoil/flash and procedural action overlays on the original human asset.
+- `components/CombatUI.tsx`: operations, weapon/energy/cooldown HUD, recovery and educational combat recap. `Dialog.tsx` is the shared focus-trapping modal.
+- No authoritative network service exists. Future network adapters should feed commands and replicate snapshots rather than trusting current client-side saves or health calculations.

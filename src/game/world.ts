@@ -1,5 +1,5 @@
-export type MissionId = 'primary' | 'index' | 'join';
-export type ItemKind = 'shield' | 'health' | 'boost' | 'hint';
+export type MissionId = 'primary' | 'index' | 'join' | 'normalization';
+export type ItemKind = 'shield' | 'health' | 'boost' | 'hint' | 'blaster' | 'plasma' | 'ammo' | 'logicBoost' | 'revive';
 export type V3 = [number, number, number];
 export interface Collider { id: string; x: number; z: number; w: number; d: number; h: number }
 export interface Building extends Collider { color: string; accent: string }
@@ -31,6 +31,12 @@ export const CHALLENGES: Challenge[] = [
     hint:'An INNER JOIN keeps only pairs whose join keys match in both tables. Student 2 has no mark; mark 3 has no student.',
     explanation:'Only student_id 1 exists in both tables, so the result is Asha · 92. INNER JOIN combines matching rows; a LEFT JOIN would also keep Kabir with a NULL score.'},
 ];
+export const NORMALIZATION:Challenge={id:'normalization',title:'Normalization Vault',short:'NORMALIZATION',position:[-3,0,-20],color:'#ffbd88',
+  objective:'Stabilize the Normalization Vault',context:'An orders table repeats customer_email on every order. One customer changes their email, but only one row is updated. The archive now has conflicting contact details.',
+  columns:['order_id','customer_id','customer_email'],rows:[['501','7','old@example.test'],['502','7','new@example.test']],
+  question:'Which redesign removes this update anomaly?',options:['Store Customers(customer_id, email) once and reference customer_id from Orders','Delete all customer IDs','Copy the email into more order rows','Use the email as every order ID'],answer:0,
+  hint:'The email depends on the customer, not the order. Keep each fact with the entity it describes.',explanation:'Put customer_email in Customers, keyed by customer_id, and reference that key from Orders. Updating the customer once avoids conflicting copies. Your temporary protection is online.'};
+export const COMBAT_CHALLENGES=[...CHALLENGES,NORMALIZATION];
 export const BUILDINGS: Building[] = [
   {id:'archive-west',x:-13,z:13,w:9,d:8,h:8,color:'#233039',accent:'#70d7cf'},
   {id:'archive-east',x:13,z:13,w:9,d:8,h:11,color:'#29313d',accent:'#c7ef83'},
@@ -64,12 +70,34 @@ export const LOOT: Loot[] = [
   {id:'boost-02',kind:'boost',position:[5,0,-13]},
   {id:'shield-02',kind:'shield',position:[19,0,-12]},
 ];
+export const COMBAT_LOOT:Loot[]=[...LOOT,
+  {id:'blaster-01',kind:'blaster',position:[-.8,0,16.5]},
+  {id:'plasma-01',kind:'plasma',position:[-12.7,0,14.5]},
+  {id:'ammo-01',kind:'ammo',position:[-14,0,12]},
+  {id:'revive-01',kind:'revive',position:[1.8,0,16]},
+  {id:'health-02',kind:'health',position:[-14.5,0,15]},
+  {id:'shield-03',kind:'shield',position:[-12,0,10.5]},
+  {id:'logic-01',kind:'logicBoost',position:[4,0,-7]},
+  {id:'ammo-02',kind:'ammo',position:[13,0,-15]},
+  {id:'health-03',kind:'health',position:[19,0,-16]},
+  {id:'revive-02',kind:'revive',position:[-15,0,-5]},
+  {id:'ammo-03',kind:'ammo',position:[-11,0,-8]},
+  {id:'boost-03',kind:'boost',position:[-17,0,-10]},
+  {id:'logic-02',kind:'logicBoost',position:[-3,0,-19]},
+];
+export function lootForMode(mode:'learning'|'combat'){return mode==='combat'?COMBAT_LOOT:LOOT;}
+export function challengesForMode(mode:'learning'|'combat'){return mode==='combat'?COMBAT_CHALLENGES:CHALLENGES;}
 export const ITEM_INFO: Record<ItemKind,{name:string;description:string;color:string}> = {
-  shield:{name:'Shield cell',description:'Equip a 50-point shield. Combat arrives in a later phase.',color:'#8cbaff'},
+  shield:{name:'Shield battery',description:'Charge your shield to 50. Incoming damage drains shield first.',color:'#8cbaff'},
   health:{name:'Med kit',description:'Restore 30 health. Saved if your health is already full.',color:'#ffb59d'},
   boost:{name:'Speed boost',description:'Move 45% faster for 15 seconds.',color:'#d7ff7f'},
   hint:{name:'Hint card',description:'Reveal a guided explanation in an active challenge.',color:'#bdabff'},
+  blaster:{name:'Energy Blaster',description:'Reliable energy bolts. No ammunition required. Equip from the weapon rack.',color:'#71e6d5'},
+  plasma:{name:'Plasma Rifle',description:'Rapid-fire energy rifle. Twelve shots per magazine; press R to reload.',color:'#ffbd88'},
+  ammo:{name:'Energy ammunition',description:'Load a pack into your reserve: +24 plasma rounds and +10 ability energy.',color:'#f4e58c'},
+  logicBoost:{name:'Logic Boost',description:'Deal 50% more damage for 15 seconds and gain 25 ability energy.',color:'#dba9ff'},
+  revive:{name:'Revive Token',description:'Use while knocked for a 2.5-second self-revive. Checkpoint recovery is always available.',color:'#ff9fae'},
 };
 export function distanceXZ(a:V3,b:V3) { return Math.hypot(a[0]-b[0],a[2]-b[2]); }
 export function availableColliders(solved:MissionId[]) {return solved.includes('primary')?STATIC_COLLIDERS:[...STATIC_COLLIDERS,GATE_COLLIDER];}
-export function missionById(id:MissionId){return CHALLENGES.find(c=>c.id===id)!;}
+export function missionById(id:MissionId){return COMBAT_CHALLENGES.find(c=>c.id===id)!;}

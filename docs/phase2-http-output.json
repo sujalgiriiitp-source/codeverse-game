@@ -1,0 +1,124 @@
+{
+  "scope": "local static HTTP only; not a browser playtest",
+  "files": [
+    {
+      "path": "index.html",
+      "status": 200,
+      "bytes": 714,
+      "sha256": "b1a2b2c7209cc46fea7980e85e5de2de6c8da3a1bf95f6477f22f02b95c16b0d",
+      "exact_match": true
+    },
+    {
+      "path": "assets/CHARACTER-LICENSE.md",
+      "status": 200,
+      "bytes": 858,
+      "sha256": "709e02749c7c904c480d98f883cae63046f589031b5f22249544b13c159eedf6",
+      "exact_match": true
+    },
+    {
+      "path": "assets/barlow-OFL.txt",
+      "status": 200,
+      "bytes": 4377,
+      "sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+      "exact_match": true
+    },
+    {
+      "path": "assets/barlowcondensed-OFL.txt",
+      "status": 200,
+      "bytes": 4377,
+      "sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+      "exact_match": true
+    },
+    {
+      "path": "assets/explorer.glb",
+      "status": 200,
+      "bytes": 280740,
+      "sha256": "61e5dfdff2c160038f8b43ce42a0cd10e46ee163c39bf237214d46d68507ddb1",
+      "exact_match": true
+    },
+    {
+      "path": "assets/fiber-BzJl2FCk.js",
+      "status": 200,
+      "bytes": 483302,
+      "sha256": "ee49ccede0dccb51f602f8fdfc2de6aa829c74b3b02c25957bdd3f795c87b23f",
+      "exact_match": true
+    },
+    {
+      "path": "assets/font-0.ttf",
+      "status": 200,
+      "bytes": 82624,
+      "sha256": "a35caa4687f434d66453c1fe423d7074cfa9fd7ab80c19b0780f3862887d2fc9",
+      "exact_match": true
+    },
+    {
+      "path": "assets/font-1.ttf",
+      "status": 200,
+      "bytes": 81924,
+      "sha256": "91c841fdfa8e7b94ffedbb983a363947ba6ed720f3bbf0c71d48b618053655bc",
+      "exact_match": true
+    },
+    {
+      "path": "assets/font-2.ttf",
+      "status": 200,
+      "bytes": 85876,
+      "sha256": "c15439e7a03af5714282ec1780ff7b0214ec6a7db96300b54928dbcd2569ca0c",
+      "exact_match": true
+    },
+    {
+      "path": "assets/font-3.ttf",
+      "status": 200,
+      "bytes": 85776,
+      "sha256": "74103fd6d41bc32c63aa2e6eb3db619ddb80ce9ca1b1420d5548a23b8ee5d154",
+      "exact_match": true
+    },
+    {
+      "path": "assets/font-4.ttf",
+      "status": 200,
+      "bytes": 87600,
+      "sha256": "3f25dda39ecf9f2519a703b217629fbdfc54fb5e5725bf4aa2b9234e78a2fc04",
+      "exact_match": true
+    },
+    {
+      "path": "assets/font-5.ttf",
+      "status": 200,
+      "bytes": 81448,
+      "sha256": "cc9fb2539cf27df48255982e896d28f544483537cdb41f9fabd741af8992d719",
+      "exact_match": true
+    },
+    {
+      "path": "assets/font-6.ttf",
+      "status": 200,
+      "bytes": 86636,
+      "sha256": "0d85af813fc3ed87db0c6265515689b2eef5cbaf7aab17922528dfc95a2cd73f",
+      "exact_match": true
+    },
+    {
+      "path": "assets/font-7.ttf",
+      "status": 200,
+      "bytes": 87120,
+      "sha256": "7dde307fa887fc65ff5830cfada77a7decc5dae8d3c816c9d39ba3f1af1c4ed7",
+      "exact_match": true
+    },
+    {
+      "path": "assets/index-DlrC73iJ.js",
+      "status": 200,
+      "bytes": 114965,
+      "sha256": "db9a7d28b9ed66d9b61833ab75d90a729a7a1088421f346460f4b14655da69a3",
+      "exact_match": true
+    },
+    {
+      "path": "assets/index-TkJwJg-x.css",
+      "status": 200,
+      "bytes": 55477,
+      "sha256": "00dac25a095d6aed0b8bcd237ca2245688dcdd7d56909d1c9fa65695ed01336f",
+      "exact_match": true
+    },
+    {
+      "path": "assets/three-C2I8f-wf.js",
+      "status": 200,
+      "bytes": 704291,
+      "sha256": "e1d86a9410e4c862f3869a61969ec0213847e87d8b4d800b02953d3d232aa47f",
+      "exact_match": true
+    }
+  ]
+}

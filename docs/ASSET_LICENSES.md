@@ -28,3 +28,7 @@ The city, lobby, buildings, trees, terminals, loot geometry, UI layout, question
 ## Source dependencies
 
 The lockfile records exact dependencies. Their own licenses continue to apply: React, Three.js, React Three Fiber, Drei, Zustand, Vite, TypeScript, Lucide and the test tooling. Run `npm ci` to retrieve the registry packages and their license notices.
+
+## Phase 2 original work
+
+Sentinel drone meshes, energy weapons, energy projectiles, shield/EMP/hit visuals and generated oscillator sound effects are original procedural assets created for this release. No additional third-party assets or libraries were downloaded. The human model and its original walk animation retain the existing Cesium Man attribution. New holding/aim/recoil, damage, pickup, knock, revive and victory actions are procedural pose overlays, not newly licensed motion-capture clips.

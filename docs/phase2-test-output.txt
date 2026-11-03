@@ -1,0 +1,74 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> codeverse@0.2.0 test
+> node --import tsx --test tests/*.test.ts
+
+✔ bundled character loads, has a humanoid skin and plays skeletal animation (26.337339ms)
+✔ cloned avatar stays human-sized after the skeleton animates (44.963676ms)
+✔ primary gate is reachable, while other districts are physically locked (32.298772ms)
+✔ all loot, mission terminals, depot interior and extraction are reachable after unlocking (56.175447ms)
+✔ combat pickup needs proximity and equips a real weapon without duplicating it (6.315557ms)
+✔ combat exploration does not require the Primary Key gate, but learning mode retains it (1.210103ms)
+✔ wrong answers teach the concept without granting a power (1.411076ms)
+✔ challenge rewards integrate shield, Logic Pulse, earned speed and normalization (3.820557ms)
+✔ ammo, Logic Boost and health packs update resources and consume one item (3.710551ms)
+✔ Revive Token is retained while alive and consumed only when revival starts (16.640624ms)
+✔ separate save schemas preserve Phase 1 progress and restore Phase 2 gear (25.981643ms)
+✔ malformed combat saves reject unknown data and bound energy, ammo and inventory (0.883862ms)
+CPU story evidence: 33 fired bolts, 10 defeated sentinels, 0 knock(s), 32.2 simulation seconds. This is not rendered browser QA.
+✔ complete all three combat missions using movement, real projectiles and learned powers (111.06094ms)
+✔ blaster bolts damage and defeat a sentinel through swept hit detection (4.980064ms)
+✔ a wall blocks player projectiles before they reach an enemy (1.434762ms)
+✔ cooldowns, ownership and invalid aim prevent free attacks (0.333503ms)
+✔ plasma consumes its magazine and transfers only available reserve on reload (8.981404ms)
+✔ switching weapons cancels reload without inventing ammunition (9.373195ms)
+✔ Logic Pulse is knowledge-locked and spends earned energy (0.678502ms)
+✔ projectile pool has a fixed capacity and reuses its slots (10.435246ms)
+✔ shield absorbs damage before health and all values stay bounded (1.464637ms)
+✔ knock limits attacks; self-revival restores health with brief protection (3.959135ms)
+✔ bleed-out and checkpoint recovery preserve completed operations and gear (9.219223ms)
+✔ EMP requires energy, disables nearby enemies, and respects cooldown (2.147075ms)
+✔ correct concepts reward meaningful powers exactly once (3.733667ms)
+✔ sentinels patrol, detect, chase and attack with real damage (2.728121ms)
+✔ enemy attacks cannot see or shoot through an opaque wall (0.75023ms)
+✔ an attacked low-health enemy retreats to obstacle cover (1.036933ms)
+✔ enemy returns to patrol after losing the player (1.791779ms)
+✔ difficulty changes enemy durability, reaction time and attack damage (0.170247ms)
+✔ navigation routes around buildings, and every expanded loot cache is reachable (18.484615ms)
+✔ swept geometry handles tunnelling, grazing and parallel segments (0.218138ms)
+✔ camera reticle aim converges on an enemy without targeting through walls (0.400293ms)
+✔ three operations enforce equipment, learning, defense, combat and escape conditions (16.400729ms)
+✔ a destroyed database terminal fails the defense and checkpoint recovery restarts it (0.711632ms)
+✔ simulation is deterministic and clamps stalls rather than skipping combat (4.673953ms)
+✔ action poses cover recoil, damage, pickup, knock, revival and victory (0.347283ms)
+✔ focus-loss input reset releases held attacks and all independent controls (0.169165ms)
+✔ enemy bolts can damage the database terminal during active defense (2.52854ms)
+✔ camera-converged player aim hits a visible sentinel with actual bolts (0.354765ms)
+✔ an expired speed activation does not silently start the final escape (0.281524ms)
+✔ knock falls over time and victory arms animate rather than remaining static (0.179631ms)
+✔ walking is camera relative; running and boost are faster (5.652397ms)
+✔ diagonal movement does not outrun straight movement (0.584741ms)
+✔ jump leaves the ground, does not double jump and lands (0.505021ms)
+✔ closed gate blocks running and jumping; solved gate permits passage (15.537484ms)
+✔ collisions block buildings and a large frame does not tunnel (5.090531ms)
+✔ city bounds keep the avatar on the map (8.19557ms)
+✔ loot requires proximity and can only be picked once (2.908413ms)
+✔ interaction chooses nearby loot and persists the inventory (1.487812ms)
+✔ wrong answers never unlock the Primary Key Gate (4.183484ms)
+✔ correct answers unlock the gate exactly once, including on review (1.590046ms)
+✔ remote challenges and locked districts cannot be activated (0.639408ms)
+✔ consumables apply effects; full health and shield retain unused gear (3.107994ms)
+✔ hint cards are consumed once and only inside an unresolved mission (0.513274ms)
+✔ all three missions and the extraction point are required to finish (0.892535ms)
+✔ continue restores solved missions and gear; new expedition resets them (0.85583ms)
+✔ malformed and unsupported saves fail safely; saved values are bounded (0.404119ms)
+✔ lobby renders both preserved Learning World and Combat Operations launch choices (22.39311ms)
+✔ combat HUD renders accessible desktop weapon actions and independent mobile controls (20.072968ms)
+ℹ tests 60
+ℹ suites 0
+ℹ pass 60
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 946.12456
