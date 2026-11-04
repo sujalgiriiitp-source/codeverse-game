@@ -1,0 +1,153 @@
+{
+  "deploymentId": "dpl_AAD9AKmyxQpMnXiu9AXCeGbrqPgg",
+  "url": "https://codeverse-game-ds0pqa63i-sujalgiriiitp-sources-projects.vercel.app",
+  "environment": "preview",
+  "status": "READY",
+  "localBuildSourceCommit": "6c3537c140e955eb9508c52c06d5f88b9fda55fe",
+  "method": "Vercel deployment source-file tree UID compared with each uploaded file's SHA-1; not an HTTP response hash check",
+  "files": [
+    {
+      "file": "assets/CHARACTER-LICENSE.md",
+      "bytes": 858,
+      "sha1": "1055ac3d6b1466fc8b1a1b2970ef92cf86388600",
+      "vercel_uid": "1055ac3d6b1466fc8b1a1b2970ef92cf86388600",
+      "match": true
+    },
+    {
+      "file": "assets/DSAForest-DWASANAp.js",
+      "bytes": 2527,
+      "sha1": "c88e5d7152be89537badca3be69f475bb19adb29",
+      "vercel_uid": "c88e5d7152be89537badca3be69f475bb19adb29",
+      "match": true
+    },
+    {
+      "file": "assets/OSStation-C33ooOaq.js",
+      "bytes": 1420,
+      "sha1": "ddf606e6c2e9333f371fddd05af24bd1ce4dd213",
+      "vercel_uid": "ddf606e6c2e9333f371fddd05af24bd1ce4dd213",
+      "match": true
+    },
+    {
+      "file": "assets/barlow-OFL.txt",
+      "bytes": 4377,
+      "sha1": "d0dbf6e88cdad08b4270220f0c92fbd7c9fc1c6b",
+      "vercel_uid": "d0dbf6e88cdad08b4270220f0c92fbd7c9fc1c6b",
+      "match": true
+    },
+    {
+      "file": "assets/barlowcondensed-OFL.txt",
+      "bytes": 4377,
+      "sha1": "d0dbf6e88cdad08b4270220f0c92fbd7c9fc1c6b",
+      "vercel_uid": "d0dbf6e88cdad08b4270220f0c92fbd7c9fc1c6b",
+      "match": true
+    },
+    {
+      "file": "assets/explorer.glb",
+      "bytes": 280740,
+      "sha1": "1733e9535e05bc60b9cc404e95b2ccfefb5f740d",
+      "vercel_uid": "1733e9535e05bc60b9cc404e95b2ccfefb5f740d",
+      "match": true
+    },
+    {
+      "file": "assets/fiber-BcDUL_Kq.js",
+      "bytes": 486467,
+      "sha1": "6d50b70c79285610879a6d843efad760dd18e36b",
+      "vercel_uid": "6d50b70c79285610879a6d843efad760dd18e36b",
+      "match": true
+    },
+    {
+      "file": "assets/font-0.ttf",
+      "bytes": 82624,
+      "sha1": "bcaece5a91cd64886126c3302d12591fecb70e9e",
+      "vercel_uid": "bcaece5a91cd64886126c3302d12591fecb70e9e",
+      "match": true
+    },
+    {
+      "file": "assets/font-1.ttf",
+      "bytes": 81924,
+      "sha1": "9a4f4dcfcfcd35c0cc6a2f406cf300d03d314b83",
+      "vercel_uid": "9a4f4dcfcfcd35c0cc6a2f406cf300d03d314b83",
+      "match": true
+    },
+    {
+      "file": "assets/font-2.ttf",
+      "bytes": 85876,
+      "sha1": "aaea65b0c5dfd7ba40f1a7f3326946a593a5e368",
+      "vercel_uid": "aaea65b0c5dfd7ba40f1a7f3326946a593a5e368",
+      "match": true
+    },
+    {
+      "file": "assets/font-3.ttf",
+      "bytes": 85776,
+      "sha1": "39bfaeeb7bd4a94a64020db014cf844e84b910c1",
+      "vercel_uid": "39bfaeeb7bd4a94a64020db014cf844e84b910c1",
+      "match": true
+    },
+    {
+      "file": "assets/font-4.ttf",
+      "bytes": 87600,
+      "sha1": "2e6f67dc2b5a436811ea3c6f030315dc4c4ab61a",
+      "vercel_uid": "2e6f67dc2b5a436811ea3c6f030315dc4c4ab61a",
+      "match": true
+    },
+    {
+      "file": "assets/font-5.ttf",
+      "bytes": 81448,
+      "sha1": "918ca13104d7914e8cd984f9901b18baca84b76a",
+      "vercel_uid": "918ca13104d7914e8cd984f9901b18baca84b76a",
+      "match": true
+    },
+    {
+      "file": "assets/font-6.ttf",
+      "bytes": 86636,
+      "sha1": "9bd81d0ffcab0c2da785f5181f8ef93aea3c21a5",
+      "vercel_uid": "9bd81d0ffcab0c2da785f5181f8ef93aea3c21a5",
+      "match": true
+    },
+    {
+      "file": "assets/font-7.ttf",
+      "bytes": 87120,
+      "sha1": "5bc2c9e130a5d72fc3a5f4c4d99608be2813579b",
+      "vercel_uid": "5bc2c9e130a5d72fc3a5f4c4d99608be2813579b",
+      "match": true
+    },
+    {
+      "file": "assets/index-Bzi_fAk7.css",
+      "bytes": 68020,
+      "sha1": "483f459dd16ff3aff6740eb744433615e11e7afe",
+      "vercel_uid": "483f459dd16ff3aff6740eb744433615e11e7afe",
+      "match": true
+    },
+    {
+      "file": "assets/index-DxK-MmK9.js",
+      "bytes": 218077,
+      "sha1": "6f84782369615ed89889c2952713fadd31269f72",
+      "vercel_uid": "6f84782369615ed89889c2952713fadd31269f72",
+      "match": true
+    },
+    {
+      "file": "assets/three-CAOwUahW.js",
+      "bytes": 704309,
+      "sha1": "72622d08e739f40892ca1646373ce30743b9db41",
+      "vercel_uid": "72622d08e739f40892ca1646373ce30743b9db41",
+      "match": true
+    },
+    {
+      "file": "index.html",
+      "bytes": 714,
+      "sha1": "814a8b07f13b967424d43305bb6043bcf34925f9",
+      "vercel_uid": "814a8b07f13b967424d43305bb6043bcf34925f9",
+      "match": true
+    },
+    {
+      "file": "vercel.json",
+      "bytes": 382,
+      "sha1": "509406f4c8942be81e0ca073b35693ec278bf3de",
+      "vercel_uid": "509406f4c8942be81e0ca073b35693ec278bf3de",
+      "match": true
+    }
+  ],
+  "productionDomainDeployment": "dpl_4nf9quqxDikWUExDEuRrBBJboTg6",
+  "browser": "Redirects to Vercel sign-in; no rendered game result",
+  "sharing": "A new temporary share link was rejected by automatic approval review. No share link was created."
+}
