@@ -44,7 +44,7 @@ export function Character({body,lobby=false}:{body?:React.RefObject<Body>;lobby?
     if(action){action.timeScale=b?.moving?(b.running?1.9:1.1):0;action.paused=!lobby&&!!b&&!b.grounded;}
     if(arms.right&&armBase.right)arms.right.quaternion.copy(armBase.right);
     if(arms.left&&armBase.left)arms.left.quaternion.copy(armBase.left);
-    mixer.update(s.paused||s.panel||s.activeChallenge||down?0:Math.min(dt,.05));
+    mixer.update(s.paused||s.panel||s.activeChallenge||s.activePuzzle||down?0:Math.min(dt,.05));
     if(arms.right&&armBase.right)armBase.right.copy(arms.right.quaternion);
     if(arms.left&&armBase.left)armBase.left.copy(arms.left.quaternion);
     if(!group.current)return;

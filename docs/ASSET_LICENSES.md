@@ -32,3 +32,7 @@ The lockfile records exact dependencies. Their own licenses continue to apply: R
 ## Phase 2 original work
 
 Sentinel drone meshes, energy weapons, energy projectiles, shield/EMP/hit visuals and generated oscillator sound effects are original procedural assets created for this release. No additional third-party assets or libraries were downloaded. The human model and its original walk animation retain the existing Cesium Man attribution. New holding/aim/recoil, damage, pickup, knock, revive and victory actions are procedural pose overlays, not newly licensed motion-capture clips.
+
+## Phase 3 original work
+
+Forest trees and temples, space-station decks/racks/orbits, miniature world previews, block/robot learning artifacts, links, chamber ramps, platform geometry, guided learning content and progression UI are original procedural work. No additional 3D asset packs, external textures, music, AI APIs or dependencies were added. New enemy archetypes reuse the original Phase 2 procedural sentinel mesh. The human model and its existing animation continue under the Cesium Man CC BY 4.0 attribution above.

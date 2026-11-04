@@ -8,7 +8,7 @@ export function intersects(x:number,z:number,c:Collider,r=PLAYER_RADIUS) {
   return (x-closestX)**2+(z-closestZ)**2<r*r;
 }
 /** Fixed small substeps prevent sprint tunnelling. The world is a flat, bounded city. */
-export function stepBody(body:Body,input:MoveInput,dt:number,colliders:Collider[]):Body {
+export function stepBody(body:Body,input:MoveInput,dt:number,colliders:Collider[],surface:(x:number,z:number)=>number=()=>0):Body {
   const b={...body,position:[...body.position] as V3};
   const delta=Math.min(Math.max(dt,0),0.1);
   const length=Math.hypot(input.x,input.z);
@@ -24,7 +24,8 @@ export function stepBody(body:Body,input:MoveInput,dt:number,colliders:Collider[
   if(input.jump&&b.grounded){b.velocityY=7.2;b.grounded=false;}
   b.velocityY-=20*delta;
   b.position[1]+=b.velocityY*delta;
-  if(b.position[1]<=0){b.position[1]=0;b.velocityY=0;b.grounded=true;}
+  const floor=surface(b.position[0],b.position[2]);
+  if(b.position[1]<=floor){b.position[1]=floor;b.velocityY=0;b.grounded=true;}
   const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/0.15));
   for(let n=0;n<steps;n++){
     const x=b.position[0]+dx/steps;
@@ -32,5 +33,7 @@ export function stepBody(body:Body,input:MoveInput,dt:number,colliders:Collider[
     const z=b.position[2]+dz/steps;
     if(z>BOUNDS.minZ+PLAYER_RADIUS&&z<BOUNDS.maxZ-PLAYER_RADIUS&&!colliders.some(c=>intersects(b.position[0],z,c)))b.position[2]=z;
   }
+  const nextFloor=surface(b.position[0],b.position[2]);
+  if(b.position[1]<=nextFloor||body.grounded&&!input.jump&&Math.abs(nextFloor-b.position[1])<.6){b.position[1]=nextFloor;b.velocityY=0;b.grounded=true;}
   return b;
 }

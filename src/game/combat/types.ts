@@ -5,7 +5,7 @@ export type EnemyState='patrol'|'chase'|'attack'|'cover'|'retreat'|'disabled'|'d
 export type OperationId='defender'|'assault'|'escape';
 export type LifeState='alive'|'knocked'|'dead';
 export interface Enemy {
-  id:string;operation:OperationId;active:boolean;state:EnemyState;position:V3;home:V3;
+  id:string;archetype?:string;operation:OperationId;active:boolean;state:EnemyState;position:V3;home:V3;
   health:number;maxHealth:number;heading:number;nextThink:number;nextShot:number;
   disabledUntil:number;hurtAt:number;lastSeen:number;target:V3;path:V3[];pathAt:number;
   patrolIndex:number;coverUntil:number;
@@ -26,6 +26,7 @@ export interface CombatPlayer {
 export interface Operation {id:OperationId;status:'locked'|'ready'|'active'|'complete'|'failed';hold:number;rewarded:boolean}
 export interface CombatEvent {id:number;type:'blaster'|'plasma'|'logic'|'emp'|'hurt'|'knock'|'success'|'notice';message?:string}
 export interface CombatState {
+  arena?:'dbms'|'dsa'|'os';shieldUnlocked?:boolean;empUnlocked?:boolean;precision?:boolean;
   time:number;difficulty:Difficulty;player:CombatPlayer;enemies:Enemy[];projectiles:Projectile[];
   impacts:Impact[];operations:Operation[];solved:MissionId[];collected:number;indexBoostActivated:boolean;
   terminalHealth:number;checkpoint:V3;eventId:number;events:CombatEvent[];kills:number;victoryAt:number;

@@ -1,8 +1,9 @@
 import {useMemo,useRef} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
 import {Color,Group,InstancedMesh,Mesh,MeshBasicMaterial,Object3D,Vector3} from 'three';
-import {availableColliders} from '../game/world';
+import {worldColliders} from '../game/universe/worlds';
 import {input} from '../game/input';
+import {Sign} from './World';
 import {useGame} from '../game/store';
 import {playTone} from '../game/audio';
 import {aimDirection,firePlayer,stepCombat} from '../game/combat/engine';
@@ -20,6 +21,7 @@ function Sentinel({enemy}:{enemy:Enemy}){
     if(glow.current)glow.current.color.set(e.state==='disabled'?'#8cbaff':s.time-e.hurtAt<.15?'#ffffff':e.state==='attack'?'#ff5877':e.state==='retreat'||e.state==='cover'?'#ffbd88':'#bc9cff');
   });
   return <group ref={root}>
+    {enemy.archetype&&<Sign text={enemy.archetype} position={[0,1.4,0]} scale={.35} color="#d6d2ff"/>}
     <group ref={hull}>
       <mesh castShadow><icosahedronGeometry args={[.58,1]}/><meshStandardMaterial color="#243044" roughness={.4} metalness={.7}/></mesh>
       <mesh position={[0,.05,.47]}><boxGeometry args={[.5,.16,.18]}/><meshBasicMaterial ref={glow} color="#ff5877"/></mesh>
@@ -63,13 +65,14 @@ function AbilityEffects(){
   </>;
 }
 function CombatRuntime(){
-  const {camera,gl}=useThree();const direction=useMemo(()=>new Vector3(),[]),publish=useRef(0),audio=useRef(useGame.getState().combat.eventId);
-  const colliders=useMemo(()=>availableColliders(['primary']),[]),enemies=useGame.getState().combat.enemies;
+  const {camera,gl}=useThree();const direction=useMemo(()=>new Vector3(),[]),publish=useRef(0),savedAt=useRef(0),audio=useRef(useGame.getState().combat.eventId);
+  const world=useGame(s=>s.world),solved=useGame(s=>Object.values(s.universe.puzzles).filter(p=>p?.done).map(p=>p!.id).join(','));
+  const colliders=useMemo(()=>worldColliders(world,solved.split(','),true),[world,solved]),enemies=useGame.getState().combat.enemies;
   useFrame((_,dt)=>{
-    const s=useGame.getState();if(s.screen!=='playing'||s.paused||s.panel||s.activeChallenge)return;
+    const s=useGame.getState();if(s.screen!=='playing'||s.paused||s.panel||s.activeChallenge||s.activePuzzle)return;
     const c=s.combat;
     if(input.fire){camera.getWorldDirection(direction);firePlayer(c,aimDirection(c,camera.position.toArray(),direction.toArray(),colliders));}
-    stepCombat(c,dt,colliders);
+    stepCombat(c,dt,colliders);if(c.time-savedAt.current>8){savedAt.current=c.time;s.save();}
     for(const ev of c.events)if(ev.id>audio.current){if(ev.type!=='notice')playTone(ev.type,s.muted);audio.current=ev.id;}
     publish.current+=dt;if(publish.current>=.1){publish.current=0;s.publishCombat();}
     gl.domElement.dataset.combat=JSON.stringify({time:Math.round(c.time*10)/10,life:c.player.status,health:c.player.health,shield:c.player.shield,kills:c.kills,activeBolts:c.projectiles.filter(p=>p.active).length,operations:c.operations.map(o=>({id:o.id,status:o.status}))});

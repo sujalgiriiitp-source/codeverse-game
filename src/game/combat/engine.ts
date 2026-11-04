@@ -1,3 +1,5 @@
+import {WORLDS} from '../universe/worlds';
+import {terrainHeight} from '../universe/surfaces';
 import {SPAWN,CHALLENGES,type Collider,type MissionId,type V3} from '../world';
 import {BLEED_SECONDS,CLIP_SIZE,DIFFICULTY,IMPACT_CAPACITY,PROJECTILE_CAPACITY,RELOAD_SECONDS,REVIVE_SECONDS,WEAPONS} from './config';
 import {distance,findPath,moveToward,nearestCover,segmentBox,segmentSphere,visible} from './navigation';
@@ -14,7 +16,7 @@ export const OPERATION_INFO:Record<OperationId,{title:string;reward:string;recap
   escape:{title:'Index Garden Escape',reward:'Operation complete · +600 XP',recap:'An index maps search keys to record locations. Faster lookup powered a burst of movement speed; indexes also cost storage and write work.'},
 };
 function event(s:CombatState,type:CombatEvent['type'],message?:string){s.events.push({id:++s.eventId,type,message});if(s.events.length>20)s.events.shift();}
-function enemyCenter(e:Enemy):V3{return [e.position[0],1.15,e.position[2]];}
+function enemyCenter(e:Enemy):V3{return [e.position[0],e.position[1]+1.15,e.position[2]];}
 function playerCenter(s:CombatState):V3{return [s.player.position[0],s.player.position[1]+1.1,s.player.position[2]];}
 function makeEnemies(difficulty:Difficulty):Enemy[]{
   return anchors.flatMap(({operation,positions})=>positions.map((position,i)=>({
@@ -23,11 +25,17 @@ function makeEnemies(difficulty:Difficulty):Enemy[]{
     disabledUntil:0,hurtAt:-100,lastSeen:-100,target:[...position] as V3,path:[],pathAt:0,patrolIndex:i,coverUntil:0,
   })));
 }
-export function createCombat(difficulty:Difficulty='easy'):CombatState{
-  return {time:0,difficulty,player:{position:[...SPAWN],health:100,shield:0,status:'alive',energy:20,weapon:'blaster',owned:[],magazine:CLIP_SIZE,reserve:24,
+/** New worlds share the same enemy FSM, projectiles, damage and navigation. */
+function arenaEnemies(difficulty:Difficulty,arena:'dbms'|'dsa'|'os'){
+ const enemies=makeEnemies(difficulty);if(arena==='dbms')return enemies;
+ const positions:V3[]=[[-18,0,3],[18,0,2],[-10,0,-10],[9,0,-9],[-17,0,-23],[17,0,-24]];
+ return enemies.slice(0,positions.length).map((e,i)=>({...e,id:`${arena}-enemy-${i}`,archetype:WORLDS[arena].enemyNames[i%3],active:true,position:[...positions[i]] as V3,home:[...positions[i]] as V3,target:[...positions[i]] as V3}));
+}
+export function createCombat(difficulty:Difficulty='easy',arena:'dbms'|'dsa'|'os'='dbms'):CombatState{
+  return {arena,empUnlocked:arena==='dbms',time:0,difficulty,player:{position:[...SPAWN],health:100,shield:0,status:'alive',energy:20,weapon:'blaster',owned:[],magazine:CLIP_SIZE,reserve:24,
     reloadUntil:0,nextShot:0,shotAt:-100,hurtAt:-100,pickupAt:-100,knockedAt:-100,knockUntil:0,reviving:false,reviveAt:0,revivedAt:-100,
     invulnerableUntil:7,speedUntil:0,logicUntil:0,shieldReadyAt:0,empReadyAt:0,empAt:-100,deaths:0,respawns:0},
-    enemies:makeEnemies(difficulty),projectiles:Array.from({length:PROJECTILE_CAPACITY},()=>({active:false,owner:'player',weapon:'blaster',position:[0,0,0],velocity:[0,0,0],damage:0,life:0,radius:.1})),
+    enemies:arenaEnemies(difficulty,arena),projectiles:Array.from({length:PROJECTILE_CAPACITY},()=>({active:false,owner:'player',weapon:'blaster',position:[0,0,0],velocity:[0,0,0],damage:0,life:0,radius:.1})),
     impacts:Array.from({length:IMPACT_CAPACITY},()=>({active:false,position:[0,0,0],until:0,color:'#fff',size:.2})),
     operations:[{id:'defender',status:'ready',hold:0,rewarded:false},{id:'assault',status:'locked',hold:0,rewarded:false},{id:'escape',status:'locked',hold:0,rewarded:false}],
     solved:[],collected:0,indexBoostActivated:false,terminalHealth:100,checkpoint:[...SPAWN],eventId:0,events:[],kills:0,victoryAt:-100,droppedShots:0,revisionAt:0};
@@ -86,7 +94,7 @@ export function damageEnemy(s:CombatState,e:Enemy,damage:number){
   e.state=e.health/e.maxHealth<.34?'retreat':'chase';return false;
 }
 export function useEMP(s:CombatState){
-  const p=s.player;if(p.status!=='alive'||p.energy<40||p.empReadyAt>s.time)return false;
+  const p=s.player;if(s.empUnlocked===false||p.status!=='alive'||p.energy<40||p.empReadyAt>s.time)return false;
   p.energy-=40;p.empReadyAt=s.time+12;p.empAt=s.time;
   for(const e of s.enemies)if(e.active&&e.state!=='dead'&&distance(e.position,p.position)<=11){e.disabledUntil=s.time+5;e.state='disabled';e.path=[];}
   // EMP also dissipates incoming energy bolts in its radius.
@@ -94,7 +102,7 @@ export function useEMP(s:CombatState){
   event(s,'emp','EMP shockwave: nearby sentinels disabled for 5 seconds.');return true;
 }
 export function rechargeShield(s:CombatState){
-  const p=s.player;if(p.status!=='alive'||!s.solved.includes('primary')||p.shield>=50||p.energy<15||p.shieldReadyAt>s.time)return false;
+  const p=s.player;if(p.status!=='alive'||(!s.solved.includes('primary')&&!s.shieldUnlocked)||p.shield>=50||p.energy<15||p.shieldReadyAt>s.time)return false;
   p.shield=50;p.energy-=15;p.shieldReadyAt=s.time+12;effect(s,playerCenter(s),'#8cbaff',1.4);return true;
 }
 export function rewardConcept(s:CombatState,id:MissionId){
@@ -124,7 +132,8 @@ export function recoverCheckpoint(s:CombatState){
   const p=s.player;p.position=[...s.checkpoint];p.health=100;p.shield=0;p.status='alive';p.reviving=false;p.reloadUntil=0;p.revivedAt=s.time;p.invulnerableUntil=s.time+6;p.respawns++;
   p.magazine=CLIP_SIZE;p.reserve=Math.max(24,p.reserve);p.energy=Math.max(20,p.energy);s.terminalHealth=100;
   for(const shot of s.projectiles)shot.active=false;
-  const fresh=makeEnemies(s.difficulty);
+  const fresh=arenaEnemies(s.difficulty,s.arena??'dbms');
+  if(s.arena&&s.arena!=='dbms'){for(const e of s.enemies)if(e.state!=='dead')Object.assign(e,fresh.find(n=>n.id===e.id),{nextShot:s.time+2});event(s,'notice','Recovered at the world landing zone. Learning and defeated enemies are preserved.');return;}
   for(const op of s.operations){if(op.status==='complete')continue;if(op.status==='failed')op.status='active';op.hold=0;
     s.enemies.filter(e=>e.operation===op.id).forEach(e=>{const initial=fresh.find(n=>n.id===e.id)!;Object.assign(e,initial,{active:op.status==='active'||op.status==='ready',nextShot:s.time+2,nextThink:s.time});});
   }
@@ -167,7 +176,7 @@ export function currentObjective(s:CombatState):{title:string;text:string;progre
   return {title:'All operations complete',text:'The city network is secure. Review your DBMS field notes.',progress:'3 / 3 OPERATIONS'};
 }
 function chooseTarget(s:CombatState,e:Enemy):V3{
-  if(e.operation==='defender'&&s.operations[0].status==='active'&&distance(e.position,s.player.position)>8)return [0,0,5.5];
+  if((!s.arena||s.arena==='dbms')&&e.operation==='defender'&&s.operations[0].status==='active'&&distance(e.position,s.player.position)>8)return [0,0,5.5];
   return s.player.position;
 }
 function thinkEnemy(s:CombatState,e:Enemy,colliders:Collider[]){
@@ -217,7 +226,7 @@ function updateProjectiles(s:CombatState,dt:number,colliders:Collider[]){
     const from=shot.position,to=from.map((n,i)=>n+shot.velocity[i]*dt) as V3;let tHit=1.01,enemy:Enemy|undefined,target:'world'|'player'|'terminal'='world';
     for(const c of colliders){const t=segmentBox(from,to,c,shot.radius);if(t!==null&&t<tHit){tHit=t;enemy=undefined;target='world';}}
     if(shot.owner==='player'){
-      for(const e of s.enemies){if(!e.active||e.state==='dead')continue;const t=segmentSphere(from,to,enemyCenter(e),.65+shot.radius);if(t!==null&&t<tHit){tHit=t;enemy=e;}}
+      for(const e of s.enemies){if(!e.active||e.state==='dead')continue;const t=segmentSphere(from,to,enemyCenter(e),.65+shot.radius+(s.precision?.22:0));if(t!==null&&t<tHit){tHit=t;enemy=e;}}
     }else {
       if(s.player.status==='alive'){const t=segmentSphere(from,to,playerCenter(s),.5+shot.radius);if(t!==null&&t<tHit){tHit=t;target='player';}}
       if(s.operations[0].status==='active'){const t=segmentSphere(from,to,[0,1.1,5.5],.75+shot.radius);if(t!==null&&t<tHit){tHit=t;target='terminal';}}
@@ -238,8 +247,8 @@ export function stepCombat(s:CombatState,dt:number,colliders:Collider[]){
       if(p.reviving&&s.time>=p.reviveAt)finishRevive(s);
       else if(s.time>=p.knockUntil){p.status='dead';p.reviving=false;event(s,'knock','Signal lost. Recover at your secured checkpoint.');}
     }
-    for(const e of s.enemies)updateEnemy(s,e,step,colliders);
-    updateProjectiles(s,step,colliders);updateOperations(s,step);
+    for(const e of s.enemies){updateEnemy(s,e,step,colliders);if(s.arena&&s.arena!=='dbms')e.position[1]=terrainHeight(s.arena,e.position[0],e.position[2]);}
+    updateProjectiles(s,step,colliders);if(!s.arena||s.arena==='dbms')updateOperations(s,step);
     for(const fx of s.impacts)if(fx.active&&fx.until<=s.time)fx.active=false;
   }
 }

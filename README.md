@@ -1,18 +1,47 @@
-# CodeVerse — Phase 2 Combat Operations
+# CodeVerse — Phase 3 Learning Universe
 
-The existing CodeVerse 3D game now includes a single-player combat expedition in DBMS City. Select **Combat Operations** in the lobby. **Learning World** preserves the original Phase 1 expedition, gate progression and separate saved progress.
+Continue the existing Phase 2 game in three worlds: **DBMS City**, **DSA Forest** and **OS Space Station**. Choose a world, choose peaceful **Learning World** or **Combat Operations**, then launch. This is a local single-player game with a real Three.js scene, licensed human avatar, movement, loot, inventory and the shared Phase 2 combat engine.
 
-This is implemented gameplay code with a production build. Rendered Phase 2 gameplay and physical Android controls still require acceptance testing; the testing browser blocked access to this workspace's preview.
+**Verification:** 104 automated tests pass, including the original 60 regression tests. Production compilation and HTTP delivery of all 19 bundled files pass. Rendered Phase 3 3D gameplay, actual mobile multi-touch, visual layout and real-device performance remain unverified because available browsers could not reach the workspace preview. Do not treat CPU simulations as browser gameplay tests.
 
-## Play the included build
+## Play the included production build
 
-Extract the ZIP, open the `CodeVerse_Phase2` folder and run:
+Extract this archive, open `CodeVerse_Phase3`, and run:
 
 ```bash
 python3 PLAY_GAME.py
 ```
 
-Open `http://127.0.0.1:5173/` in a WebGL 2-capable browser. No Node installation is needed for the included build. Choose Combat Operations, then START GAME. The blaster is beside the landing point. Settings lets you choose Easy, Medium or Hard before launch, and High or Low / mobile graphics.
+Open `http://127.0.0.1:5173/` in a browser with WebGL 2. The included build requires Python, but no Node installation. The server binds to your own laptop; the Android phone cannot use the laptop's `127.0.0.1`. Android needs a separately hosted deployment or a deliberately configured local-network server. Phase 3 has not been published.
+
+Use **START GAME / CONTINUE EXPEDITION** to enter the selected world. Pause and **Return to lobby** to travel. Inventory, weapons and learning progress are shared; collected caches and defeated new-world enemies are recorded per world. Each new-world learning beacon offers a workbench. Interact with numbered blocks directly in 3D, or use the workbench's touch/keyboard buttons. Claim a mission reward after the final exercise. Finish all learning sites in a world and interact with its northern extraction beacon.
+
+The new-world **Return to landing zone** action repositions you; it preserves earned learning and collected gear. The existing DBMS **Start a new expedition** retains its original reset behavior for that expedition. Phase 1/2 save keys are retained, and existing combat saves are imported into shared progression.
+
+## Worlds and learning
+
+| World | Locations | Interactive content |
+| --- | --- | --- |
+| DBMS City | Existing Primary Key Gate, Index Garden, JOIN Tower, optional Normalization Vault | Original learning expedition and three combat operations preserved |
+| DSA Forest | Array Valley, Linked List Bridge, Stack Tower, Queue Station, Binary Search Forest, Sorting Arena, Tree Temple, underground Graph Maze | Arrays and shifts; pointers; LIFO/FIFO; binary search; five sorting algorithms; three tree traversals; BFS/DFS and shortest paths |
+| OS Space Station | Process Control, CPU Scheduling, Memory, Deadlock, Synchronization, Virtual Memory, File System | Process tokens; four CPU policies and Gantt metrics; allocation/address translation; resource cycles; mutex/semaphore; FIFO/LRU page replacement; directory/permission/indexed-block operations |
+
+There are **15 new topics and 49 guided exercises**, with meaningful item/ability rewards. Each topic awards 300 XP once. Progress includes local action histories, badges, contextual Nex explanations and recaps. Nex is an offline rule-based guide, with no live AI API.
+
+## Controls
+
+| Action | Desktop | Touch |
+| --- | --- | --- |
+| Move | WASD / arrows | Left joystick |
+| Look | Right drag in combat; drag in learning; wheel zoom | Swipe the world |
+| Run / jump | Shift / Space | RUN / JUMP |
+| Loot / beacon / physical learning block | E | INTERACT / nearby prompt |
+| Attack / reload | Left click / R | FIRE / console Reload |
+| Equip | 1 / 2 / 3 | Weapon rack |
+| EMP / shield | Q / F | EMP / SHIELD |
+| Inventory / Nex / pause | I / N / Escape | Header buttons |
+
+Combat and player movement pause during workbenches; there is no learning-question timer. Basic exploration is open. Optional learning barriers protect side routes. The stack reward powers a moving elevator; the forest's central ramps lead down to the graph chamber. Low quality reduces pixel ratio, shadows and distant details; sustained slow rendering automatically reduces High to Low. No FPS target has been measured or certified.
 
 ## Develop
 
@@ -20,66 +49,28 @@ Open `http://127.0.0.1:5173/` in a WebGL 2-capable browser. No Node installation
 npm ci
 npm test
 npm run dev
-```
-
-```bash
 npm run build
 npm run preview
 ```
 
-Vercel uses Vite, `npm ci`, `npm run build`, output `dist`, Node 24.x. No API keys, backend or new dependencies are required. Hosting Phase 2 is pending authorization; the Phase 1 production deployment was not changed.
+Vercel settings remain Vite, `npm ci`, `npm run build`, output `dist`, Node 24.x. No backend, API key or new dependency was added. World scene modules load on demand. The previous production game has not been changed by this phase.
 
-## Controls
+## Source and Git history
 
-| Action | Desktop | Mobile |
-| --- | --- | --- |
-| Move | WASD / arrows | Movement joystick |
-| Look | Right mouse drag; wheel to zoom | Swipe the world |
-| Sprint / jump | Shift / Space | RUN / JUMP |
-| Fire | Hold left mouse button | Hold FIRE |
-| Equip | 1 blaster / 2 plasma / 3 Logic Pulse | Weapon rack or inventory |
-| Reload plasma | R | Reload in the weapon console |
-| EMP / shield recharge | Q / F | EMP / SHIELD |
-| Loot / terminal | E | INTERACT or nearby prompt |
-| Inventory / Nex | I / N | Header buttons |
-| Pause / back | Escape | Pause button |
-
-Use landscape orientation on mobile. Joystick, camera, fire and sprint have independent pointer handling. Real multi-touch, device performance and layout acceptance tests are pending. Opening an inventory or DBMS question pauses combat; there is no question timer.
-
-## Weapons and resources
-
-- Energy Blaster: 20 damage, 0.34-second cooldown, unlimited basic bolts; physically collect it first.
-- Plasma Rifle: 13 damage, 0.13-second cooldown, twelve-round magazine, 1.6-second reload. Ammo packs add 24 reserve rounds and ten ability energy.
-- Logic Pulse: 48 damage, 0.85-second cooldown, 18 earned energy per shot. Decode JOIN to unlock it.
-- EMP: 40 earned energy, 12-second cooldown, 11 m radius; disables sentinels for five seconds and dissipates incoming enemy bolts in that radius.
-- Health kits restore 30 health. Batteries charge shield to 50. Logic Boost adds 25 energy and 50% damage for 15 seconds. Revive Tokens restore a knocked explorer after a 2.5-second revival. Checkpoint recovery is always available.
-
-Primary Key grants a 50-point shield and unlocks its recharge ability. Index awards a Speed Boost charge. JOIN unlocks Logic Pulse. Optional Normalization grants twelve seconds of protection. Repeating a solved question does not duplicate rewards. Correct concepts and defeated sentinels earn ability energy; the basic blaster remains available if energy or ammunition runs out.
-
-## Three operations
-
-1. **Data Defender:** collect equipment, decode Primary Key, remain near the database terminal for eighteen accumulated seconds and defeat the defense wave. Sentinels can damage the terminal. If it fails, retry from the checkpoint.
-2. **JOIN Tower Assault:** decode INNER JOIN at the tower and defeat its three defenders. Logic Pulse is available as a reward.
-3. **Index Garden Escape:** collect at least three caches, decode Index, activate a Speed Boost and reach northern extraction while pursuers chase you. Killing pursuers is optional.
-
-Each operation awards energy/XP, advances a checkpoint and includes an educational recap. In combat mode the city gate is open for basic exploration; Learning World retains the original locked gate.
-
-## Source and preservation
-
-- Development branch: `phase-2-combat`.
-- Phase 1 source: `main` and `phase-1-preserved` Git tag.
-- The release includes `codeverse-history.bundle`, containing the local source commits and branches. To reconstruct the repository:
+Branch: `phase-3-universe`. Phase 2 baseline: `a86929e`. The archive's `RELEASE_COMMIT.txt` records the packaged source commit. `codeverse-history.bundle` preserves all local branches and tags:
 
 ```bash
 git clone codeverse-history.bundle codeverse
 cd codeverse
-git switch phase-2-combat
+git switch phase-3-universe
 ```
 
-`RELEASE_COMMIT.txt` records the packaged commit. The GitHub connector returned 404 for the expected `sujalgiriiitp-source/codeverse-game` repository; no unrelated repository was created and nothing was pushed. Phase 2 was not deployed to Vercel.
+The available GitHub connection still returns 404 for `sujalgiriiitp-source/codeverse-game`. No new repository was created and Phase 3 was not pushed. No Phase 3 preview or production deployment was made.
 
-## Verification and limits
+See `docs/PHASE3_REPORT.md`, `docs/PHASE3_TEST_REPORT.md`, raw test/build output, HTTP checks, previous-phase reports and `docs/ASSET_LICENSES.md`.
 
-See `docs/PHASE2_TEST_REPORT.md` for the actual results and `docs/PHASE2_REPORT.md` for implementation details, animation scope and remaining acceptance work. Raw test/build output is included. The previous Phase 1 README is retained as `docs/PHASE1_README.md`.
+## Scope and acceptance work
 
-The human model remains Cesium Man, CC BY 4.0, with original explorer materials. Phase 2 weapon and drone geometry is original. The additional human actions use procedural poses/recoil layered over the existing licensed skeletal walk animation; they are not newly imported motion-capture clips. See `docs/ASSET_LICENSES.md`.
+These are original procedural worlds and finite educational simulations. Advanced OS operations and algorithm choices use in-world workbenches alongside physical blocks; they are not a general-purpose OS emulator or coding editor. Enemy archetypes share the existing drone model and FSM, with world-specific names, positions and environments. Ramps/platforms use lightweight height-surface physics. Multiplayer, backend accounts, arbitrary code execution and live AI are outside this phase.
+
+Before promotion, test the actual 3D scene, camera, underground geometry, moving platform, pointer links, sorting motion, collision alignment and combat in a WebGL-enabled browser, plus touch controls and readable layouts on a real Android device.

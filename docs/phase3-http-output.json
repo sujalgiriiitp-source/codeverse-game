@@ -1,0 +1,121 @@
+{
+  "status": "PASS",
+  "files": 19,
+  "checks": [
+    {
+      "path": "assets/CHARACTER-LICENSE.md",
+      "status": 200,
+      "contentType": "text/markdown",
+      "bytes": 858
+    },
+    {
+      "path": "assets/DSAForest-D664r9eA.js",
+      "status": 200,
+      "contentType": "text/javascript",
+      "bytes": 2505
+    },
+    {
+      "path": "assets/OSStation-Kl0TCPl8.js",
+      "status": 200,
+      "contentType": "text/javascript",
+      "bytes": 1420
+    },
+    {
+      "path": "assets/barlow-OFL.txt",
+      "status": 200,
+      "contentType": "text/plain",
+      "bytes": 4377
+    },
+    {
+      "path": "assets/barlowcondensed-OFL.txt",
+      "status": 200,
+      "contentType": "text/plain",
+      "bytes": 4377
+    },
+    {
+      "path": "assets/explorer.glb",
+      "status": 200,
+      "contentType": "model/gltf-binary",
+      "bytes": 280740
+    },
+    {
+      "path": "assets/fiber-BcDUL_Kq.js",
+      "status": 200,
+      "contentType": "text/javascript",
+      "bytes": 486467
+    },
+    {
+      "path": "assets/font-0.ttf",
+      "status": 200,
+      "contentType": "font/ttf",
+      "bytes": 82624
+    },
+    {
+      "path": "assets/font-1.ttf",
+      "status": 200,
+      "contentType": "font/ttf",
+      "bytes": 81924
+    },
+    {
+      "path": "assets/font-2.ttf",
+      "status": 200,
+      "contentType": "font/ttf",
+      "bytes": 85876
+    },
+    {
+      "path": "assets/font-3.ttf",
+      "status": 200,
+      "contentType": "font/ttf",
+      "bytes": 85776
+    },
+    {
+      "path": "assets/font-4.ttf",
+      "status": 200,
+      "contentType": "font/ttf",
+      "bytes": 87600
+    },
+    {
+      "path": "assets/font-5.ttf",
+      "status": 200,
+      "contentType": "font/ttf",
+      "bytes": 81448
+    },
+    {
+      "path": "assets/font-6.ttf",
+      "status": 200,
+      "contentType": "font/ttf",
+      "bytes": 86636
+    },
+    {
+      "path": "assets/font-7.ttf",
+      "status": 200,
+      "contentType": "font/ttf",
+      "bytes": 87120
+    },
+    {
+      "path": "assets/index-DCCimKJe.css",
+      "status": 200,
+      "contentType": "text/css",
+      "bytes": 60775
+    },
+    {
+      "path": "assets/index-DIBOFq7t.js",
+      "status": 200,
+      "contentType": "text/javascript",
+      "bytes": 177301
+    },
+    {
+      "path": "assets/three-CAOwUahW.js",
+      "status": 200,
+      "contentType": "text/javascript",
+      "bytes": 704309
+    },
+    {
+      "path": "index.html",
+      "status": 200,
+      "contentType": "text/html",
+      "bytes": 714
+    }
+  ],
+  "scope": "HTTP responses and exact served bytes only. No browser execution, WebGL rendering, touch or FPS measurements."
+}
