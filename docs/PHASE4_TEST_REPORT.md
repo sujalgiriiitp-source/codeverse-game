@@ -1,0 +1,34 @@
+# Phase 4 automated verification
+
+Date: 4 November 2026. Node 24.22.1. Branch phase-4-multiplayer, base d6fa840.
+
+| Check | Actual result |
+| --- | --- |
+| npm test | 137 passed, 0 failed/cancelled/skipped; about 55.5 seconds |
+| Previous regressions | 104 passed within the full run |
+| New multiplayer checks | 33 passed, including integration parent |
+| npm run build:all | Frontend TypeScript/Vite and backend TypeScript/esbuild passed |
+| node scripts/verify-build.mjs | 19 static HTTP 200/hash matches; compiled backend health/register/profile passed; anonymous profile 401 |
+| Rendered local browser | Attempted; ERR_CONNECTION_REFUSED to workspace loopback |
+| Docker / hosted PostgreSQL | Not run; no Docker or external DB available |
+| Android / sustained FPS / load scale | Not measured |
+
+Raw evidence: phase4-test-output.txt, phase4-build-output.txt, phase4-http-checks.json.
+
+## Coverage
+
+multiplayer-unit.test.ts (8): salted password verification, correct rate windows, finite/bounded input, reconciliation/collision, earned lift/room time, remote interpolation, restricted JOIN grammar, bounded algorithm commands.
+
+multiplayer-persistence.test.ts (5): real disk PostgreSQL close/reopen retaining account/session/XP/inventory/lessons; concurrent duplicate rewards/rollback; atomic teammate reward rollback/retry after injected DB write failure; production configuration refusal; all party capacities and public joins.
+
+multiplayer-client.test.ts (2): two actual frontend RealtimeClient instances over real HTTP/WS, prediction, acknowledgements, interpolation/reconnect; endpoint TLS/credential rejection. A Node WS adapter supplies the Origin header. It does not render React/WebGL.
+
+multiplayer-integration.test.ts (18 including parent): authenticated HTTP and four independent fixtures; ticket/origin security; friend duplicate/recipient checks; bounded shared rooms; movement replay/coordinate rejection; delayed controls/jumps; chat/quick/block/rates; private codes/owner handoff; reconnect; four-client OS room; ready friend-squad matchmaking; timed revival; mission owner/readiness/roles; input-driven proximity lessons; shared projectiles/health/kills; SQL-only final validation and duplicate XP; refresh/logout.
+
+## Exact limits
+
+Connections are real HTTP/WebSocket and database queries use real PostgreSQL. No prerecorded teammate rendering is substituted. The full mission uses two independent clients; the four-player scenario checks shared OS membership/roster, not a human four-player playthrough.
+
+Deterministic server fixture controls arrange knock/invulnerability windows and disable unrelated attacks after the revival test. Lessons use input-driven travel and kill checks use actual projectiles. These fixture changes are not client permissions. The atomic reward test injects a write failure and verifies real transactional rollback/retry.
+
+Loopback delay is not internet packet-loss/jitter testing. No two-rendered-browser pass, Android result, independent security audit, hosted PostgreSQL result, container execution or production load result is claimed. Passing automated tests is not production certification.

@@ -1,76 +1,82 @@
-# CodeVerse — Phase 3 Learning Universe
+# CodeVerse — Phase 4 Multiplayer
 
-Continue the existing Phase 2 game in three worlds: **DBMS City**, **DSA Forest** and **OS Space Station**. Choose a world, choose peaceful **Learning World** or **Combat Operations**, then launch. This is a local single-player game with a real Three.js scene, licensed human avatar, movement, loot, inventory and the shared Phase 2 combat engine.
+The existing React/Three.js learning game now has a real Node/TypeScript WebSocket service: accounts, friends, Solo/Duo/Trio/Squad parties, shared rooms, chat, cooperative combat and persistent server-validated learning. Phase 1–3 solo gameplay remains available.
 
-**Verification:** 104 automated tests pass, including the original 60 regression tests. Production compilation and HTTP delivery of all 19 bundled files pass. Rendered Phase 3 3D gameplay, actual mobile multi-touch, visual layout and real-device performance remain unverified because available browsers could not reach the workspace preview. Do not treat CPU simulations as browser gameplay tests.
+**Verified:** 137 automated tests pass (104 earlier regressions plus 33 multiplayer tests). Frontend and backend production builds pass. All 19 compiled frontend files pass HTTP/hash checks; the compiled backend passes authentication/HTTP smoke checks. Two rendered multiplayer browsers, Android controls and sustained device performance remain unverified.
 
-## Play the included production build
+Phase 3 production is already live at https://codeverse-game-smoky.vercel.app/ and was not overwritten. Earlier packaging reports saying it was unpublished predate its subsequent deployment. Any Phase 4 frontend preview is listed in docs/PHASE4_DEPLOYMENT_RESULT.md; no public multiplayer backend is claimed.
 
-Extract this archive, open `CodeVerse_Phase3`, and run:
+## Run multiplayer locally
+
+Use Node 24 and two terminals in this directory:
+
+```bash
+npm ci
+npm run dev:server
+```
+
+```bash
+npm run dev
+```
+
+Open http://localhost:5173 in two separate browser profiles or browsers. Choose PLAY ONLINE → PROFILE, use backend http://localhost:8080, and register different accounts. Passwords require at least 12 characters. The endpoint is public configuration; do not put credentials in it.
+
+Create a room in one profile and join from the other. For squads, search the other username, accept the friend request, create a Duo/Trio/Squad and invite that accepted friend. Every member must connect and mark ready before leader matchmaking. Public topic parties and public rooms are discoverable in online panels.
+
+For Database Restoration, select DBMS City and Cooperative Mission, join at least two real players, mark each ready and let the owner start. Complete the assigned Primary Key/JOIN/Index roles near their terminals, defeat three shared defenders, then have the validator submit the matching Restricted SQL at the Primary Key terminal. Contributor rewards commit atomically and once per round.
+
+Without DATABASE_URL, development uses actual PostgreSQL in PGlite, persisted in .codeverse-data. Restart retains accounts, sessions, progress, inventory and history. Combat rooms are process instances and close on restart. Production requires separate PostgreSQL.
+
+## Play the packaged build
+
+Extract the archive and enter CodeVerse_Phase4:
 
 ```bash
 python3 PLAY_GAME.py
 ```
 
-Open `http://127.0.0.1:5173/` in a browser with WebGL 2. The included build requires Python, but no Node installation. The server binds to your own laptop; the Android phone cannot use the laptop's `127.0.0.1`. Android needs a separately hosted deployment or a deliberately configured local-network server. Phase 3 has not been published.
+This serves the included offline-capable frontend on http://127.0.0.1:5173 without Node. For multiplayer also run npm ci and npm run start:server, then configure http://localhost:8080 in Profile. The compiled server is included; npm installs its dependencies. Use consistent localhost/127.0.0.1 origins if cookie restoration matters.
 
-Use **START GAME / CONTINUE EXPEDITION** to enter the selected world. Pause and **Return to lobby** to travel. Inventory, weapons and learning progress are shared; collected caches and defeated new-world enemies are recorded per world. Each new-world learning beacon offers a workbench. Interact with numbered blocks directly in 3D, or use the workbench's touch/keyboard buttons. Claim a mission reward after the final exercise. Finish all learning sites in a world and interact with its northern extraction beacon.
+## Implemented scope
 
-The new-world **Return to landing zone** action repositions you; it preserves earned learning and collected gear. The existing DBMS **Start a new expedition** retains its original reset behavior for that expedition. Phase 1/2 save keys are retained, and existing combat saves are imported into shared progression.
+| Area | Behavior |
+| --- | --- |
+| Identity | Salted scrypt hashes, expiring opaque sessions, rotating HttpOnly refresh cookie, one-use WS tickets, three avatar palettes, privacy |
+| Real players | Server-owned positions/health/gear, prediction/reconciliation, remote interpolation, actual lobby teammates, reconnect grace |
+| Social | Accepted friendships, invitations, public topic parties, capacities 1/2/3/4, readiness, private/friends/public/squad rooms |
+| Worlds | DBMS City, DSA Forest, OS Station with shared exploration and individual server-validated lessons |
+| Cooperation | Assigned DBMS restoration roles, recorded contributions, shared weapon support, result and recap |
+| Practice | Bounded Restricted SQL/Algorithm Steps, evaluated output, run/submit and one-time XP |
+| Combat | Shared AI/projectiles/damage, gear, shield support, EMP, timed teammate revival and recovery |
+| Communication | Room/party chat/history, quick commands, pings, emotes, local mute, persistent block and basic reports |
+| Persistence | PostgreSQL schema for users, sessions, friends, parties, rooms, lessons, inventory, rewards, badges, chat, reports |
 
-## Worlds and learning
+Structured assigned-role missions currently cover DBMS restoration. DSA/OS provide shared exploration, learning, practice and combat. Restricted exercises do not execute arbitrary JavaScript, Python or SQL against application tables. Collaborative source editing and voice chat are future work.
 
-| World | Locations | Interactive content |
-| --- | --- | --- |
-| DBMS City | Existing Primary Key Gate, Index Garden, JOIN Tower, optional Normalization Vault | Original learning expedition and three combat operations preserved |
-| DSA Forest | Array Valley, Linked List Bridge, Stack Tower, Queue Station, Binary Search Forest, Sorting Arena, Tree Temple, underground Graph Maze | Arrays and shifts; pointers; LIFO/FIFO; binary search; five sorting algorithms; three tree traversals; BFS/DFS and shortest paths |
-| OS Space Station | Process Control, CPU Scheduling, Memory, Deadlock, Synchronization, Virtual Memory, File System | Process tokens; four CPU policies and Gantt metrics; allocation/address translation; resource cycles; mutex/semaphore; FIFO/LRU page replacement; directory/permission/indexed-block operations |
-
-There are **15 new topics and 49 guided exercises**, with meaningful item/ability rewards. Each topic awards 300 XP once. Progress includes local action histories, badges, contextual Nex explanations and recaps. Nex is an offline rule-based guide, with no live AI API.
-
-## Controls
-
-| Action | Desktop | Touch |
-| --- | --- | --- |
-| Move | WASD / arrows | Left joystick |
-| Look | Right drag in combat; drag in learning; wheel zoom | Swipe the world |
-| Run / jump | Shift / Space | RUN / JUMP |
-| Loot / beacon / physical learning block | E | INTERACT / nearby prompt |
-| Attack / reload | Left click / R | FIRE / console Reload |
-| Equip | 1 / 2 / 3 | Weapon rack |
-| EMP / shield | Q / F | EMP / SHIELD |
-| Inventory / Nex / pause | I / N / Escape | Header buttons |
-
-Combat and player movement pause during workbenches; there is no learning-question timer. Basic exploration is open. Optional learning barriers protect side routes. The stack reward powers a moving elevator; the forest's central ramps lead down to the graph chamber. Low quality reduces pixel ratio, shadows and distant details; sustained slow rendering automatically reduces High to Low. No FPS target has been measured or certified.
-
-## Develop
+## Validate and deploy
 
 ```bash
-npm ci
 npm test
-npm run dev
-npm run build
-npm run preview
+npm run build:all
+node scripts/verify-build.mjs
 ```
 
-Vercel settings remain Vite, `npm ci`, `npm run build`, output `dist`, Node 24.x. No backend, API key or new dependency was added. World scene modules load on demand. The previous production game has not been changed by this phase.
+Frontend: Vercel/Vite, npm ci, npm run build, output dist, Node 24.x. Set public VITE_REALTIME_URL to the HTTPS backend origin before building. Backend: persistent Node/container host with WS upgrades, DATABASE_URL, NODE_ENV=production and exact ALLOWED_ORIGINS. See docs/PHASE4_DEPLOYMENT.md.
 
-## Source and Git history
+Dockerfile.multiplayer and local PostgreSQL Compose are provided but were not container-tested (Docker unavailable). The external pg adapter needs a hosted PostgreSQL check.
 
-Branch: `phase-3-universe`. Phase 2 baseline: `a86929e`. The archive's `RELEASE_COMMIT.txt` records the packaged source commit. `codeverse-history.bundle` preserves all local branches and tags:
+WASD/arrows move; Shift runs; Space jumps; E interacts/revives; I inventory; N Nex; Escape local controls; drag looks; wheel zooms. Combat: left-click fire, R reload, 1/2/3 equip, Q EMP, F shield. Existing touch controls remain. Online panels pause local controls while the server continues.
+
+## Source and history
+
+Branch phase-4-multiplayer, base Phase 3 d6fa840c0d8fa8d1dcf5dee6a44abd6c7d9d43cf. RELEASE_COMMIT.txt identifies the packaged commit; codeverse-history.bundle preserves local history.
 
 ```bash
 git clone codeverse-history.bundle codeverse
 cd codeverse
-git switch phase-3-universe
+git switch phase-4-multiplayer
 ```
 
-The available GitHub connection still returns 404 for `sujalgiriiitp-source/codeverse-game`. No new repository was created and Phase 3 was not pushed. No Phase 3 preview or production deployment was made.
+Authenticated GitHub account: sujalgiriiitp-source. Existing repository sujalgiriiitp-source/codeverse-game still returns 404. No push is claimed and no new repository was created.
 
-See `docs/PHASE3_REPORT.md`, `docs/PHASE3_TEST_REPORT.md`, raw test/build output, HTTP checks, previous-phase reports and `docs/ASSET_LICENSES.md`.
-
-## Scope and acceptance work
-
-These are original procedural worlds and finite educational simulations. Advanced OS operations and algorithm choices use in-world workbenches alongside physical blocks; they are not a general-purpose OS emulator or coding editor. Enemy archetypes share the existing drone model and FSM, with world-specific names, positions and environments. Ramps/platforms use lightweight height-surface physics. Multiplayer, backend accounts, arbitrary code execution and live AI are outside this phase.
-
-Before promotion, test the actual 3D scene, camera, underground geometry, moving platform, pointer links, sorting motion, collision alignment and combat in a WebGL-enabled browser, plus touch controls and readable layouts on a real Android device.
+Read docs/PHASE4_REPORT.md, PHASE4_TEST_REPORT.md, PHASE4_MULTICLIENT_REPORT.md, PHASE4_ARCHITECTURE.md, PHASE4_ACCEPTANCE.md and ASSET_LICENSES.md. Previous README retained in docs/PHASE3_README.md.

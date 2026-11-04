@@ -1,4 +1,5 @@
 import {Sparkles} from '@react-three/drei';
+import {onlineBridge} from '../../network/bridge';
 import {useGame} from '../../game/store';
 import {FOREST_OBSTACLES,ARRAY_BARRIER,LINK_BARRIER} from '../../game/universe/worlds';
 import {ExitBeacon,LearningSites,NeonTrees,Solid,WorldCaches} from './WorldElements';
@@ -15,7 +16,7 @@ export default function DSAForest(){const puzzles=useGame(s=>s.universe.puzzles)
  {[12,-1,-14,-27].map(z=><Solid key={z} p={[0,.04,z]} size={[46,.025,.16]} color="#478f76" glow/>)}
  {[-26.8,26.8].map(x=><Solid key={x} p={[x,.1,-5]} size={[.14,.2,56]} color="#63dda8" glow/>)}
  {FOREST_OBSTACLES.map(c=><group key={c.id}><Solid p={[c.x,c.h/2,c.z]} size={[c.w,c.h,c.d]} color={c.id.startsWith('tree')?'#31574a':'#38545e'}/>{c.id.startsWith('tree')?<mesh position={[c.x,c.h,c.z]}><icosahedronGeometry args={[2,0]}/><meshStandardMaterial color="#36a57e" emissive="#278b74" emissiveIntensity={.25}/></mesh>:<Solid p={[c.x,c.h,c.z]} size={[c.w+.5,.12,c.d+.5]} color="#6effc6" glow/>}</group>)}
- {[{c:ARRAY_BARRIER,id:'array' as const},{c:LINK_BARRIER,id:'linked' as const}].map(({c,id})=>!puzzles[id]?.done&&<mesh key={id} position={[c.x,c.h/2,c.z]}><boxGeometry args={[c.w,c.h,c.d]}/><meshStandardMaterial color="#ffac71" wireframe transparent opacity={.7}/></mesh>)}
+ {[{c:ARRAY_BARRIER,id:'array' as const},{c:LINK_BARRIER,id:'linked' as const}].map(({c,id})=>!onlineBridge.isActive()&&!puzzles[id]?.done&&<mesh key={id} position={[c.x,c.h/2,c.z]}><boxGeometry args={[c.w,c.h,c.d]}/><meshStandardMaterial color="#ffac71" wireframe transparent opacity={.7}/></mesh>)}
  <NeonTrees/><LearningSites world="dsa"/><WorldCaches world="dsa"/><ExitBeacon world="dsa"/>
  {quality==='high'&&<Sparkles count={60} scale={[52,9,55]} position={[0,3,-5]} color="#65ffd1" size={2} speed={.3}/>}
  </group>;}

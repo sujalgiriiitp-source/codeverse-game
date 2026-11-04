@@ -5,3 +5,7 @@ dist/
 *.log
 *.tsbuildinfo
 .DS_Store
+
+build-server/
+.codeverse-data/
+.local-data/

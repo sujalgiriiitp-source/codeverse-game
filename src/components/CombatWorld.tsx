@@ -3,6 +3,7 @@ import {useFrame,useThree} from '@react-three/fiber';
 import {Color,Group,InstancedMesh,Mesh,MeshBasicMaterial,Object3D,Vector3} from 'three';
 import {worldColliders} from '../game/universe/worlds';
 import {input} from '../game/input';
+import {onlineBridge} from '../network/bridge';
 import {Sign} from './World';
 import {useGame} from '../game/store';
 import {playTone} from '../game/audio';
@@ -10,7 +11,7 @@ import {aimDirection,firePlayer,stepCombat} from '../game/combat/engine';
 import {IMPACT_CAPACITY,PROJECTILE_CAPACITY,WEAPONS} from '../game/combat/config';
 import type {Enemy} from '../game/combat/types';
 
-function Sentinel({enemy}:{enemy:Enemy}){
+export function Sentinel({enemy}:{enemy:Enemy}){
   const root=useRef<Group>(null),hull=useRef<Group>(null),bar=useRef<Group>(null),health=useRef<Mesh>(null),glow=useRef<MeshBasicMaterial>(null);
   useFrame(({camera})=>{
     if(!root.current)return;const s=useGame.getState().combat,e=enemy;
@@ -31,7 +32,7 @@ function Sentinel({enemy}:{enemy:Enemy}){
     <group ref={bar} position={[0,1,0]}><mesh><planeGeometry args={[1.05,.13]}/><meshBasicMaterial color="#1b242d" depthTest={false}/></mesh><mesh ref={health} position={[0,0,.01]}><planeGeometry args={[1,.08]}/><meshBasicMaterial color="#ff8197" depthTest={false}/></mesh></group>
   </group>;
 }
-function ProjectilePool(){
+export function ProjectilePool(){
   const shots=useRef<InstancedMesh>(null),impacts=useRef<InstancedMesh>(null);
   const scratch=useMemo(()=>new Object3D(),[]),color=useMemo(()=>new Color(),[]);
   useFrame(()=>{
@@ -49,7 +50,7 @@ function ProjectilePool(){
     <instancedMesh ref={impacts} args={[undefined,undefined,IMPACT_CAPACITY]} frustumCulled={false}><icosahedronGeometry args={[1,0]}/><meshBasicMaterial wireframe toneMapped={false}/></instancedMesh>
   </>;
 }
-function AbilityEffects(){
+export function AbilityEffects(){
   const shield=useRef<Mesh>(null),emp=useRef<Mesh>(null),terminal=useRef<Mesh>(null),shieldMat=useRef<MeshBasicMaterial>(null);
   useFrame(()=>{
     const c=useGame.getState().combat,p=c.player;
@@ -79,4 +80,4 @@ function CombatRuntime(){
   });
   return <>{enemies.map(e=><Sentinel key={e.id} enemy={e}/>)}<ProjectilePool/><AbilityEffects/></>;
 }
-export function CombatWorld(){const mode=useGame(s=>s.mode),session=useGame(s=>s.session);return mode==='combat'?<CombatRuntime key={session}/>:null;}
+export function CombatWorld(){const mode=useGame(s=>s.mode),session=useGame(s=>s.session);return mode==='combat'&&!onlineBridge.isActive()?<CombatRuntime key={session}/>:null;}

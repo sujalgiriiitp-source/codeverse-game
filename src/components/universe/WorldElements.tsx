@@ -7,6 +7,8 @@ import {useGame} from '../../game/store';
 import {distanceXZ,ITEM_INFO,type V3} from '../../game/world';
 import {puzzleNodePosition,sitesFor,worldLoot,WORLDS,type Site,type WorldId} from '../../game/universe/worlds';
 import {createPuzzle,puzzleView} from '../../game/universe/puzzles';
+import {realtime} from '../../network/client';
+import {towerLiftHeight} from '../../game/universe/surfaces';
 export function Solid({p,size,color='#213a3e',glow=false}:{p:V3;size:V3;color?:string;glow?:boolean}){return <mesh position={p} castShadow={!glow} receiveShadow><boxGeometry args={size}/>{glow?<meshBasicMaterial color={color}/>:<meshStandardMaterial color={color} roughness={.6} metalness={.35}/>}</mesh>;}
 function MotionGroup({position,children}:{position:V3;children:ReactNode}){const ref=useRef<Group>(null),initial=useRef(position);useFrame((_,dt)=>{if(ref.current){const p=ref.current.position,f=1-Math.exp(-dt*8);p.x+=(position[0]-p.x)*f;p.y+=(position[1]-p.y)*f;p.z+=(position[2]-p.z)*f;}});return <group ref={ref} position={initial.current}>{children}</group>;}
 function LearningSite({site}:{site:Site}){
@@ -35,7 +37,7 @@ function LearningSite({site}:{site:Site}){
   {site.id==='linked'&&<group position={[0,0,-5]}>{[0,1,2,3].map(i=><Solid key={i} p={[i-1.5,.08,0]} size={[.9,.12,1.7]} color={puzzle.done?'#8effcb':'#3d4b52'} glow={puzzle.done}/>)}</group>}
  </group>;
 }
-function Lift({activated}:{activated:boolean}){const ref=useRef<Group>(null);useFrame(({clock})=>{if(ref.current)ref.current.position.y=activated?1.5+Math.sin(clock.elapsedTime*.6)*1.4:0;});return <group ref={ref}><Solid p={[0,.12,0]} size={[2.8,.24,2.8]} color={activated?'#8effcb':'#405157'}/></group>;}
+function Lift({activated}:{activated:boolean}){const ref=useRef<Group>(null);useFrame(({clock})=>{if(ref.current)ref.current.position.y=activated?towerLiftHeight(realtime.room?realtime.serverTime():clock.elapsedTime)-.24:0;});return <group ref={ref}><Solid p={[0,.12,0]} size={[2.8,.24,2.8]} color={activated?'#8effcb':'#405157'}/></group>;}
 export function LearningSites({world}:{world:WorldId}){return <>{sitesFor(world).map(site=><LearningSite key={site.id} site={site}/>)}</>;}
 export function WorldCaches({world}:{world:WorldId}){const collected=useGame(s=>s.collected),mode=useGame(s=>s.mode);return <>{worldLoot(world,mode).filter(l=>!collected.includes(l.id)).map(l=><group key={l.id} position={l.position}><Solid p={[0,.1,0]} size={[.7,.2,.7]}/><Float speed={2.5} floatIntensity={.3}><mesh position={[0,.7,0]} rotation={[0,Math.PI/4,0]}><octahedronGeometry args={[.4]}/><meshStandardMaterial color={ITEM_INFO[l.kind].color} emissive={ITEM_INFO[l.kind].color} emissiveIntensity={.5}/></mesh></Float></group>)}</>;}
 export function ExitBeacon({world}:{world:WorldId}){const ready=useGame(s=>sitesFor(world).every(site=>s.universe.puzzles[site.id]?.done));return <group position={[0,0,-30]}><mesh rotation={[-Math.PI/2,0,0]} position={[0,.08,0]}><ringGeometry args={[1.7,1.9,32]}/><meshBasicMaterial color={ready?'#eaffaa':'#627a8f'} side={2}/></mesh><Sign text={ready?'WORLD COMPLETE  /  E TO EXTRACT':'EXTRACTION  /  RESTORE ALL BEACONS'} position={[0,2.9,0]} scale={.7}/></group>;}

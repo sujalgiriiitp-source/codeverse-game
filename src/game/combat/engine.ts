@@ -203,7 +203,7 @@ function thinkEnemy(s:CombatState,e:Enemy,colliders:Collider[]){
   }
   if(e.state==='attack'&&previous!=='attack')e.nextShot=Math.max(e.nextShot,s.time+config.reaction);
 }
-function updateEnemy(s:CombatState,e:Enemy,dt:number,colliders:Collider[]){
+export function updateEnemy(s:CombatState,e:Enemy,dt:number,colliders:Collider[]){
   if(!e.active||e.state==='dead')return;
   if(e.disabledUntil>s.time){e.state='disabled';return;}
   if(e.state==='disabled'){e.state='patrol';e.nextThink=0;e.nextShot=Math.max(e.nextShot,s.time+DIFFICULTY[s.difficulty].reaction);}
@@ -237,16 +237,21 @@ function updateProjectiles(s:CombatState,dt:number,colliders:Collider[]){
     }else{shot.position=to;shot.life-=dt;if(shot.life<=0||to[1]<.05||to[1]>40)shot.active=false;}
   }
 }
-/** Simulation time stops with dialogs, pause, or background blur. No wall-clock combat timers. */
-export function stepCombat(s:CombatState,dt:number,colliders:Collider[]){
-  if(!Number.isFinite(dt)||dt<=0||s.operations.every(o=>o.status==='complete'))return;
-  let remaining=Math.min(dt,.1);
-  while(remaining>1e-8){const step=Math.min(1/60,remaining);remaining-=step;s.time+=step;const p=s.player;
+/** Shared authoritative timers, reused by the co-op server without duplicating the AI tick. */
+export function advancePlayerTimers(s:CombatState){const p=s.player;
     if(p.reloadUntil&&s.time>=p.reloadUntil){const amount=Math.min(CLIP_SIZE-p.magazine,p.reserve);p.magazine+=amount;p.reserve-=amount;p.reloadUntil=0;}
     if(p.status==='knocked'){
       if(p.reviving&&s.time>=p.reviveAt)finishRevive(s);
       else if(s.time>=p.knockUntil){p.status='dead';p.reviving=false;event(s,'knock','Signal lost. Recover at your secured checkpoint.');}
     }
+
+}
+/** Simulation time stops with dialogs, pause, or background blur. No wall-clock combat timers. */
+export function stepCombat(s:CombatState,dt:number,colliders:Collider[]){
+  if(!Number.isFinite(dt)||dt<=0||s.operations.every(o=>o.status==='complete'))return;
+  let remaining=Math.min(dt,.1);
+  while(remaining>1e-8){const step=Math.min(1/60,remaining);remaining-=step;s.time+=step;
+    advancePlayerTimers(s);
     for(const e of s.enemies){updateEnemy(s,e,step,colliders);if(s.arena&&s.arena!=='dbms')e.position[1]=terrainHeight(s.arena,e.position[0],e.position[2]);}
     updateProjectiles(s,step,colliders);if(!s.arena||s.arena==='dbms')updateOperations(s,step);
     for(const fx of s.impacts)if(fx.active&&fx.until<=s.time)fx.active=false;

@@ -1,0 +1,31 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: codeverse
+      POSTGRES_USER: codeverse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a strong local database password first}
+    volumes:
+      - codeverse_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U codeverse -d codeverse"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  realtime:
+    build:
+      context: .
+      dockerfile: Dockerfile.multiplayer
+    environment:
+      # HTTP loopback development only. Production uses NODE_ENV=production behind HTTPS/WSS.
+      NODE_ENV: development
+      DATABASE_URL: postgresql://codeverse:${POSTGRES_PASSWORD}@postgres:5432/codeverse
+      ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      PORT: "8080"
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+volumes:
+  codeverse_pg:

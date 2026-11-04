@@ -3,6 +3,7 @@ import {useFrame} from '@react-three/fiber';
 import {Float,Grid,Sparkles} from '@react-three/drei';
 import {CanvasTexture,Group,InstancedMesh,Object3D,SRGBColorSpace,Vector3} from 'three';
 import {BUILDINGS,DEPOT_WALLS,ITEM_INFO,challengesForMode,lootForMode,type Building,type MissionId,type V3} from '../game/world';
+import {onlineBridge} from '../network/bridge';
 import {useGame} from '../game/store';
 
 function Box({p,s,color='#25313a',emissive=false}:{p:V3;s:V3;color?:string;emissive?:boolean}){
@@ -42,8 +43,8 @@ function Windows(){
   return <instancedMesh ref={ref} args={[undefined,undefined,positions.length]} frustumCulled={false}><boxGeometry args={[.65,.60,.035]}/><meshBasicMaterial color="#8caba5" transparent opacity={.45}/></instancedMesh>;
 }
 function Gate(){
-  const solved=useGame(s=>s.mode==='combat'||s.solved.includes('primary'));
-  const freeAccess=useGame(s=>s.mode==='combat'&&!s.solved.includes('primary'));
+  const solved=useGame(s=>onlineBridge.isActive()||s.mode==='combat'||s.solved.includes('primary'));
+  const freeAccess=useGame(s=>(onlineBridge.isActive()||s.mode==='combat')&&!s.solved.includes('primary'));
   const door=useRef<Group>(null);
   useFrame((_,dt)=>{if(door.current)door.current.position.y+=( (solved?6.3:0)-door.current.position.y)*Math.min(1,dt*2.5);});
   return <group>
