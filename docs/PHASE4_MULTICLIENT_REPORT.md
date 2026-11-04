@@ -1,6 +1,6 @@
 # Actual multi-client report
 
-The real service was exercised with independently authenticated HTTP/WebSocket clients. Every scenario below passed in the full 137-test run.
+The real service was exercised with independently authenticated HTTP/WebSocket clients. Every scenario below passed in the full 144-test run.
 
 | Scenario | Observed result |
 | --- | --- |

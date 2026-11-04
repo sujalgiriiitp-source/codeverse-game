@@ -36,6 +36,10 @@ One server process per database is supported. Startup closes stale ephemeral roo
 
 ## Security boundaries
 
-SQL uses bound parameters. Passwords use random salts and asynchronous scrypt with a 64 MiB cap. Session hashes, not raw tokens, are persisted. Refresh rotates access and refresh. Origins, one-use upgrades, session expiry, room/role authorization, input sequences, proximity and earned gear are server-checked. HTTP/WS payloads are limited to 16 KiB. Chat is bounded plain text with rate/channel/block checks and React text rendering. Mute is local; block is server-persistent. Reports save target/reason; there is no moderator console.
+SQL uses bound parameters. Passwords use random salts and asynchronous scrypt with a 64 MiB cap. Session hashes, not raw tokens, are persisted. Refresh rotates access and refresh. Origins, one-use upgrades, session expiry, room/role authorization, input sequences, proximity and earned gear are server-checked. HTTP/WS payloads are limited to 16 KiB. Chat is bounded plain text with rate/channel/block checks and React text rendering. Mute is local; block is server-persistent. Reports save target/reason and an optional authorized message reference; public-party teammates can report without an accepted friendship. There is no moderator console.
 
 This is not an independent penetration test. Production needs TLS, exact origins, trusted-proxy design for IP controls, backups, retention/account recovery/deletion, abuse operations, observability and load testing. Arbitrary X-Forwarded-For is not trusted. No external DB or backend was provisioned, and no public-production readiness is claimed.
+
+## Session and persistence hardening
+
+The WS upgrade rechecks the database session after consuming a ticket. Logout revokes issued/in-flight session tickets and rejects further socket actions. Switching accounts closes the prior socket; a replaced session clears its local room and prediction state. Voluntary departures and expired disconnects reassign unfinished roles without erasing completed contributions. Knocked players cannot finalize a mission. Lesson/puzzle completion and XP share one transaction; runtime learning changes follow successful commit, so a failed reward write stays retryable.

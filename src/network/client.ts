@@ -14,19 +14,19 @@ export class RealtimeClient {
  emit(type:string,payload:unknown){this.listeners.forEach(fn=>fn(type,payload));}
  setEndpoint(value:string){const u=new URL(value);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error('Use the backend origin, such as https://your-server.example.');if(u.protocol==='http:'&&!['localhost','127.0.0.1','[::1]'].includes(u.hostname))throw Error('Use HTTPS for a remote backend.');this.endpoint=u.origin;}
  async api<T=unknown>(path:string,payload?:unknown,method=payload===undefined?'GET':'POST'):Promise<T>{if(!this.endpoint)throw Error('Configure the realtime backend address first.');const response=await fetch(this.endpoint+path,{method,headers:{'Content-Type':'application/json',...(this.access?{Authorization:`Bearer ${this.access}`}:{})},credentials:'include',...(payload!==undefined?{body:JSON.stringify(payload)}:{})});const result=await response.json();if(!response.ok)throw Error(result.error??'Server request failed.');return result as T;}
- async connect(access:string){this.access=access;this.attempts=0;this.generation++;await this.open(this.generation);}
+ async connect(access:string){this.generation++;const previous=this.socket;this.socket=null;previous?.close(1000,'Changing session');if(this.room){this.clearRoom();this.emit('leftRoom',{});}this.userId='';this.access=access;this.attempts=0;await this.open(this.generation);}
  private async open(generation:number){if(generation!==this.generation||!this.access)return;this.status=this.attempts?'reconnecting':'connecting';this.emit('status',this.status);
   try {const ticket=await this.api<{ticket:string;protocol:number}>('/api/ws-ticket',{});if(ticket.protocol!==PROTOCOL_VERSION)throw Error('Server protocol version mismatch.');if(generation!==this.generation)return;
    const wsURL=new URL('/socket',this.endpoint);wsURL.protocol=wsURL.protocol==='https:'?'wss:':'ws:';const ws=new WebSocket(wsURL,['codeverse',ticket.ticket]);this.socket=ws;
    ws.onopen=()=>{if(generation!==this.generation){ws.close();return;}this.attempts=0;this.status='connected';this.emit('status',this.status);};
    ws.onmessage=event=>{if(generation!==this.generation)return;const message=JSON.parse(event.data) as {type:string;payload:unknown};this.receive(message.type,message.payload);};
-   ws.onclose=event=>{if(generation!==this.generation)return;if(event.code===4001||event.code===4002){this.status='signed-out';this.access='';this.emit('status',this.status);return;}this.retry(generation);};ws.onerror=()=>ws.close();
+   ws.onclose=event=>{if(generation!==this.generation)return;if(event.code===4001||event.code===4002){this.disconnect();return;}this.retry(generation);};ws.onerror=()=>ws.close();
   }catch(e){this.emit('error',{message:e instanceof Error?e.message:'Connection failed.'});this.retry(generation);}
  }
  private retry(generation:number){if(generation!==this.generation)return;this.status='reconnecting';this.emit('status',this.status);if(++this.attempts>8){this.status='offline';this.emit('status',this.status);return;}setTimeout(()=>void this.open(generation),Math.min(8000,400*2**(this.attempts-1))+Math.random()*150);}
  private receive(type:string,payload:unknown){
   if(type==='roomJoined'){this.room=payload as RoomInfo;this.body=null;this.pending=[];this.sequence=0;this.sentSequence=0;this.accumulator=0;this.jumpPending=false;this.frames=[];}
-  if(type==='leftRoom'){this.room=null;this.snapshot=null;this.body=null;this.pending=[];this.frames=[];}
+  if(type==='leftRoom')this.clearRoom();
   if(type==='snapshot'){const s=payload as RoomSnapshot,self=s.players.find(p=>p.id===this.userId);if(!self)return;this.snapshot=s;this.room=s.room;this.frames.push({at:performance.now(),snapshot:s});if(this.frames.length>5)this.frames.shift();
    if(!this.body){this.sequence=self.ack;this.sentSequence=self.ack;}this.pending=this.pending.filter(c=>c.seq>self.ack);const controls=this.pending.map(c=>({...c,input:{...c.input,boost:s.self.combat.speedUntil>s.time}}));this.body=reconcile(self.body,controls,s.room.world,s.time,s.self.liftUnlocked);
   }
@@ -47,7 +47,8 @@ export class RealtimeClient {
  serverTime(){const frame=this.frames.at(-1);return frame?frame.snapshot.time+Math.min(.25,(performance.now()-frame.at)/1000):0;}
  remote(id:string):NetworkPlayer|undefined{if(!this.frames.length)return undefined;const target=performance.now()-100;let a=this.frames[0],b=this.frames.at(-1)!;for(let i=1;i<this.frames.length;i++)if(this.frames[i].at>=target){a=this.frames[i-1];b=this.frames[i];break;}const pa=a.snapshot.players.find(p=>p.id===id),pb=b.snapshot.players.find(p=>p.id===id);if(!pb)return pa;if(!pa)return pb;return interpolatePlayer(pa,pb,b.at>a.at?(target-a.at)/(b.at-a.at):1);}
  fire(direction:number[]){const t=performance.now();if(t<this.nextFire)return;this.nextFire=t+100;this.send('fire',{direction});}
- async leave(){if(this.room)await this.api('/api/rooms/leave',{});this.room=null;this.snapshot=null;this.body=null;this.pending=[];this.emit('leftRoom',{});}
- disconnect(){this.generation++;this.access='';this.socket?.close(1000,'Signed out');this.socket=null;this.status='signed-out';this.room=null;this.snapshot=null;this.pending=[];this.emit('leftRoom',{});this.emit('status',this.status);}
+ private clearRoom(){this.room=null;this.snapshot=null;this.body=null;this.pending=[];this.frames=[];this.sequence=0;this.sentSequence=0;this.accumulator=0;this.sendClock=0;this.jumpPending=false;}
+ async leave(){if(this.room)await this.api('/api/rooms/leave',{});this.clearRoom();this.emit('leftRoom',{});}
+ disconnect(){this.generation++;this.access='';this.socket?.close(1000,'Signed out');this.socket=null;this.status='signed-out';this.clearRoom();this.userId='';this.emit('leftRoom',{});this.emit('status',this.status);}
 }
 export const realtime=new RealtimeClient();

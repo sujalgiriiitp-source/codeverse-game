@@ -10,6 +10,7 @@ import {createGameServer} from '../server/server';
 import {RoomSimulation} from '../server/simulation';
 import {randomUUID} from 'node:crypto';
 import type {RoomInfo} from '../src/network/protocol';
+import {missionById} from '../src/game/world';
 
 test('disk-backed PostgreSQL state survives restart: account, session, XP, inventory and lessons',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'codeverse-durable-'));let db=await openDatabase(undefined,dir);
@@ -36,6 +37,14 @@ test('cooperative completion is atomic across teammates and retries after a data
 test('production refuses embedded development storage and wildcard origins',async()=>{
  await assert.rejects(createGameServer({dataDir:'memory://',production:true,origins:['https://example.test']}),/DATABASE_URL/);
  await assert.rejects(createGameServer({dataDir:'memory://',origins:['*']}),/explicit allowed/);
+});
+test('a failed lesson reward rolls back progress and stays retryable without poisoning runtime state',async()=>{
+ const db=await openDatabase(undefined,'memory://');try{const auth=await register(db,'RetryableLesson','A-retryable-lesson-password!');let fail=true;
+  const transactional:Database={...db,transaction:<T>(fn:(sql:SQL)=>Promise<T>)=>db.transaction(tx=>fn({query:async<T extends Record<string,unknown>>(text:string,values?:unknown[])=>{if(fail&&text.startsWith('INSERT INTO mission_results'))throw Error('Injected lesson reward failure');return tx.query<T>(text,values);}}))};
+  const room=new RoomSimulation({id:randomUUID(),name:'Retryable lesson',owner:auth.profile.id,world:'dbms',topic:'primary',mode:'learning',privacy:'public',capacity:1,count:1,status:'waiting'},transactional,new Social(transactional,()=>true),()=>{}),player=await room.add(auth.profile);player.body.position=[...missionById('primary').position];
+  await assert.rejects(room.learnDBMS(auth.profile.id,'primary',missionById('primary').answer),/Injected lesson/);assert.equal(player.solved.includes('primary'),false);assert.equal(player.combat.solved.includes('primary'),false);assert.equal((await db.query('SELECT 1 FROM learning_progress WHERE user_id=$1',[auth.profile.id])).rows.length,0);assert.equal((await profile(db,auth.profile.id)).xp,0);
+  fail=false;await room.learnDBMS(auth.profile.id,'primary',missionById('primary').answer);await room.learnDBMS(auth.profile.id,'primary',missionById('primary').answer);assert.equal((await profile(db,auth.profile.id)).xp,250);assert.equal(player.solved.filter(topic=>topic==='primary').length,1);
+ }finally{await db.close();}
 });
 test('Solo/Duo/Trio/Squad limits are enforced transactionally, including public party joins',async()=>{
  const db=await openDatabase(undefined,'memory://');try{const ids:string[]=[];for(let i=0;i<5;i++)ids.push((await register(db,'PartyUser'+i,'A-party-capacity-password!')).profile.id);const social=new Social(db,()=>false);

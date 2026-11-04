@@ -16,6 +16,10 @@ test('two actual frontend networking clients predict, reconcile, interpolate and
   const authoritative=game.rooms.get(room.id)!.player(a.profile.id).body.position[0];assert.ok(c1.body!.position[0]<before-.6);assert.ok(Math.abs(c1.body!.position[0]-authoritative)<.4);const remote=c2.remote(a.profile.id);assert.equal(remote?.id,a.profile.id);assert.ok(remote!.body.position[0]<before-.3);
   (c1.socket as unknown as WS).terminate();await eventually(()=>c1.status==='reconnecting');await eventually(()=>c1.status==='connected'&&c1.snapshot?.room.id===room.id);assert.equal(c2.snapshot!.players.length,2);
   await c1.leave();await eventually(()=>c1.room===null);assert.equal(c1.status,'connected');
+  // Replacing an account closes its prior socket and fully exits the old client's world.
+  await c1.connect(b.access);await eventually(()=>c2.status==='signed-out'&&c1.snapshot?.room.id===room.id);
+  assert.equal(c2.room,null);assert.equal(c2.snapshot,null);assert.equal(c2.body,null);assert.deepEqual(c2.frames,[]);
+  await eventually(()=>!game.peers.has(a.profile.id));
  }finally{c1.disconnect();c2.disconnect();await delay(80);await game.close();Object.defineProperty(globalThis,'WebSocket',{value:prior,configurable:true,writable:true});}
 });
 test('remote backend configuration requires TLS and excludes embedded credentials',()=>{

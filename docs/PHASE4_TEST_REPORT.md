@@ -4,9 +4,9 @@ Date: 4 November 2026. Node 24.22.1. Branch phase-4-multiplayer, base d6fa840.
 
 | Check | Actual result |
 | --- | --- |
-| npm test | 137 passed, 0 failed/cancelled/skipped; about 55.5 seconds |
+| npm test | 144 passed, 0 failed/cancelled/skipped; about 55.9 seconds |
 | Previous regressions | 104 passed within the full run |
-| New multiplayer checks | 33 passed, including integration parent |
+| New multiplayer checks | 40 passed, including integration parent |
 | npm run build:all | Frontend TypeScript/Vite and backend TypeScript/esbuild passed |
 | node scripts/verify-build.mjs | 19 static HTTP 200/hash matches; compiled backend health/register/profile passed; anonymous profile 401 |
 | Rendered local browser | Attempted; ERR_CONNECTION_REFUSED to workspace loopback |
@@ -19,11 +19,15 @@ Raw evidence: phase4-test-output.txt, phase4-build-output.txt, phase4-http-check
 
 multiplayer-unit.test.ts (8): salted password verification, correct rate windows, finite/bounded input, reconciliation/collision, earned lift/room time, remote interpolation, restricted JOIN grammar, bounded algorithm commands.
 
-multiplayer-persistence.test.ts (5): real disk PostgreSQL close/reopen retaining account/session/XP/inventory/lessons; concurrent duplicate rewards/rollback; atomic teammate reward rollback/retry after injected DB write failure; production configuration refusal; all party capacities and public joins.
+multiplayer-persistence.test.ts (6): real disk PostgreSQL close/reopen retaining account/session/XP/inventory/lessons; concurrent duplicate rewards/rollback; atomic teammate reward rollback/retry after injected DB write failure; production configuration refusal; all party capacities and public joins.
 
 multiplayer-client.test.ts (2): two actual frontend RealtimeClient instances over real HTTP/WS, prediction, acknowledgements, interpolation/reconnect; endpoint TLS/credential rejection. A Node WS adapter supplies the Origin header. It does not render React/WebGL.
 
 multiplayer-integration.test.ts (18 including parent): authenticated HTTP and four independent fixtures; ticket/origin security; friend duplicate/recipient checks; bounded shared rooms; movement replay/coordinate rejection; delayed controls/jumps; chat/quick/block/rates; private codes/owner handoff; reconnect; four-client OS room; ready friend-squad matchmaking; timed revival; mission owner/readiness/roles; input-driven proximity lessons; shared projectiles/health/kills; SQL-only final validation and duplicate XP; refresh/logout.
+
+multiplayer-hardening.test.ts (6 including parent): logout invalidates pending WS tickets; DB revocation is checked at upgrade; public-party chat reports reference an authorized message; outsiders cannot report that channel; voluntary departure transfers unfinished roles while preserving completed contributions; knocked final validators are rejected. The frontend client test also verifies that switching sessions closes the previous socket and clears the replaced client’s room/prediction state. A lesson-reward write failure rolls back both progress and XP and allows a clean retry.
+
+Render configuration was parsed locally and checked for explicit free staging plans, one replica and private database ingress. It was not deployed or validated by the Render service API because an accessible CodeVerse source repository is still missing.
 
 ## Exact limits
 

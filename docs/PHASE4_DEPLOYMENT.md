@@ -46,3 +46,7 @@ A named volume persists PostgreSQL; backend is loopback 8080. The example uses H
 ## Build evidence
 
 Both production builds passed. scripts/verify-build.mjs launched the compiled backend with disposable development PostgreSQL, checked health/auth and served/compared all 19 frontend files over HTTP. This does not verify external PostgreSQL or hosted WS.
+
+## Prepared Render continuation
+
+Render is now connected and inspected. The separate staging configuration is render.yaml; see PHASE4_RENDER.md for prerequisites, free-plan limits and the confirmed source-repository blocker. The latest hardening changes are included in the source package but not in the earlier frontend preview. No new CodeVerse backend/database or GitHub push has succeeded yet.

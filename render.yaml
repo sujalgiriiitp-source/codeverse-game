@@ -1,0 +1,33 @@
+# Staging only. Free service/DB limits apply; see docs/PHASE4_RENDER.md.
+# Deploy only after the source is in the verified GitHub repository.
+services:
+  - type: web
+    name: codeverse-multiplayer-staging
+    runtime: node
+    region: singapore
+    plan: free
+    branch: phase-4-multiplayer
+    autoDeployTrigger: "off"
+    numInstances: 1
+    buildCommand: npm ci --include=dev && npm run build:server && npm prune --omit=dev
+    startCommand: npm run start:server
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
+      - key: NODE_ENV
+        value: production
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: codeverse-multiplayer-staging-db
+          property: connectionString
+databases:
+  - name: codeverse-multiplayer-staging-db
+    region: singapore
+    plan: free
+    databaseName: codeverse
+    user: codeverse_app
+    postgresMajorVersion: "17"
+    ipAllowList: []

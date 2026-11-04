@@ -2,7 +2,7 @@
 
 The existing React/Three.js learning game now has a real Node/TypeScript WebSocket service: accounts, friends, Solo/Duo/Trio/Squad parties, shared rooms, chat, cooperative combat and persistent server-validated learning. Phase 1–3 solo gameplay remains available.
 
-**Verified:** 137 automated tests pass (104 earlier regressions plus 33 multiplayer tests). Frontend and backend production builds pass. All 19 compiled frontend files pass HTTP/hash checks; the compiled backend passes authentication/HTTP smoke checks. Two rendered multiplayer browsers, Android controls and sustained device performance remain unverified.
+**Verified:** 144 automated tests pass (104 earlier regressions plus 40 multiplayer tests). Frontend and backend production builds pass. All 19 compiled frontend files pass HTTP/hash checks; the compiled backend passes authentication/HTTP smoke checks. Two rendered multiplayer browsers, Android controls and sustained device performance remain unverified.
 
 Phase 3 production is already live at https://codeverse-game-smoky.vercel.app/ and was not overwritten. Earlier packaging reports saying it was unpublished predate its subsequent deployment. Any Phase 4 frontend preview is listed in docs/PHASE4_DEPLOYMENT_RESULT.md; no public multiplayer backend is claimed.
 
@@ -61,7 +61,7 @@ npm run build:all
 node scripts/verify-build.mjs
 ```
 
-Frontend: Vercel/Vite, npm ci, npm run build, output dist, Node 24.x. Set public VITE_REALTIME_URL to the HTTPS backend origin before building. Backend: persistent Node/container host with WS upgrades, DATABASE_URL, NODE_ENV=production and exact ALLOWED_ORIGINS. See docs/PHASE4_DEPLOYMENT.md.
+Frontend: Vercel/Vite, npm ci, npm run build, output dist, Node 24.x. Set public VITE_REALTIME_URL to the HTTPS backend origin before building. Backend: persistent Node/container host with WS upgrades, DATABASE_URL, NODE_ENV=production and exact ALLOWED_ORIGINS. See docs/PHASE4_DEPLOYMENT.md and the prepared Render staging setup in docs/PHASE4_RENDER.md.
 
 Dockerfile.multiplayer and local PostgreSQL Compose are provided but were not container-tested (Docker unavailable). The external pg adapter needs a hosted PostgreSQL check.
 
@@ -80,3 +80,5 @@ git switch phase-4-multiplayer
 Authenticated GitHub account: sujalgiriiitp-source. Existing repository sujalgiriiitp-source/codeverse-game still returns 404. No push is claimed and no new repository was created.
 
 Read docs/PHASE4_REPORT.md, PHASE4_TEST_REPORT.md, PHASE4_MULTICLIENT_REPORT.md, PHASE4_ARCHITECTURE.md, PHASE4_ACCEPTANCE.md and ASSET_LICENSES.md. Previous README retained in docs/PHASE3_README.md.
+
+Latest continuation: Render is connected; CodeVerse hosting is blocked on an accessible source Git repository. The prior frontend preview predates the latest session/learning hardening. Render service/database, GitHub push and rendered multiplayer/Android acceptance are still pending.
