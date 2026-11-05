@@ -1,3 +1,4 @@
+import {useMultiplayer} from '../network/state';
 import {ArrowRight,Check,Crosshair,HeartPulse,RotateCcw,Shield,Sparkles,Zap} from 'lucide-react';
 import {useGame} from '../game/store';
 import {currentObjective,OPERATION_INFO} from '../game/combat/engine';
@@ -11,7 +12,7 @@ export function CombatMissionCard(){
   return <section className="objective-card combat-objective"><div className="tiny-label">COMBAT OPERATION <span>{c.operations.filter(o=>o.status==='complete').length} / 3</span></div><h3>{objective.title}</h3><p>{objective.text}</p><strong className="operation-progress">{objective.progress}</strong>{c.operations[0].status==='active'&&<div className="terminal-status">DATABASE INTEGRITY <b>{c.terminalHealth}%</b><div><i style={{width:`${c.terminalHealth}%`}}/></div></div>}</section>;
 }
 export function CombatConsole(){
-  const s=useGame(),c=s.combat,p=c.player;if(s.mode!=='combat')return null;
+  const arena=useMultiplayer(n=>n.snapshot?.arena);const s=useGame(),c=s.combat,p=c.player;if(s.mode!=='combat'||arena?.phase==='complete')return null;
   const reload=Math.max(0,p.reloadUntil-c.time),protection=Math.max(0,p.invulnerableUntil-c.time);
   return <>
     <div className={`combat-reticle ${c.time-p.shotAt<.12?'firing':''}`} aria-hidden="true"><i/><i/><i/><i/></div>
@@ -23,7 +24,7 @@ export function CombatConsole(){
     </div>
     <div className="combat-buffs" aria-live="polite">{c.precision&&<span><Crosshair size={13}/>PRECISION ASSIST</span>}{s.universe.abilities.includes('navigation')&&<span>NAVIGATION</span>}{protection>0&&<span><Shield size={13}/>PROTECTION {Math.ceil(protection)}s</span>}{p.speedUntil>c.time&&<span><Zap size={13}/>SPEED {Math.ceil(p.speedUntil-c.time)}s</span>}{p.logicUntil>c.time&&<span><Sparkles size={13}/>DAMAGE +50%</span>}</div>
     {s.world==='dbms'&&c.operations[0].status==='failed'&&p.status==='alive'&&<div className="operation-retry"><button className="primary-button" onClick={s.recover}>Retry from checkpoint <RotateCcw size={16}/></button></div>}
-    {p.status!=='alive'&&<Dialog title={p.status==='knocked'?'Explorer knocked':'Signal lost'} dismissible={false} onClose={()=>undefined}><div className="panel-content recovery-panel"><HeartPulse size={36}/><span className="eyebrow">SINGLE PLAYER RECOVERY</span><h2>{p.status==='knocked'?'Your signal is fading.':'Signal lost.'}</h2><p>{p.status==='knocked'?`${Math.max(0,Math.ceil(p.knockUntil-c.time))} seconds until signal loss. A Revive Token restores 60 health.`:'Recover at the last secured checkpoint to continue.'}</p>
+    {!arena&&p.status!=='alive'&&<Dialog title={p.status==='knocked'?'Explorer knocked':'Signal lost'} dismissible={false} onClose={()=>undefined}><div className="panel-content recovery-panel"><HeartPulse size={36}/><span className="eyebrow">SINGLE PLAYER RECOVERY</span><h2>{p.status==='knocked'?'Your signal is fading.':'Signal lost.'}</h2><p>{p.status==='knocked'?`${Math.max(0,Math.ceil(p.knockUntil-c.time))} seconds until signal loss. A Revive Token restores 60 health.`:'Recover at the last secured checkpoint to continue.'}</p>
       {p.reviving?<div className="revive-progress"><i style={{width:`${Math.min(100,100*(1-(p.reviveAt-c.time)/2.5))}%`}}/><span>REVIVING… {Math.max(0,p.reviveAt-c.time).toFixed(1)}s</span></div>:<button className="primary-button" disabled={p.status!=='knocked'||!s.inventory.revive} onClick={s.selfRevive}>Self-revive · {s.inventory.revive??0} token(s) <HeartPulse size={17}/></button>}
       <button className="secondary-button" onClick={s.recover}>Recover at checkpoint <RotateCcw size={17}/></button><p className="fine-print">Completed operations and collected equipment are preserved. The current operation restarts.</p></div></Dialog>}
   </>;

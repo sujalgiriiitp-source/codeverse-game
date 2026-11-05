@@ -1,3 +1,5 @@
+import {ARENA_TERMINALS} from '../game/arena/map';
+import {useArenaView} from './arena-ui';
 import {useGame} from '../game/store';
 import {createCombat} from '../game/combat/engine';
 import {newUniverse,topicReward} from '../game/universe/progress';
@@ -20,6 +22,7 @@ export function installOnlineBridge(){if(installed)return;installed=true;
  onlineBridge.puzzle=(topic,command)=>realtime.send('puzzle',{topic,command});
  onlineBridge.leave=()=>{void realtime.leave().catch(e=>useMultiplayer.getState().setError(String(e)));};
  onlineBridge.interact=()=>{const s=useGame.getState(),snapshot=realtime.snapshot;if(!snapshot)return true;
+  if(snapshot.arena){const team=snapshot.arena.leaderboard.find(p=>p.id===realtime.userId)?.team,teammate=snapshot.players.find(p=>p.id!==realtime.userId&&p.status==='knocked'&&snapshot.arena!.leaderboard.find(r=>r.id===p.id)?.team===team&&distanceXZ(p.body.position,s.position)<2.8);if(teammate){realtime.send('revive',{target:teammate.id});return true;}const loot=snapshot.arena.loot.find(l=>distanceXZ(l.position,s.position)<2.8);if(loot){realtime.send('pickup',{id:loot.id});return true;}const terminal=ARENA_TERMINALS.find(t=>snapshot.arena!.challengeIds.includes(t.id)&&distanceXZ(t.position,s.position)<4);if(terminal)useArenaView.setState({terminal:terminal.id});return true;}
   const teammate=snapshot.players.find(p=>p.id!==realtime.userId&&p.status==='knocked'&&distanceXZ(p.body.position,s.position)<2.8);
   if(teammate){realtime.send('revive',{target:teammate.id});return true;}
   const near=worldLoot(s.world,s.mode).find(l=>!snapshot.self.collected.includes(l.id)&&distanceXZ(s.position,l.position)<2.8);
@@ -30,9 +33,10 @@ export function installOnlineBridge(){if(installed)return;installed=true;
    const room=payload as RoomInfo;if(!offline)offline=useGame.getState();const c=createCombat('easy',room.world);c.operations.forEach(o=>o.status='locked');
    useGame.setState({world:room.world,screen:'playing',mode:room.mode==='learning'||room.mode==='practice'?'learning':'combat',combat:c,universe:newUniverse(),solved:[],collected:[],inventory:{shield:0,health:0,boost:0,hint:0,blaster:0,plasma:0,ammo:0,logicBoost:0,revive:0},panel:null,activePuzzle:null,activeChallenge:null,paused:false,position:[0,0,17],session:useGame.getState().session+1});input.reset();
   }
+  if(type==='leftRoom')useArenaView.setState({terminal:null,map:false});
   if(type==='leftRoom'&&offline){const restore=offline;offline=null;useGame.setState({...restore,screen:'lobby',paused:false,panel:null,activePuzzle:null,activeChallenge:null},true);input.reset();}
   if(type==='snapshot'){
-   const snapshot=payload as RoomSnapshot,s=useGame.getState(),c=s.combat;c.time=snapshot.time;c.player={...snapshot.self.combat};c.enemies=snapshot.enemies;c.solved=snapshot.self.solved as MissionId[];c.shieldUnlocked=c.solved.includes('primary')||!!s.universe.puzzles.stack?.done;c.empUnlocked=s.world==='dbms'||!!s.universe.puzzles.deadlock?.done;c.precision=!!s.universe.puzzles.binary?.done;
+   const snapshot=payload as RoomSnapshot,s=useGame.getState(),c=s.combat;c.time=snapshot.time;c.player={...snapshot.self.combat};c.enemies=snapshot.enemies;c.solved=snapshot.self.solved as MissionId[];c.shieldUnlocked=snapshot.self.arenaAbilities?.shield??(c.solved.includes('primary')||!!s.universe.puzzles.stack?.done);c.empUnlocked=snapshot.self.arenaAbilities?.emp??(s.world==='dbms'||!!s.universe.puzzles.deadlock?.done);c.precision=!!s.universe.puzzles.binary?.done;
    for(let i=0;i<c.projectiles.length;i++){const shot=snapshot.projectiles[i];if(shot)c.projectiles[i]={...shot};else c.projectiles[i].active=false;}
    useGame.setState({health:c.player.health,shield:c.player.shield,inventory:snapshot.self.inventory,collected:snapshot.self.collected,solved:snapshot.self.solved as MissionId[],combatRevision:s.combatRevision+1,position:realtime.body?.position??c.player.position});
   }

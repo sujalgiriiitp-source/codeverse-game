@@ -1,0 +1,27 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> codeverse@0.5.0 build:all
+> npm run build && npm run build:server
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> codeverse@0.5.0 build
+> tsc -b && vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 2178 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                      0.71 kB │ gzip:   0.42 kB
+dist/assets/index-CM_wyP4Y.css      70.89 kB │ gzip:  15.02 kB
+dist/assets/OSStation-CDla82s6.js    1.42 kB │ gzip:   0.67 kB
+dist/assets/DSAForest-DS7IOBEj.js    2.53 kB │ gzip:   0.99 kB
+dist/assets/index-QDPFJTSa.js      238.52 kB │ gzip:  76.16 kB
+dist/assets/fiber-CMzt22VL.js      486.45 kB │ gzip: 151.23 kB
+dist/assets/three-BF6QdP8r.js      704.31 kB │ gzip: 181.51 kB
+✓ built in 5.69s
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> codeverse@0.5.0 build:server
+> tsc -p tsconfig.server.json && node scripts/build-server.mjs

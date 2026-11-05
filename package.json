@@ -1,6 +1,6 @@
 {
   "name": "codeverse",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,9 @@
     "start:server": "node build-server/index.mjs",
     "build:server": "tsc -p tsconfig.server.json && node scripts/build-server.mjs",
     "build:all": "npm run build && npm run build:server",
-    "test:multiplayer": "node --import tsx --test tests/multiplayer*.test.ts"
+    "test:multiplayer": "node --import tsx --test tests/multiplayer*.test.ts",
+    "test:arena": "node --import tsx --test tests/arena*.test.ts",
+    "test:arena-load": "node --import tsx scripts/arena-load.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.15",

@@ -1,0 +1,57 @@
+{
+  "result": "PASS",
+  "date": "2026-11-05T05:17:46.369Z",
+  "kind": "synthetic network load; NOT human/browser/device capacity",
+  "players": 8,
+  "teams": 2,
+  "partySize": 4,
+  "seconds": 20.432396401000002,
+  "serverTickWorkMs": {
+    "samples": 408,
+    "p50": 0.08582800000021962,
+    "p95": 0.24830300000030547,
+    "max": 0.7737809999998717
+  },
+  "snapshotArrivalMs": {
+    "p50": 100.24639899999966,
+    "p95": 101.68506900000102,
+    "max": 505.63330399999904
+  },
+  "snapshotsPerClient": [
+    200,
+    204,
+    204,
+    204,
+    204,
+    204,
+    204,
+    204
+  ],
+  "bytesPerClient": [
+    1141945,
+    1162380,
+    1152130,
+    1151125,
+    1141729,
+    1133814,
+    1127527,
+    1124585
+  ],
+  "totalBytesPerSecond": 447095.6230837859,
+  "pingRoundTripMs": {
+    "p50": 100,
+    "p95": 113,
+    "max": 113
+  },
+  "artificialOutboundLatencyMs": {
+    "firstHalf": 0,
+    "secondHalf": "100–114; scheduled client send delay"
+  },
+  "sameMatchReconnect": true,
+  "processCpuCoreEquivalent": 0.06263587368231384,
+  "processPeakRssBytes": 510840832,
+  "errorCount": 0,
+  "errors": [],
+  "allConnected": true,
+  "scope": "One local Node process includes server, eight real socket clients and PGlite. CPU/RSS are combined, not isolated production server metrics. No rendered clients, GPU/FPS, Android, internet packet loss, 12–60 players or long soak test."
+}

@@ -1,0 +1,131 @@
+{
+  "frontend": {
+    "files": 19,
+    "all_status_200": true,
+    "all_hashes_match": true,
+    "assets": [
+      {
+        "path": "assets/CHARACTER-LICENSE.md",
+        "status": 200,
+        "bytes": 858,
+        "sha256": "709e02749c7c904c480d98f883cae63046f589031b5f22249544b13c159eedf6"
+      },
+      {
+        "path": "assets/DSAForest-DS7IOBEj.js",
+        "status": 200,
+        "bytes": 2527,
+        "sha256": "5a90aff0a34e981a0b6329e655702814a08c803a8a8d85ef6aa9db5117b8118d"
+      },
+      {
+        "path": "assets/OSStation-CDla82s6.js",
+        "status": 200,
+        "bytes": 1420,
+        "sha256": "33123863a1b1113aac63cb6e4526f401b7e0bab017b7128cd813e0eec2d530a6"
+      },
+      {
+        "path": "assets/barlow-OFL.txt",
+        "status": 200,
+        "bytes": 4377,
+        "sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f"
+      },
+      {
+        "path": "assets/barlowcondensed-OFL.txt",
+        "status": 200,
+        "bytes": 4377,
+        "sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f"
+      },
+      {
+        "path": "assets/explorer.glb",
+        "status": 200,
+        "bytes": 280740,
+        "sha256": "61e5dfdff2c160038f8b43ce42a0cd10e46ee163c39bf237214d46d68507ddb1"
+      },
+      {
+        "path": "assets/fiber-CMzt22VL.js",
+        "status": 200,
+        "bytes": 486451,
+        "sha256": "cefa943756473382c31c168346fe22ff229e3062498e2d32e8cc535ce00da7d0"
+      },
+      {
+        "path": "assets/font-0.ttf",
+        "status": 200,
+        "bytes": 82624,
+        "sha256": "a35caa4687f434d66453c1fe423d7074cfa9fd7ab80c19b0780f3862887d2fc9"
+      },
+      {
+        "path": "assets/font-1.ttf",
+        "status": 200,
+        "bytes": 81924,
+        "sha256": "91c841fdfa8e7b94ffedbb983a363947ba6ed720f3bbf0c71d48b618053655bc"
+      },
+      {
+        "path": "assets/font-2.ttf",
+        "status": 200,
+        "bytes": 85876,
+        "sha256": "c15439e7a03af5714282ec1780ff7b0214ec6a7db96300b54928dbcd2569ca0c"
+      },
+      {
+        "path": "assets/font-3.ttf",
+        "status": 200,
+        "bytes": 85776,
+        "sha256": "74103fd6d41bc32c63aa2e6eb3db619ddb80ce9ca1b1420d5548a23b8ee5d154"
+      },
+      {
+        "path": "assets/font-4.ttf",
+        "status": 200,
+        "bytes": 87600,
+        "sha256": "3f25dda39ecf9f2519a703b217629fbdfc54fb5e5725bf4aa2b9234e78a2fc04"
+      },
+      {
+        "path": "assets/font-5.ttf",
+        "status": 200,
+        "bytes": 81448,
+        "sha256": "cc9fb2539cf27df48255982e896d28f544483537cdb41f9fabd741af8992d719"
+      },
+      {
+        "path": "assets/font-6.ttf",
+        "status": 200,
+        "bytes": 86636,
+        "sha256": "0d85af813fc3ed87db0c6265515689b2eef5cbaf7aab17922528dfc95a2cd73f"
+      },
+      {
+        "path": "assets/font-7.ttf",
+        "status": 200,
+        "bytes": 87120,
+        "sha256": "7dde307fa887fc65ff5830cfada77a7decc5dae8d3c816c9d39ba3f1af1c4ed7"
+      },
+      {
+        "path": "assets/index-CM_wyP4Y.css",
+        "status": 200,
+        "bytes": 70889,
+        "sha256": "40900985bb6af9df25b91e152a378af26c8237d32cbe1e641a02ecb46d3d67fe"
+      },
+      {
+        "path": "assets/index-QDPFJTSa.js",
+        "status": 200,
+        "bytes": 238519,
+        "sha256": "e53a09c03ad94443186722b27bf12bc8e974a77421c25f6ce863517111a1d4a0"
+      },
+      {
+        "path": "assets/three-BF6QdP8r.js",
+        "status": 200,
+        "bytes": 704309,
+        "sha256": "ac25b2e0f015eb34152bfecb3514c2013c30fc1a995008db8c3e2cff96da6a8c"
+      },
+      {
+        "path": "index.html",
+        "status": 200,
+        "bytes": 714,
+        "sha256": "dcf666599633baad119815e77bd09f1a9bc49a7e6ca998f1a62c27783d72d6eb"
+      }
+    ]
+  },
+  "compiled_backend": {
+    "health_ok": true,
+    "database": "pglite-development",
+    "register": 200,
+    "authenticated_profile": 200,
+    "unauthenticated_profile": 401
+  },
+  "scope": "Loopback HTTP and actual compiled Node backend using temporary development PostgreSQL storage; excludes rendered browser and external hosted PostgreSQL."
+}
