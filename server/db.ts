@@ -4,12 +4,19 @@ import {PGlite} from '@electric-sql/pglite';
 import pg from 'pg';
 export interface SQL {query<T extends Record<string,unknown>=Record<string,unknown>>(text:string,values?:unknown[]):Promise<{rows:T[]}>}
 export interface Database extends SQL {transaction<T>(fn:(sql:SQL)=>Promise<T>):Promise<T>;close():Promise<void>}
-export async function openDatabase(url?:string,dataDir?:string):Promise<Database>{
+export async function openDatabase(url?:string,dataDir?:string,options:{schema?:string;seedAccountSchema?:string}={}):Promise<Database>{
  if(process.env.NODE_ENV==='production'&&!url)throw Error('Production requires DATABASE_URL for PostgreSQL.');
- const migration=await readFile(resolve('server/migrations/001_init.sql'),'utf8');
- if(url){const pool=new pg.Pool({connectionString:url,max:8});await pool.query(migration);
+ const migration=await readFile(resolve('server/migrations/001_init.sql'),'utf8'),arenaMigration=await readFile(resolve('server/migrations/002_algoarena.sql'),'utf8');
+ const {schema,seedAccountSchema}=options;
+ if(schema&&!/^[a-z][a-z0-9_]{0,49}$/.test(schema))throw Error('Invalid database schema.');
+ if(seedAccountSchema&&(!schema||schema===seedAccountSchema||!/^[a-z][a-z0-9_]{0,49}$/.test(seedAccountSchema)))throw Error('Account seed requires a distinct validated target schema.');
+ if(url){const pool=new pg.Pool({connectionString:url,max:8,...(schema?{options:'-c search_path='+schema}:{})});if(schema)await pool.query('CREATE SCHEMA IF NOT EXISTS "'+schema+'"');await pool.query(migration);await pool.query(arenaMigration);
+  if(seedAccountSchema){const source='"'+seedAccountSchema+'".';
+   await pool.query('BEGIN; INSERT INTO users SELECT * FROM '+source+'users ON CONFLICT DO NOTHING; INSERT INTO player_profiles SELECT p.* FROM '+source+'player_profiles p JOIN users u ON u.id=p.user_id ON CONFLICT DO NOTHING; INSERT INTO player_inventory SELECT p.* FROM '+source+'player_inventory p JOIN users u ON u.id=p.user_id ON CONFLICT DO NOTHING; INSERT INTO learning_progress SELECT p.* FROM '+source+'learning_progress p JOIN users u ON u.id=p.user_id ON CONFLICT DO NOTHING; INSERT INTO achievements SELECT p.* FROM '+source+'achievements p JOIN users u ON u.id=p.user_id ON CONFLICT DO NOTHING; INSERT INTO mission_results SELECT p.* FROM '+source+'mission_results p JOIN users u ON u.id=p.user_id ON CONFLICT DO NOTHING; INSERT INTO friendships SELECT f.* FROM '+source+'friendships f JOIN users a ON a.id=f.a JOIN users b ON b.id=f.b ON CONFLICT DO NOTHING; INSERT INTO blocks SELECT f.* FROM '+source+'blocks f JOIN users a ON a.id=f.owner JOIN users b ON b.id=f.target ON CONFLICT DO NOTHING; COMMIT;');
+  }
   return {query:async(text,values)=>pool.query(text,values),transaction:async fn=>{const client=await pool.connect();try{await client.query('BEGIN');const result=await fn(client);await client.query('COMMIT');return result;}catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}},close:()=>pool.end()};}
- const db=new PGlite(dataDir??resolve('.codeverse-data'));await db.waitReady;await db.exec(migration);
+ if(schema||seedAccountSchema)throw Error('Schema isolation requires external PostgreSQL.');
+ const db=new PGlite(dataDir??resolve('.codeverse-data'));await db.waitReady;await db.exec(migration);await db.exec(arenaMigration);
  return {query:(text,values)=>db.query(text,values),transaction:fn=>db.transaction(tx=>fn(tx as SQL)),close:()=>db.close()};
 }
 export class DomainError extends Error {constructor(public status:number,message:string){super(message);}}

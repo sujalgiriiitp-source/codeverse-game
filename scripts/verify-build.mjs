@@ -21,5 +21,5 @@ try{
  const me=await fetch(api+'/api/me',{headers:{Authorization:'Bearer '+session.access,Origin:staticBase}});assert.equal(me.status,200);assert.equal((await me.json()).profile.username,'CompiledSmoke');
  const denied=await fetch(api+'/api/me');assert.equal(denied.status,401);
  const report={frontend:{files:files.length,all_status_200:true,all_hashes_match:true,assets:files},compiled_backend:{health_ok:true,database:health.database,register:200,authenticated_profile:200,unauthenticated_profile:401},scope:'Loopback HTTP and actual compiled Node backend using temporary development PostgreSQL storage; excludes rendered browser and external hosted PostgreSQL.'};
- await writeFile('docs/phase4-http-checks.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({files:files.length,all_hashes_match:true,compiled_backend:'PASS'}));
+ await writeFile(process.env.CODEVERSE_HTTP_REPORT??'docs/phase4-http-checks.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({files:files.length,all_hashes_match:true,compiled_backend:'PASS'}));
 }finally{backend.kill('SIGTERM');if(backend.exitCode===null)await new Promise(resolve=>{backend.once('exit',resolve);const timer=setTimeout(()=>{backend.kill('SIGKILL');resolve();},5000);timer.unref();});await new Promise(resolve=>staticServer.close(resolve));await rm(dataDir,{recursive:true,force:true});}

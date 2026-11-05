@@ -1,3 +1,4 @@
+import type {ArenaChallenge} from '../game/arena/protocol';
 import {create} from 'zustand';
 import {realtime,type LinkStatus} from './client';
 import type {ChatEntry,PartyInfo,Ping,PublicProfile,RoomInfo,RoomSnapshot} from './protocol';
@@ -8,13 +9,13 @@ export interface Bootstrap {profile:PlayerProfile;learning:{topic:string;state:P
 interface MPState {
  panel:OnlineTab|null;endpoint:string;status:LinkStatus;profile:PlayerProfile|null;error:string;notice:string;party:PartyInfo|null;
  room:RoomInfo|null;snapshot:RoomSnapshot|null;revision:number;socialRevision:number;chat:ChatEntry[];pings:Ping[];muted:string[];rooms:RoomInfo[];
- bootstrap:Bootstrap|null;codeResult:{output:string;correct:boolean;explanation:string}|null;
+ arenaCatalog:ArenaChallenge[];bootstrap:Bootstrap|null;codeResult:{output:string;correct:boolean;explanation:string}|null;
  open:(panel:OnlineTab|null)=>void;setEndpoint:(endpoint:string)=>void;setError:(text:string)=>void;
  refreshSocial:()=>Promise<void>;refreshRooms:()=>Promise<void>;signIn:(username:string,password:string,signup:boolean)=>Promise<void>;logout:()=>Promise<void>;request:<T=unknown>(path:string,payload?:unknown,method?:string)=>Promise<T>;
 }
 function savedEndpoint(){try{return typeof localStorage!=='undefined'?localStorage.getItem('codeverse-realtime-origin')??'':'';}catch{return '';}}
 const configured=(import.meta as ImportMeta&{env?:Record<string,string|boolean>}).env?.VITE_REALTIME_URL;
-export const useMultiplayer=create<MPState>((set,get)=>({panel:null,endpoint:typeof configured==='string'?configured:savedEndpoint(),status:'offline',profile:null,error:'',notice:'',party:null,room:null,snapshot:null,revision:0,socialRevision:0,chat:[],pings:[],muted:[],rooms:[],bootstrap:null,codeResult:null,
+export const useMultiplayer=create<MPState>((set,get)=>({panel:null,endpoint:typeof configured==='string'?configured:savedEndpoint(),status:'offline',profile:null,error:'',notice:'',party:null,room:null,snapshot:null,revision:0,socialRevision:0,chat:[],pings:[],muted:[],rooms:[],arenaCatalog:[],bootstrap:null,codeResult:null,
  open:panel=>set({panel,error:''}),setError:error=>set({error}),setEndpoint:endpoint=>{realtime.setEndpoint(endpoint);set({endpoint:realtime.endpoint});try{localStorage.setItem('codeverse-realtime-origin',realtime.endpoint);}catch{}},
  request:async<T,>(path:string,payload?:unknown,method?:string)=>{try{return await realtime.api<T>(path,payload,method);}catch(e){set({error:e instanceof Error?e.message:'Request failed.'});throw e;}},
  refreshSocial:async()=>{if(!get().profile)return;const result=await get().request<{party:PartyInfo|null}>('/api/party');set({party:result.party});},
@@ -23,6 +24,7 @@ export const useMultiplayer=create<MPState>((set,get)=>({panel:null,endpoint:typ
  logout:async()=>{try{await get().request('/api/logout',{});}finally{realtime.disconnect();set({profile:null,party:null,room:null,snapshot:null,chat:[],bootstrap:null});}},
 }));
 realtime.on((type,payload)=>{const s=useMultiplayer.getState();
+ if(type==='arenaCatalog')useMultiplayer.setState({arenaCatalog:payload as ArenaChallenge[]});
  if(type==='status')useMultiplayer.setState({status:payload as LinkStatus,...(payload==='signed-out'?{profile:null}:{})});
  if(type==='error')useMultiplayer.setState({error:(payload as {message:string}).message});
  if(type==='notice')useMultiplayer.setState({notice:String(payload)});

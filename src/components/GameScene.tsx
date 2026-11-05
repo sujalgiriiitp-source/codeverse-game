@@ -1,3 +1,6 @@
+import {ArenaWorld} from './arena/ArenaWorld';
+import {arenaWalls} from '../game/arena/map';
+import {useArenaView} from '../network/arena-ui';
 import {Component,Suspense,lazy,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import type {ReactNode} from 'react';
 import {Canvas,useFrame,useThree} from '@react-three/fiber';
@@ -32,13 +35,14 @@ function Loading(){
 }
 function Player(){
   const avatar=useMultiplayer(s=>s.profile?.avatar);
+  const arena=useMultiplayer(s=>s.room?.mode==='arena'),dead=useMultiplayer(s=>s.room?.mode==='arena'&&s.snapshot?.self.combat.status==='dead');
   const session=useGame(s=>s.session),mode=useGame(s=>s.mode),world=useGame(s=>s.world);
   const complete=useGame(s=>Object.values(s.universe.puzzles).filter(p=>p?.done).map(p=>p!.id).join(','));
   const body=useRef<Body>({position:[...SPAWN],velocityY:0,grounded:true,heading:Math.PI,moving:false,running:false});
   const {camera,gl}=useThree();
   const clock=useRef(0);
   const target=useMemo(()=>new Vector3(),[]),desired=useMemo(()=>new Vector3(),[]),direction=useMemo(()=>new Vector3(),[]),hit=useMemo(()=>new Vector3(),[]),ray=useMemo(()=>new Ray(),[]);
-  const boxes=useMemo(()=>worldColliders(world,realtime.room?['primary','array','linked']:complete.split(','),mode==='combat').map(c=>({id:c.id,box:new Box3(new Vector3(c.x-c.w/2-.2,0,c.z-c.d/2-.2),new Vector3(c.x+c.w/2+.2,c.h+.2,c.z+c.d/2+.2))})),[mode,world,complete]);
+  const boxes=useMemo(()=>(arena?arenaWalls():worldColliders(world,realtime.room?['primary','array','linked']:complete.split(','),mode==='combat')).map(c=>({id:c.id,box:new Box3(new Vector3(c.x-c.w/2-.2,0,c.z-c.d/2-.2),new Vector3(c.x+c.w/2+.2,c.h+.2,c.z+c.d/2+.2))})),[mode,world,complete,arena]);
   useLayoutEffect(()=>{
     const spawn=mode==='combat'||world!=='dbms'?useGame.getState().position:SPAWN;
     body.current={position:[...spawn],velocityY:0,grounded:true,heading:Math.PI,moving:false,running:false};input.reset();input.yaw=0;input.pitch=mode==='combat'?.08:.25;input.zoom=6;
@@ -59,16 +63,16 @@ function Player(){
     return()=>{canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);canvas.removeEventListener('wheel',wheel);canvas.removeEventListener('contextmenu',context);};
   },[gl,mode]);
   useFrame((frame,delta)=>{
-    const s=useGame.getState(),online=!!realtime.room,stopped=s.screen!=='playing'||s.paused||!!s.panel||!!s.activeChallenge||!!s.activePuzzle||!!useMultiplayer.getState().panel;
+    const s=useGame.getState(),online=!!realtime.room,stopped=s.screen!=='playing'||s.paused||!!s.panel||!!s.activeChallenge||!!s.activePuzzle||!!useMultiplayer.getState().panel||!!useArenaView.getState().terminal||useArenaView.getState().map||useArenaView.getState().lobby;
     if(stopped&&!online){body.current.moving=false;body.current.running=false;input.jump=false;return;}
-    const alive=!stopped&&(s.mode!=='combat'||s.combat.player.status==='alive');
+    const arenaPhase=realtime.snapshot?.arena?.phase,alive=!stopped&&(s.mode!=='combat'||s.combat.player.status==='alive')&&(!arenaPhase||arenaPhase==='active'||arenaPhase==='final');
     const x=alive?((Number(input.keys.has('KeyD')||input.keys.has('ArrowRight'))-Number(input.keys.has('KeyA')||input.keys.has('ArrowLeft')))+input.stick.x):0;
     const z=alive?((Number(input.keys.has('KeyS')||input.keys.has('ArrowDown'))-Number(input.keys.has('KeyW')||input.keys.has('ArrowUp')))+input.stick.z):0;
     if(online){const predicted=realtime.predict(delta,{x,z,yaw:input.yaw,run:input.run||input.keys.has('ShiftLeft')||input.keys.has('ShiftRight'),jump:alive&&input.jump,boost:false});if(predicted)body.current=predicted;}
     else body.current=stepBody(body.current,{x,z,yaw:input.yaw,run:input.run||input.keys.has('ShiftLeft')||input.keys.has('ShiftRight'),jump:alive&&input.jump,boost:s.mode==='combat'?s.combat.player.speedUntil>s.combat.time:s.boostUntil>Date.now()},delta,worldColliders(s.world,s.world==='dbms'?s.solved:Object.values(s.universe.puzzles).filter(p=>p?.done).map(p=>p!.id),s.mode==='combat'),(x,z)=>{if(s.world==='dsa'&&s.universe.puzzles.stack?.done&&Math.abs(x+11)<1.3&&Math.abs(z)<1.3){const top=towerLiftHeight(frame.clock.elapsedTime);if(body.current.position[1]>=top-.35)return top;}return terrainHeight(s.world,x,z);});
     if(s.mode==='combat'&&s.combat.player.owned.length&&alive)body.current.heading=input.yaw+Math.PI;
     input.jump=false;
-    const p=body.current.position;target.set(p[0],p[1]+1.45,p[2]);
+    const spectator=realtime.snapshot?.arena?.spectating,p=spectator?(realtime.snapshot?.players.find(p=>p.id===spectator)?.body.position??body.current.position):body.current.position;target.set(p[0],p[1]+1.45,p[2]);
     desired.set(p[0]+Math.sin(input.yaw)*input.zoom*Math.cos(input.pitch)+(s.mode==='combat'?Math.cos(input.yaw)*.75:0),p[1]+2.35+Math.sin(input.pitch)*input.zoom,p[2]+Math.cos(input.yaw)*input.zoom*Math.cos(input.pitch)-(s.mode==='combat'?Math.sin(input.yaw)*.75:0));
     direction.copy(desired).sub(target);let distance=direction.length();direction.normalize();ray.set(target,direction);
     boxes.forEach(({id,box})=>{if(id==='primary-door'&&s.solved.includes('primary'))return;if(ray.intersectBox(box,hit))distance=Math.min(distance,Math.max(.7,target.distanceTo(hit)-.25));});
@@ -78,7 +82,7 @@ function Player(){
     clock.current+=delta;if(clock.current>.08){if(s.mode==='learning'||online)s.updatePosition([...p]);clock.current=0;}
     gl.domElement.dataset.player=JSON.stringify({position:p,grounded:body.current.grounded,moving:body.current.moving,running:body.current.running,status:s.mode==='combat'?s.combat.player.status:'alive'});
   });
-  return <Character body={body} avatar={avatar}/>;
+  return dead?null:<Character body={body} avatar={avatar}/>;
 }
 function LobbyWorld(){
   const avatar=useMultiplayer(s=>s.profile?.avatar);
@@ -106,12 +110,14 @@ function LobbyWorld(){
   </>;
 }
 function AdaptiveQuality(){
+ const {gl}=useThree();
  const sample=useRef({seconds:0,frames:0,settled:false});
  useFrame((_,dt)=>{const s=useGame.getState(),m=sample.current;if(m.settled||s.screen!=='playing'||s.paused||s.panel||s.activePuzzle)return;m.seconds+=Math.min(dt,.2);m.frames++;
-  if(m.frames>=150){m.settled=true;if(m.seconds/m.frames>.036&&s.quality==='high'){s.setQuality('low');s.notify('Graphics reduced to Low to help this device. You can change it in Settings.');}}
+  if(m.frames>=150){gl.domElement.dataset.graphics=JSON.stringify({frames:m.frames,seconds:m.seconds,averageFps:m.frames/m.seconds,quality:s.quality,scope:'First 150 active rendered frames; not a sustained benchmark'});m.settled=true;if(m.seconds/m.frames>.036&&s.quality==='high'){s.setQuality('low');s.notify('Graphics reduced to Low to help this device. You can change it in Settings.');}}
  });return null;
 }
 export function GameScene(){
+  const arena=useMultiplayer(s=>s.room?.mode==='arena');
   const screen=useGame(s=>s.screen),quality=useGame(s=>s.quality),world=useGame(s=>s.world);
   const [lost,setLost]=useState(false);
   useEffect(()=>{
@@ -121,8 +127,9 @@ export function GameScene(){
       if((e.target as HTMLElement)?.closest('input,textarea,select'))return;
       const s=useGame.getState();if(useMultiplayer.getState().panel){if(e.code==='Escape')useMultiplayer.getState().open(null);return;}if(s.screen!=='playing')return;
       if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+      if(e.code==='Escape'&&!e.repeat&&(useArenaView.getState().terminal||useArenaView.getState().map||useArenaView.getState().lobby)){useArenaView.setState({terminal:null,map:false,lobby:false});input.reset();return;}
       if(e.code==='Escape'&&!e.repeat){input.reset();if(s.mode==='combat'&&s.combat.player.status!=='alive')return;if(s.activePuzzle)s.closePuzzle();else if(s.activeChallenge)s.closeChallenge();else if(s.panel)s.setPanel(null);else s.setPaused(!s.paused);return;}
-      if(s.activeChallenge||s.activePuzzle)return;
+      if(useArenaView.getState().terminal||useArenaView.getState().map||useArenaView.getState().lobby||s.activeChallenge||s.activePuzzle)return;
       if(e.code==='KeyI'&&!e.repeat){s.setPanel(s.panel==='inventory'?null:'inventory');input.reset();return;}
       if(e.code==='KeyN'&&!e.repeat){s.setPanel(s.panel==='guide'?null:'guide');input.reset();return;}
       if(s.paused||s.panel||s.activeChallenge||s.activePuzzle)return;
@@ -140,7 +147,7 @@ export function GameScene(){
       <AdaptiveQuality/><hemisphereLight args={['#c3e2ed','#23352e',1.7]}/>
       <directionalLight position={[15,24,14]} intensity={2.9} color="#e8edcf" castShadow={quality==='high'} shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-32} shadow-camera-right={32} shadow-camera-top={32} shadow-camera-bottom={-32} shadow-bias={-.0008}/>
       <directionalLight position={[-12,8,-15]} intensity={2.3} color="#78bfc4"/>
-      <Suspense fallback={null}>{screen==='lobby'?<LobbyWorld/>:<>{world==='dbms'?<City/>:world==='dsa'?<DSAForest/>:<OSStation/>}<Player/><CombatWorld/><NetworkWorld/></>}</Suspense>
+      <Suspense fallback={null}>{screen==='lobby'?<LobbyWorld/>:<>{arena?<ArenaWorld/>:world==='dbms'?<City/>:world==='dsa'?<DSAForest/>:<OSStation/>}<Player/><CombatWorld/><NetworkWorld/></>}</Suspense>
     </Canvas></SceneBoundary><Loading/>
     {lost&&<div className="graphics-error"><h2>Graphics paused</h2><p>Your browser lost its 3D context. Reload to continue from your saved progress.</p><button className="primary-button" onClick={()=>location.reload()}>Reload game</button></div>}
   </div>;
