@@ -4,7 +4,7 @@
 
 Phase 3 production remains https://codeverse-game-smoky.vercel.app/. Vercel reports dpl_4nf9quqxDikWUExDEuRrBBJboTg6 READY in codeverse-game (prj_FhEc1klJyixC81y0n1xvmyegueeS), team team_kw4GuLzObINesVvGPVYufeLM. Production was not overwritten. A Phase 4 preview, if created, is recorded in PHASE4_DEPLOYMENT_RESULT.md.
 
-GitHub identity is sujalgiriiitp-source; repository sujalgiriiitp-source/codeverse-game still returns 404. No push or remote backup is claimed. A local history bundle is packaged.
+GitHub identity is sujalgiriiitp-source; the new repository https://github.com/sujalgiriiitp-source/codeverse-game is verified private on 5 November 2026. A native history import is in progress; the result report records the verified remote head. A full history bundle is packaged.
 
 ## Persistent backend
 
@@ -18,6 +18,8 @@ Configure in the host's config/secret UI:
 | DATABASE_URL | Backend-only PostgreSQL connection with provider-recommended verified TLS |
 | ALLOWED_ORIGINS | Comma-separated exact HTTPS frontend origins, including intended preview |
 | PORT | Host listening port; default 8080 |
+| PRIVATE_PREVIEW | true for invitation-only staging |
+| PREVIEW_ACCESS_HASH | Backend-only SHA-256 digest of a strong random preview key |
 
 Never prefix secrets with VITE_, commit real .env files, put DB credentials in frontend, or disable certificate verification. The browser never connects to PostgreSQL. Use a scoped database role, private networking where possible, backups and staging isolation. Startup runs the initial schema; operational migration coordination is not implemented.
 
@@ -49,4 +51,4 @@ Both production builds passed. scripts/verify-build.mjs launched the compiled ba
 
 ## Prepared Render continuation
 
-Render is now connected and inspected. The separate staging configuration is render.yaml; see PHASE4_RENDER.md for prerequisites, free-plan limits and the confirmed source-repository blocker. The latest hardening changes are included in the source package but not in the earlier frontend preview. No new CodeVerse backend/database or GitHub push has succeeded yet.
+Render is connected and inspected. The separate staging configuration is render.yaml; see PHASE4_RENDER.md for prerequisites and free-plan limits. The private preview gate protects all account/API/ticket routes; only /health and CORS preflight remain public. The key is never placed in a WebSocket URL; sockets use short-lived single-use tickets from gated HTTP. The latest source is not the earlier frontend preview. See the result report for actual deployment status.

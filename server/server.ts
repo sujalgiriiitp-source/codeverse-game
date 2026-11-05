@@ -2,7 +2,7 @@ import {createServer,type IncomingMessage,type ServerResponse} from 'node:http';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {WebSocketServer,WebSocket} from 'ws';
 import {openDatabase,DomainError,requireCondition,uuid} from './db';
-import {authenticate,digest,Limiter,login,profile,refreshSession,register,type Identity} from './auth';
+import {authenticate,digest,Limiter,login,profile,previewKeyMatches,refreshSession,register,type Identity} from './auth';
 import {Social,blocked,friends,inviteCode,roomFromRow} from './social';
 import {RoomSimulation} from './simulation';
 import {runRestricted} from './challenges';
@@ -11,9 +11,11 @@ import {SITES,WORLDS} from '../src/game/universe/worlds';
 import type {MissionId} from '../src/game/world';
 import type {TopicId} from '../src/game/universe/worlds';
 interface Peer {ws:WebSocket;identity:Identity;expires:number;room:string|null;alive:boolean;chain:Promise<unknown>}
-export interface ServerConfig {databaseUrl?:string;dataDir?:string;origins:string[];production?:boolean;now?:()=>number;reconnectGraceMs?:number;tick?:boolean}
+export interface ServerConfig {databaseUrl?:string;dataDir?:string;origins:string[];production?:boolean;privatePreview?:boolean;previewAccessHash?:string;now?:()=>number;reconnectGraceMs?:number;tick?:boolean}
 export async function createGameServer(config:ServerConfig){
  if(config.production&&!config.databaseUrl)throw Error('Production requires DATABASE_URL for PostgreSQL.');
+ const privatePreview=!!config.privatePreview||!!config.previewAccessHash;
+ if(privatePreview&&!/^[a-f0-9]{64}$/i.test(config.previewAccessHash??''))throw Error('Private preview requires a valid PREVIEW_ACCESS_HASH SHA-256 digest.');
  requireCondition(config.origins.length>0&&!config.origins.includes('*'),'Configure explicit allowed frontend origins.');
  const db=await openDatabase(config.databaseUrl,config.dataDir),peers=new Map<string,Peer>(),rooms=new Map<string,RoomSimulation>(),limiter=new Limiter();
  let closing=false;const disconnectedUsers=new Map<string,number>(),revokedSessions=new Map<string,number>();
@@ -58,8 +60,9 @@ export async function createGameServer(config:ServerConfig){
  async function bootstrap(me:string){return {profile:await profile(db,me),learning:(await db.query('SELECT topic,state,completed FROM learning_progress WHERE user_id=$1',[me])).rows,achievements:(await db.query('SELECT badge FROM achievements WHERE user_id=$1',[me])).rows,history:(await db.query('SELECT reward_key,xp,detail,created_at FROM mission_results WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50',[me])).rows};}
  const server=createServer(async(req,res)=>{const origin=req.headers.origin;if(origin&&config.origins.includes(origin)){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Access-Control-Allow-Credentials','true');res.setHeader('Vary','Origin');}res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');
   const reply=(status:number,value:unknown)=>{res.statusCode=status;res.end(JSON.stringify(value));};
-  try{requireCondition(!origin||config.origins.includes(origin),'Origin not allowed.',403);if(req.method==='OPTIONS'){res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization');res.setHeader('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, OPTIONS');res.writeHead(204);res.end();return;}
-   const url=new URL(req.url??'/','http://server'),path=url.pathname,ip=req.socket.remoteAddress??'unknown';limiter.take('http:'+ip,240);if(path==='/health'&&req.method==='GET'){reply(200,{ok:true,service:'codeverse-realtime',protocol:PROTOCOL_VERSION,database:config.databaseUrl?'postgresql':'pglite-development',players:peers.size,rooms:rooms.size});return;}
+  try{requireCondition(!origin||config.origins.includes(origin),'Origin not allowed.',403);if(req.method==='OPTIONS'){res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization, X-CodeVerse-Preview-Key');res.setHeader('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, OPTIONS');res.writeHead(204);res.end();return;}
+   const url=new URL(req.url??'/','http://server'),path=url.pathname,ip=req.socket.remoteAddress??'unknown';limiter.take('http:'+ip,240);if(path==='/health'&&req.method==='GET'){reply(200,{ok:true,service:'codeverse-realtime',protocol:PROTOCOL_VERSION,privatePreview,database:config.databaseUrl?'postgresql':'pglite-development',players:peers.size,rooms:rooms.size});return;}
+   requireCondition(!privatePreview||previewKeyMatches(req.headers['x-codeverse-preview-key'],config.previewAccessHash!), 'Private preview access key required.',401);
    if(path==='/api/register'||path==='/api/login'){requireCondition(req.method==='POST','Use POST.',405);limiter.take('auth:'+ip,8);const data=await body(req),result=path==='/api/register'?await register(db,data.username,data.password):await login(db,data.username,data.password);setRefresh(res,result.refresh,!!config.production);reply(200,{access:result.access,profile:result.profile});return;}
    if(path==='/api/refresh'){requireCondition(req.method==='POST'&&origin&&config.origins.includes(origin),'Valid frontend origin required.',403);limiter.take('refresh:'+ip,12);const cookie=req.headers.cookie?.split(';').map(s=>s.trim()).find(s=>s.startsWith('cv_refresh='))?.slice(11)??'',result=await refreshSession(db,cookie);setRefresh(res,result.refresh,!!config.production);reply(200,{access:result.access,profile:result.profile});return;}
    const who=await identity(req),me=who.userId;limiter.take('api:'+me,150);const data=['POST','PATCH'].includes(req.method??'')?await body(req):{};let result:unknown={ok:true};

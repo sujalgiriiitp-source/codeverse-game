@@ -15,4 +15,4 @@ The project's existing Vercel authentication protection remains enabled. Automat
 
 The frontend contains the solo game and multiplayer UI. No persistent backend or external PostgreSQL service was provisioned, so internet multiplayer is pending backend hosting/configuration. The source package includes the working locally tested backend and setup guide.
 
-Production https://codeverse-game-smoky.vercel.app/ was rechecked after this preview: it still resolves to Phase 3 deployment dpl_4nf9quqxDikWUExDEuRrBBJboTg6, READY. No production promotion was performed. GitHub lookup remains 404 and no push is claimed.
+Production https://codeverse-game-smoky.vercel.app/ was rechecked after this preview: it still resolves to Phase 3 deployment dpl_4nf9quqxDikWUExDEuRrBBJboTg6, READY. No production promotion was performed. On 5 November 2026 the new GitHub repository was verified private, with admin/push permission. The bootstrap main branch is initialized; original Phase 1–4 history import is in progress. No game-source push is claimed until the remote branch is verified.

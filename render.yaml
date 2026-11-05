@@ -17,6 +17,10 @@ services:
         value: 24.22.1
       - key: NODE_ENV
         value: production
+      - key: PRIVATE_PREVIEW
+        value: "true"
+      - key: PREVIEW_ACCESS_HASH
+        sync: false
       - key: ALLOWED_ORIGINS
         sync: false
       - key: DATABASE_URL

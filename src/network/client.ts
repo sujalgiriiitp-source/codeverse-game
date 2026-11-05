@@ -6,14 +6,15 @@ import {interpolatePlayer,reconcile} from './prediction';
 import {PROTOCOL_VERSION,type InputCommand,type NetworkPlayer,type RoomInfo,type RoomSnapshot} from './protocol';
 export type LinkStatus='offline'|'connecting'|'connected'|'reconnecting'|'signed-out';
 export class RealtimeClient {
- endpoint='';access='';socket:WebSocket|null=null;room:RoomInfo|null=null;snapshot:RoomSnapshot|null=null;status:LinkStatus='offline';
+ endpoint='';access='';previewKey='';socket:WebSocket|null=null;room:RoomInfo|null=null;snapshot:RoomSnapshot|null=null;status:LinkStatus='offline';
  pending:InputCommand[]=[];body:Body|null=null;frames:{at:number;snapshot:RoomSnapshot}[]=[];latency=0;
  private sequence=0;private accumulator=0;private sentSequence=0;private sendClock=0;private nextFire=0;private attempts=0;private generation=0;private jumpPending=false;
  listeners=new Set<(type:string,payload:unknown)=>void>();
  on(fn:(type:string,payload:unknown)=>void){this.listeners.add(fn);return()=>this.listeners.delete(fn);}
  emit(type:string,payload:unknown){this.listeners.forEach(fn=>fn(type,payload));}
- setEndpoint(value:string){const u=new URL(value);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error('Use the backend origin, such as https://your-server.example.');if(u.protocol==='http:'&&!['localhost','127.0.0.1','[::1]'].includes(u.hostname))throw Error('Use HTTPS for a remote backend.');this.endpoint=u.origin;}
- async api<T=unknown>(path:string,payload?:unknown,method=payload===undefined?'GET':'POST'):Promise<T>{if(!this.endpoint)throw Error('Configure the realtime backend address first.');const response=await fetch(this.endpoint+path,{method,headers:{'Content-Type':'application/json',...(this.access?{Authorization:`Bearer ${this.access}`}:{})},credentials:'include',...(payload!==undefined?{body:JSON.stringify(payload)}:{})});const result=await response.json();if(!response.ok)throw Error(result.error??'Server request failed.');return result as T;}
+ setEndpoint(value:string){const u=new URL(value);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error('Use the backend origin, such as https://your-server.example.');if(u.protocol==='http:'&&!['localhost','127.0.0.1','[::1]'].includes(u.hostname))throw Error('Use HTTPS for a remote backend.');if(this.endpoint!==u.origin)this.previewKey='';this.endpoint=u.origin;}
+ setPreviewKey(value:string){if(value.length>256)throw Error('Preview access key is too long.');this.previewKey=value;}
+ async api<T=unknown>(path:string,payload?:unknown,method=payload===undefined?'GET':'POST'):Promise<T>{if(!this.endpoint)throw Error('Configure the realtime backend address first.');const response=await fetch(this.endpoint+path,{method,headers:{'Content-Type':'application/json',...(this.previewKey?{'X-CodeVerse-Preview-Key':this.previewKey}:{}),...(this.access?{Authorization:`Bearer ${this.access}`}:{})},credentials:'include',...(payload!==undefined?{body:JSON.stringify(payload)}:{})});const result=await response.json();if(!response.ok)throw Error(result.error??'Server request failed.');return result as T;}
  async connect(access:string){this.generation++;const previous=this.socket;this.socket=null;previous?.close(1000,'Changing session');if(this.room){this.clearRoom();this.emit('leftRoom',{});}this.userId='';this.access=access;this.attempts=0;await this.open(this.generation);}
  private async open(generation:number){if(generation!==this.generation||!this.access)return;this.status=this.attempts?'reconnecting':'connecting';this.emit('status',this.status);
   try {const ticket=await this.api<{ticket:string;protocol:number}>('/api/ws-ticket',{});if(ticket.protocol!==PROTOCOL_VERSION)throw Error('Server protocol version mismatch.');if(generation!==this.generation)return;
@@ -49,6 +50,6 @@ export class RealtimeClient {
  fire(direction:number[]){const t=performance.now();if(t<this.nextFire)return;this.nextFire=t+100;this.send('fire',{direction});}
  private clearRoom(){this.room=null;this.snapshot=null;this.body=null;this.pending=[];this.frames=[];this.sequence=0;this.sentSequence=0;this.accumulator=0;this.sendClock=0;this.jumpPending=false;}
  async leave(){if(this.room)await this.api('/api/rooms/leave',{});this.clearRoom();this.emit('leftRoom',{});}
- disconnect(){this.generation++;this.access='';this.socket?.close(1000,'Signed out');this.socket=null;this.status='signed-out';this.clearRoom();this.userId='';this.emit('leftRoom',{});this.emit('status',this.status);}
+ disconnect(){this.generation++;this.access='';this.previewKey='';this.socket?.close(1000,'Signed out');this.socket=null;this.status='signed-out';this.clearRoom();this.userId='';this.emit('leftRoom',{});this.emit('status',this.status);}
 }
 export const realtime=new RealtimeClient();

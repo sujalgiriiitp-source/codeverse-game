@@ -4,6 +4,10 @@ import {DomainError,requireCondition} from './db';
 export type Avatar='explorer'|'jade'|'violet';
 export interface Profile {id:string;username:string;avatar:Avatar;xp:number;level:number;allowRequests:boolean;showOnline:boolean}
 export const digest=(v:string)=>createHash('sha256').update(v).digest('hex');
+export function previewKeyMatches(value:unknown,expectedHash:string){
+ if(typeof value!=='string'||!value.length||value.length>256||!/^([a-f0-9]{64})$/i.test(expectedHash))return false;
+ return timingSafeEqual(Buffer.from(digest(value),'hex'),Buffer.from(expectedHash,'hex'));
+}
 const token=()=>randomBytes(32).toString('base64url');
 function derive(password:string,salt:string){return new Promise<Buffer>((resolve,reject)=>scrypt(password,salt,64,{N:32768,r:8,p:1,maxmem:64*1024*1024},(error,key)=>error?reject(error):resolve(key)));}
 export async function passwordHash(password:string){const salt=randomBytes(16).toString('hex'),key=await derive(password,salt);return `scrypt$32768$${salt}$${key.toString('hex')}`;}

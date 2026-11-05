@@ -1,12 +1,12 @@
 # Phase 4 automated verification
 
-Date: 4 November 2026. Node 24.22.1. Branch phase-4-multiplayer, base d6fa840.
+Date: 5 November 2026. Node 24.22.1. Branch phase-4-multiplayer, base d6fa840.
 
 | Check | Actual result |
 | --- | --- |
-| npm test | 144 passed, 0 failed/cancelled/skipped; about 55.9 seconds |
+| npm test | 146 passed, 0 failed/cancelled/skipped; about 58.9 seconds |
 | Previous regressions | 104 passed within the full run |
-| New multiplayer checks | 40 passed, including integration parent |
+| New multiplayer checks | 42 passed, including integration parent |
 | npm run build:all | Frontend TypeScript/Vite and backend TypeScript/esbuild passed |
 | node scripts/verify-build.mjs | 19 static HTTP 200/hash matches; compiled backend health/register/profile passed; anonymous profile 401 |
 | Rendered local browser | Attempted; ERR_CONNECTION_REFUSED to workspace loopback |
@@ -27,7 +27,9 @@ multiplayer-integration.test.ts (18 including parent): authenticated HTTP and fo
 
 multiplayer-hardening.test.ts (6 including parent): logout invalidates pending WS tickets; DB revocation is checked at upgrade; public-party chat reports reference an authorized message; outsiders cannot report that channel; voluntary departure transfers unfinished roles while preserving completed contributions; knocked final validators are rejected. The frontend client test also verifies that switching sessions closes the previous socket and clears the replaced client’s room/prediction state. A lesson-reward write failure rolls back both progress and XP and allows a clean retry.
 
-Render configuration was parsed locally and checked for explicit free staging plans, one replica and private database ingress. It was not deployed or validated by the Render service API because an accessible CodeVerse source repository is still missing.
+multiplayer-private-preview.test.ts (2): fail-closed configuration and bounded constant-time hash comparison; missing/wrong key rejection for registration/profile/WS tickets; correct-key actual client socket connection; CORS header support; key cleared on logout/origin change.
+
+Render configuration is prepared with free staging plans, one replica, private database ingress and the invitation gate. Service-level deployment validation remains separate from these local tests. The private CodeVerse repository is now verified; history import is in progress.
 
 ## Exact limits
 
