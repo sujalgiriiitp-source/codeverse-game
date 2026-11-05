@@ -1,0 +1,127 @@
+{
+  "deployment": "dpl_Ff9AsKhh89XnzTTFue6Te9SLznqQ",
+  "files": [
+    {
+      "path": "assets/CHARACTER-LICENSE.md",
+      "bytes": 858,
+      "sha1": "1055ac3d6b1466fc8b1a1b2970ef92cf86388600",
+      "matches_authenticated_file_tree": true
+    },
+    {
+      "path": "assets/DSAForest-BxSXXCR3.js",
+      "bytes": 2527,
+      "sha1": "53d4f746e379db1e781cab35b6b9c28e877b57e1",
+      "matches_authenticated_file_tree": true
+    },
+    {
+      "path": "assets/OSStation-2FcBCOwQ.js",
+      "bytes": 1420,
+      "sha1": "6be318e60752259a7c6b807c6b4aad8bef94fc82",
+      "matches_authenticated_file_tree": true
+    },
+    {
+      "path": "assets/barlow-OFL.txt",
+      "bytes": 4377,
+      "sha1": "d0dbf6e88cdad08b4270220f0c92fbd7c9fc1c6b",
+      "matches_authenticated_file_tree": true
+    },
+    {
+      "path": "assets/barlowcondensed-OFL.txt",
+      "bytes": 4377,
+      "sha1": "d0dbf6e88cdad08b4270220f0c92fbd7c9fc1c6b",
+      "matches_authenticated_file_tree": true
+    },
+    {
+      "path": "assets/explorer.glb",
+      "bytes": 280740,
+      "sha1": "1733e9535e05bc60b9cc404e95b2ccfefb5f740d",
+      "matches_authenticated_file_tree": true
+    },
+    {
+      "path": "assets/fiber-BcDUL_Kq.js",
+      "bytes": 486467,
+      "sha1": "6d50b70c79285610879a6d843efad760dd18e36b",
+      "matches_authenticated_file_tree": true
+    },
+    {
+      "path": "assets/font-0.ttf",
+      "bytes": 82624,
+      "sha1": "bcaece5a91cd64886126c3302d12591fecb70e9e",
+      "matches_authenticated_file_tree": true
+    },
+    {
+      "path": "assets/font-1.ttf",
+      "bytes": 81924,
+      "sha1": "9a4f4dcfcfcd35c0cc6a2f406cf300d03d314b83",
+      "matches_authenticated_file_tree": true
+    },
+    {
+      "path": "assets/font-2.ttf",
+      "bytes": 85876,
+      "sha1": "aaea65b0c5dfd7ba40f1a7f3326946a593a5e368",
+      "matches_authenticated_file_tree": true
+    },
+    {
+      "path": "assets/font-3.ttf",
+      "bytes": 85776,
+      "sha1": "39bfaeeb7bd4a94a64020db014cf844e84b910c1",
+      "matches_authenticated_file_tree": true
+    },
+    {
+      "path": "assets/font-4.ttf",
+      "bytes": 87600,
+      "sha1": "2e6f67dc2b5a436811ea3c6f030315dc4c4ab61a",
+      "matches_authenticated_file_tree": true
+    },
+    {
+      "path": "assets/font-5.ttf",
+      "bytes": 81448,
+      "sha1": "918ca13104d7914e8cd984f9901b18baca84b76a",
+      "matches_authenticated_file_tree": true
+    },
+    {
+      "path": "assets/font-6.ttf",
+      "bytes": 86636,
+      "sha1": "9bd81d0ffcab0c2da785f5181f8ef93aea3c21a5",
+      "matches_authenticated_file_tree": true
+    },
+    {
+      "path": "assets/font-7.ttf",
+      "bytes": 87120,
+      "sha1": "5bc2c9e130a5d72fc3a5f4c4d99608be2813579b",
+      "matches_authenticated_file_tree": true
+    },
+    {
+      "path": "assets/index-Bzi_fAk7.css",
+      "bytes": 68020,
+      "sha1": "483f459dd16ff3aff6740eb744433615e11e7afe",
+      "matches_authenticated_file_tree": true
+    },
+    {
+      "path": "assets/index-Cxsrn-LW.js",
+      "bytes": 218640,
+      "sha1": "eddd67e608212e64209a78b736444d6be6820768",
+      "matches_authenticated_file_tree": true
+    },
+    {
+      "path": "assets/three-CAOwUahW.js",
+      "bytes": 704309,
+      "sha1": "72622d08e739f40892ca1646373ce30743b9db41",
+      "matches_authenticated_file_tree": true
+    },
+    {
+      "path": "index.html",
+      "bytes": 714,
+      "sha1": "c3c8671b18b6c685031ca8bd7e4668016db22e7d",
+      "matches_authenticated_file_tree": true
+    },
+    {
+      "path": "vercel.json",
+      "bytes": 382,
+      "sha1": "509406f4c8942be81e0ca073b35693ec278bf3de",
+      "matches_authenticated_file_tree": true
+    }
+  ],
+  "verified": 20,
+  "scope": "Authenticated Vercel file tree UID equals all 20 uploaded SHA1 values; this is not a protected-body or rendered gameplay test."
+}

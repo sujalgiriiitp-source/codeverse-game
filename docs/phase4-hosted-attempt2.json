@@ -1,0 +1,168 @@
+{
+  "date": "2026-11-05T03:57:57.821Z",
+  "backend": "https://codeverse-multiplayer-staging.onrender.com",
+  "frontendOrigin": "https://codeverse-game-pmyxx7dbo-sujalgiriiitp-sources-projects.vercel.app",
+  "checks": [
+    {
+      "name": "Hosted PostgreSQL and private gate",
+      "result": "PASS"
+    },
+    {
+      "name": "Anonymous and forbidden-origin requests",
+      "result": "PASS"
+    },
+    {
+      "name": "Two independent frontend RealtimeClient sessions over hosted WSS",
+      "result": "PASS",
+      "detail": [
+        {
+          "username": "CVQAmw30gmvaA",
+          "id": "2da13f15-b541-4eb7-99b9-5952b369f933"
+        },
+        {
+          "username": "CVQAmw30gmvaB",
+          "id": "b4455427-f57b-4d3e-bbeb-99194672f504"
+        }
+      ]
+    },
+    {
+      "name": "Friend request, duplicate prevention, squad invitation, ready matchmaking",
+      "result": "PASS",
+      "detail": {
+        "room": "72a71f2d-5800-4761-b365-4675c5498e7b",
+        "capacity": 2,
+        "world": "os"
+      }
+    },
+    {
+      "name": "Predicted movement, authoritative acknowledgement, remote interpolation",
+      "result": "PASS",
+      "detail": {
+        "startX": 0,
+        "serverX": -5.880000000000004,
+        "clientX": -6.300000000000006,
+        "pending": 6
+      }
+    },
+    {
+      "name": "Squad chat, topic room chat and quick team ping",
+      "result": "PASS"
+    },
+    {
+      "name": "Arbitrary coordinate action rejected",
+      "result": "PASS"
+    },
+    {
+      "name": "Restricted practice and duplicate-safe hosted XP",
+      "result": "PASS",
+      "detail": {
+        "xp": 200
+      }
+    },
+    {
+      "name": "Transport interruption and authenticated room reconnect",
+      "result": "PASS"
+    },
+    {
+      "name": "Hosted acceptance",
+      "result": "FAIL",
+      "detail": {
+        "message": "Logout closes the live session",
+        "clients": [
+          {
+            "status": "connected",
+            "userId": "2da13f15-b541-4eb7-99b9-5952b369f933",
+            "events": [
+              {
+                "type": "status"
+              },
+              {
+                "type": "status"
+              },
+              {
+                "type": "status"
+              },
+              {
+                "type": "welcome"
+              },
+              {
+                "type": "roomJoined"
+              },
+              {
+                "type": "bootstrap"
+              },
+              {
+                "type": "chatHistory"
+              },
+              {
+                "type": "socialChanged"
+              },
+              {
+                "type": "leftRoom"
+              },
+              {
+                "type": "leftRoom"
+              },
+              {
+                "type": "socialChanged"
+              },
+              {
+                "type": "socialChanged"
+              }
+            ]
+          },
+          {
+            "status": "connected",
+            "userId": "b4455427-f57b-4d3e-bbeb-99194672f504",
+            "events": [
+              {
+                "type": "chat"
+              },
+              {
+                "type": "chat"
+              },
+              {
+                "type": "teamPing"
+              },
+              {
+                "type": "socialChanged"
+              },
+              {
+                "type": "socialChanged"
+              },
+              {
+                "type": "notice"
+              },
+              {
+                "type": "notice"
+              },
+              {
+                "type": "leftRoom"
+              },
+              {
+                "type": "leftRoom"
+              },
+              {
+                "type": "socialChanged"
+              },
+              {
+                "type": "socialChanged"
+              },
+              {
+                "type": "socialChanged"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "scope": "Two independent actual frontend networking clients using hosted HTTPS/WSS and external PostgreSQL. Node adapters supply browser Origin/WebSocket APIs. This does not render React/WebGL, emulate Android, or certify full cooperative combat/revival/mission acceptance.",
+  "unverified": [
+    "Two rendered clients",
+    "Android",
+    "Hosted cooperative combat/revival/full mission",
+    "Sustained load/packet loss",
+    "Persistence across controlled service restart"
+  ]
+}

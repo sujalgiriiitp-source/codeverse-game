@@ -4,7 +4,7 @@
 
 Phase 3 production remains https://codeverse-game-smoky.vercel.app/. Vercel reports dpl_4nf9quqxDikWUExDEuRrBBJboTg6 READY in codeverse-game (prj_FhEc1klJyixC81y0n1xvmyegueeS), team team_kw4GuLzObINesVvGPVYufeLM. Production was not overwritten. A Phase 4 preview, if created, is recorded in PHASE4_DEPLOYMENT_RESULT.md.
 
-GitHub identity is sujalgiriiitp-source; the new repository https://github.com/sujalgiriiitp-source/codeverse-game is verified private on 5 November 2026. A native history import is in progress; the result report records the verified remote head. A full history bundle is packaged.
+GitHub identity is sujalgiriiitp-source; the new repository https://github.com/sujalgiriiitp-source/codeverse-game is verified private on 5 November 2026. The original native history import completed successfully at runtime commit 657efc6; the result report records the verified deployment and remote head. A full history bundle is packaged.
 
 ## Persistent backend
 
@@ -25,7 +25,7 @@ Never prefix secrets with VITE_, commit real .env files, put DB credentials in f
 
 Run one replica per database. Multiple replicas would interfere with ephemeral room ownership/startup cleanup. Restarts close encounters while durable accounts/progress remain. Configure WS upgrades, proxy idle timeouts and TLS/WSS. Do not deploy this listener as a request-scoped Vercel Function.
 
-Check /health for ok:true and database:postgresql; verify auth, persistence after restart, two real browsers, reconnect and team rewards externally before public use. No external database/backend has been provisioned.
+Check /health for ok:true and database:postgresql; verify auth, persistence after restart, two real browsers, reconnect and team rewards externally before public use. The private Render staging backend and PostgreSQL are provisioned and exercised by ten hosted checks; rendered acceptance and production operations remain separate.
 
 ## Vercel frontend
 
@@ -51,4 +51,4 @@ Both production builds passed. scripts/verify-build.mjs launched the compiled ba
 
 ## Prepared Render continuation
 
-Render is connected and inspected. The separate staging configuration is render.yaml; see PHASE4_RENDER.md for prerequisites and free-plan limits. The private preview gate protects all account/API/ticket routes; only /health and CORS preflight remain public. The key is never placed in a WebSocket URL; sockets use short-lived single-use tickets from gated HTTP. The latest source is not the earlier frontend preview. See the result report for actual deployment status.
+Render is connected and inspected. The separate staging configuration is render.yaml; see PHASE4_RENDER.md for prerequisites and free-plan limits. The private preview gate protects all account/API/ticket routes; only /health and CORS preflight remain public. The key is never placed in a WebSocket URL; sockets use short-lived single-use tickets from gated HTTP. The latest protected frontend preview and backend are now deployed from runtime 657efc6. See the result report for actual deployment status and test scope.

@@ -4,7 +4,7 @@ The existing React/Three.js learning game now has a real Node/TypeScript WebSock
 
 **Verified:** 146 automated tests pass (104 earlier regressions plus 42 multiplayer tests). Frontend and backend production builds pass. All 19 compiled frontend files pass HTTP/hash checks; the compiled backend passes authentication/HTTP smoke checks. Two rendered multiplayer browsers, Android controls and sustained device performance remain unverified.
 
-Phase 3 production is already live at https://codeverse-game-smoky.vercel.app/ and was not overwritten. Earlier packaging reports saying it was unpublished predate its subsequent deployment. Any Phase 4 frontend preview is listed in docs/PHASE4_DEPLOYMENT_RESULT.md; no public multiplayer backend is claimed.
+Phase 3 production is already live at https://codeverse-game-smoky.vercel.app/ and was not overwritten. Earlier packaging reports saying it was unpublished predate its subsequent deployment. The latest protected Phase 4 frontend and invitation-gated Render backend are live in staging; see docs/PHASE4_DEPLOYMENT_RESULT.md. Ten separate hosted network checks pass; rendered browser and Android acceptance remain pending.
 
 ## Run multiplayer locally
 
@@ -63,7 +63,7 @@ node scripts/verify-build.mjs
 
 Frontend: Vercel/Vite, npm ci, npm run build, output dist, Node 24.x. Set public VITE_REALTIME_URL to the HTTPS backend origin before building. Backend: persistent Node/container host with WS upgrades, DATABASE_URL, NODE_ENV=production and exact ALLOWED_ORIGINS. See docs/PHASE4_DEPLOYMENT.md and the prepared Render staging setup in docs/PHASE4_RENDER.md.
 
-Dockerfile.multiplayer and local PostgreSQL Compose are provided but were not container-tested (Docker unavailable). The external pg adapter needs a hosted PostgreSQL check.
+Dockerfile.multiplayer and local PostgreSQL Compose are provided but were not container-tested (Docker unavailable). The external pg adapter is exercised by hosted authentication, social, room and XP checks; container execution remains unverified.
 
 WASD/arrows move; Shift runs; Space jumps; E interacts/revives; I inventory; N Nex; Escape local controls; drag looks; wheel zooms. Combat: left-click fire, R reload, 1/2/3 equip, Q EMP, F shield. Existing touch controls remain. Online panels pause local controls while the server continues.
 
@@ -77,8 +77,10 @@ cd codeverse
 git switch phase-4-multiplayer
 ```
 
-Private repository verified on 5 November 2026: https://github.com/sujalgiriiitp-source/codeverse-game (owner sujalgiriiitp-source). Original commit history is being imported; see the deployment result for actual remote/deployment status.
+Private repository verified on 5 November 2026: https://github.com/sujalgiriiitp-source/codeverse-game (owner sujalgiriiitp-source). The original seven Phase 1–4 commits were imported unchanged into phase-4-multiplayer; see the deployment result for remote/deployment details.
 
 Read docs/PHASE4_REPORT.md, PHASE4_TEST_REPORT.md, PHASE4_MULTICLIENT_REPORT.md, PHASE4_ARCHITECTURE.md, PHASE4_ACCEPTANCE.md and ASSET_LICENSES.md. Previous README retained in docs/PHASE3_README.md.
 
-Latest continuation: the private GitHub repository is verified. Private staging requires PRIVATE_PREVIEW=true and a SHA-256 PREVIEW_ACCESS_HASH on the backend. Invited players enter the corresponding preview key in Profile; it stays in memory and is cleared on logout or backend change. Never embed this key in a VITE_ variable, URL or source package. Hosting and rendered acceptance status are recorded separately.
+Latest continuation: the private GitHub repository, live Render/PostgreSQL staging and protected Vercel preview are verified. Private staging requires PRIVATE_PREVIEW=true and a SHA-256 PREVIEW_ACCESS_HASH on the backend. Invited players enter the corresponding preview key in Profile; it stays in memory and is cleared on logout or backend change. Never embed this key in a VITE_ variable, URL or source package. Hosting and rendered acceptance status are recorded separately.
+
+Hosted persistence is verified across controlled staging redeploy: the same two account IDs, password logins, friendship, 200/0 XP and exactly one practice reward row remain. See docs/phase4-hosted-persistence.json (or phase4-hosted-persistence.json within this documentation directory). This is not a backup/restore test.

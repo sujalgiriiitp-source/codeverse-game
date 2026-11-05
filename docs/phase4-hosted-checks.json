@@ -1,0 +1,79 @@
+{
+  "date": "2026-11-05T04:03:33.544Z",
+  "backend": "https://codeverse-multiplayer-staging.onrender.com",
+  "frontendOrigin": "https://codeverse-game-pmyxx7dbo-sujalgiriiitp-sources-projects.vercel.app",
+  "checks": [
+    {
+      "name": "Hosted PostgreSQL and private gate",
+      "result": "PASS"
+    },
+    {
+      "name": "Anonymous and forbidden-origin requests",
+      "result": "PASS"
+    },
+    {
+      "name": "Two independent frontend RealtimeClient sessions over hosted WSS",
+      "result": "PASS",
+      "detail": [
+        {
+          "username": "CVQAmw30sdo7A",
+          "id": "2e51a24e-4d68-47c7-a9c5-9c51f5e10a1e"
+        },
+        {
+          "username": "CVQAmw30sdo7B",
+          "id": "3a5e3a33-78b4-4bf2-8c30-f49a9cebbfcf"
+        }
+      ]
+    },
+    {
+      "name": "Friend request, duplicate prevention, squad invitation, ready matchmaking",
+      "result": "PASS",
+      "detail": {
+        "room": "59d54a73-ab14-49e3-8e41-d12b7d3f5dc6",
+        "capacity": 2,
+        "world": "os"
+      }
+    },
+    {
+      "name": "Predicted movement, authoritative acknowledgement, remote interpolation",
+      "result": "PASS",
+      "detail": {
+        "startX": 0,
+        "serverX": -5.880000000000004,
+        "clientX": -6.300000000000006,
+        "pending": 6
+      }
+    },
+    {
+      "name": "Squad chat, topic room chat and quick team ping",
+      "result": "PASS"
+    },
+    {
+      "name": "Arbitrary coordinate action rejected",
+      "result": "PASS"
+    },
+    {
+      "name": "Restricted practice and duplicate-safe hosted XP",
+      "result": "PASS",
+      "detail": {
+        "xp": 200
+      }
+    },
+    {
+      "name": "Transport interruption and authenticated room reconnect",
+      "result": "PASS"
+    },
+    {
+      "name": "Leave room/party, revoke HTTP sessions and clear client credentials",
+      "result": "PASS"
+    }
+  ],
+  "scope": "Two independent actual frontend networking clients using hosted HTTPS/WSS and external PostgreSQL. Node adapters supply browser Origin/WebSocket APIs. This does not render React/WebGL, emulate Android, or certify full cooperative combat/revival/mission acceptance.",
+  "unverified": [
+    "Two rendered clients",
+    "Android",
+    "Hosted cooperative combat/revival/full mission",
+    "Sustained load/packet loss"
+  ],
+  "persistenceReport": "phase4-hosted-persistence.json"
+}
