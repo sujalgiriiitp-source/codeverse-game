@@ -1,4 +1,6 @@
 import {ArenaWorld} from './arena/ArenaWorld';
+import {LearningWorld} from './learning/LearningWorld';
+import {useLearning} from '../network/learning-state';
 import {arenaWalls} from '../game/arena/map';
 import {useArenaView} from '../network/arena-ui';
 import {Component,Suspense,lazy,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
@@ -63,7 +65,7 @@ function Player(){
     return()=>{canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);canvas.removeEventListener('wheel',wheel);canvas.removeEventListener('contextmenu',context);};
   },[gl,mode]);
   useFrame((frame,delta)=>{
-    const s=useGame.getState(),online=!!realtime.room,stopped=s.screen!=='playing'||s.paused||!!s.panel||!!s.activeChallenge||!!s.activePuzzle||!!useMultiplayer.getState().panel||!!useArenaView.getState().terminal||useArenaView.getState().map||useArenaView.getState().lobby;
+    const s=useGame.getState(),online=!!realtime.room,stopped=s.screen!=='playing'||s.paused||!!s.panel||!!s.activeChallenge||!!s.activePuzzle||!!useMultiplayer.getState().panel||!!useArenaView.getState().terminal||useArenaView.getState().map||useArenaView.getState().lobby||useLearning.getState().open;
     if(stopped&&!online){body.current.moving=false;body.current.running=false;input.jump=false;return;}
     const arenaPhase=realtime.snapshot?.arena?.phase,alive=!stopped&&(s.mode!=='combat'||s.combat.player.status==='alive')&&(!arenaPhase||arenaPhase==='active'||arenaPhase==='final');
     const x=alive?((Number(input.keys.has('KeyD')||input.keys.has('ArrowRight'))-Number(input.keys.has('KeyA')||input.keys.has('ArrowLeft')))+input.stick.x):0;
@@ -125,6 +127,7 @@ export function GameScene(){
     const visibility=()=>{if(document.hidden)blur();};
     const keydown=(e:KeyboardEvent)=>{
       if((e.target as HTMLElement)?.closest('input,textarea,select'))return;
+      if(useLearning.getState().open)return;
       const s=useGame.getState();if(useMultiplayer.getState().panel){if(e.code==='Escape')useMultiplayer.getState().open(null);return;}if(s.screen!=='playing')return;
       if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
       if(e.code==='Escape'&&!e.repeat&&(useArenaView.getState().terminal||useArenaView.getState().map||useArenaView.getState().lobby)){useArenaView.setState({terminal:null,map:false,lobby:false});input.reset();return;}
@@ -147,7 +150,7 @@ export function GameScene(){
       <AdaptiveQuality/><hemisphereLight args={['#c3e2ed','#23352e',1.7]}/>
       <directionalLight position={[15,24,14]} intensity={2.9} color="#e8edcf" castShadow={quality==='high'} shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-32} shadow-camera-right={32} shadow-camera-top={32} shadow-camera-bottom={-32} shadow-bias={-.0008}/>
       <directionalLight position={[-12,8,-15]} intensity={2.3} color="#78bfc4"/>
-      <Suspense fallback={null}>{screen==='lobby'?<LobbyWorld/>:<>{arena?<ArenaWorld/>:world==='dbms'?<City/>:world==='dsa'?<DSAForest/>:<OSStation/>}<Player/><CombatWorld/><NetworkWorld/></>}</Suspense>
+      <Suspense fallback={null}>{screen==='lobby'?<LobbyWorld/>:<>{arena?<ArenaWorld/>:world==='dbms'?<City/>:world==='dsa'?<DSAForest/>:<OSStation/>}<LearningWorld/><Player/><CombatWorld/><NetworkWorld/></>}</Suspense>
     </Canvas></SceneBoundary><Loading/>
     {lost&&<div className="graphics-error"><h2>Graphics paused</h2><p>Your browser lost its 3D context. Reload to continue from your saved progress.</p><button className="primary-button" onClick={()=>location.reload()}>Reload game</button></div>}
   </div>;

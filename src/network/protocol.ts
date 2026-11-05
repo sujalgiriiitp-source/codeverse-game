@@ -12,7 +12,7 @@ export interface NetworkPlayer {id:string;username:string;avatar:AvatarId;body:B
 export interface TeamTask {id:string;title:string;assignedTo:string;complete:boolean;contribution?:string}
 export interface TeamMission {status:'waiting'|'active'|'complete';tasks:TeamTask[];kills:number;recap:string}
 export interface RoomInfo {id:string;name:string;world:WorldId;topic:string;mode:'learning'|'combat'|'coop'|'practice'|'arena';privacy:'public'|'private'|'friends'|'squad';capacity:number;owner:string;status:string;count:number;inviteCode?:string}
-export interface RoomSnapshot {type:'snapshot';room:RoomInfo;time:number;players:NetworkPlayer[];enemies:Enemy[];projectiles:Projectile[];mission:TeamMission;arena?:ArenaSnapshot;self:{combat:CombatPlayer;inventory:Record<ItemKind,number>;collected:string[];solved:string[];ready:boolean;liftUnlocked:boolean;arenaAbilities?:{shield:boolean;emp:boolean}}}
+export interface RoomSnapshot {type:'snapshot';room:RoomInfo;time:number;players:NetworkPlayer[];enemies:Enemy[];projectiles:Projectile[];mission:TeamMission;arena?:ArenaSnapshot;self:{combat:CombatPlayer;inventory:Record<ItemKind,number>;collected:string[];solved:string[];ready:boolean;liftUnlocked:boolean;arenaAbilities?:{shield:boolean;emp:boolean;precision?:boolean}}}
 export interface ChatEntry {id:string;userId:string;username:string;channel:'room'|'party';text:string;at:number}
 export interface Ping {id:string;userId:string;position:V3;text:string;until:number}
 export interface PartyInfo {id:string;leader:string;capacity:number;privacy:string;world?:WorldId;topic?:string;members:(PublicProfile&{ready:boolean})[]}
