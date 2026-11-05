@@ -24,6 +24,6 @@ An earlier attempt failed because the synthetic driver's fixed 1/60 input durati
 
 ## Browser/device and deployment
 
-Rendered Phase 5 browser testing and hosted deployment status are recorded separately after the new private preview is live. Phase 4's protected lobby rendered in Chrome with one WebGL canvas, no graphics-error overlay and no page overflow before deployment. This does not validate the Phase 5 match.
+The separate private Phase 5 preview and Render backend are live. Rendered browser and deployment results are recorded in PHASE5_MULTICLIENT_REPORT.md and PHASE5_DEPLOYMENT_RESULT.md. Two rendered authenticated players in one arena remain blocked by access to the original independent invitation key after the execution workspace interruption; no successful browser multiplayer result is claimed. Phase 4's protected lobby rendered in Chrome with one WebGL canvas, no graphics-error overlay and no page overflow before deployment. This does not validate the Phase 5 match.
 
 Real Android, multiple human operators/devices, unreliable internet packet loss, long 10/18/30-minute sessions, 12–20/50–60 participants and backup/restore acceptance remain pending. No production-readiness claim follows from this test suite.
