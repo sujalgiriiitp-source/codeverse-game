@@ -11,7 +11,7 @@ Date: 5 November 2026. Tested source: Phase 6 branch, based on the exact verifie
 | Backend production build | Passed server TypeScript and esbuild packaging | phase6-build-output.txt |
 | Compiled frontend HTTP | All 19 files served 200 and SHA-256 matched local artifacts | phase6-http-checks.json |
 | Compiled backend HTTP | Health, register, authenticated profile passed; unauthenticated profile returned 401 | phase6-http-checks.json |
-| Rendered Phase 6 browser | Not completed: connected browser calls stopped responding; fallback browser could not reach loopback (ERR_CONNECTION_REFUSED) | PHASE6_MULTICLIENT_REPORT.md |
+| Rendered Phase 6 browser | Not completed: connected browser calls stopped responding; fallback browser could not reach loopback (ERR_CONNECTION_REFUSED); hosted preview then reached the Vercel login wall | PHASE6_MULTICLIENT_REPORT.md |
 | Hosted Phase 6 PostgreSQL | Not tested/deployed at this report checkpoint | PHASE6_DEPLOYMENT_RESULT.md |
 | Real Android / FPS / large capacity | Not tested; no measurement or capacity claim | PHASE6_KNOWN_LIMITATIONS.md |
 
