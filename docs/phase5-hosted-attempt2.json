@@ -1,0 +1,14 @@
+{
+  "date": "2026-11-05T17:09:37.622Z",
+  "kind": "Two actual hosted HTTP/WSS client sessions; no rendered UI or coordinate fixtures",
+  "checks": {
+    "hostedAuthentication": true,
+    "sharedRoom": true,
+    "normalLifecycle": true,
+    "proximityLoot": true,
+    "authoritativeInputRoute": true
+  },
+  "result": "FAIL",
+  "error": "Endpoint not found.",
+  "harnessCause": "Harness used nonexistent GET /api/profile; corrected to GET /api/me."
+}

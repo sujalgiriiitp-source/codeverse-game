@@ -24,7 +24,7 @@ See PHASE5_ARCHITECTURE.md and PHASE5_KNOWN_LIMITATIONS.md for exact behavior an
 | Real HTTP/WebSocket integration | Four independent authenticated frontend client instances, including full Duo teams |
 | Synthetic bounded load | Eight actual transports, two complete Squads, 20.432-second measurement, 0 errors, controlled reconnect |
 | Rendered browser | Protected lobby plus DBMS/DSA/OS scene entry; visible DBMS 3D/HUD and actual OS weapon pickup |
-| Rendered two-account arena | BLOCKED by inaccessible independent invitation key after workspace outage |
+| Rendered two-account arena | PASS for authentication, shared lobby/avatars, chat, ready/start, loot, storm result/history; full PvP/revive acceptance pending |
 | Android / 12–60 players / long-duration soak | NOT VERIFIED |
 | Database backup/restore | Strategy documented; actual export/restore NOT performed |
 
@@ -34,6 +34,6 @@ Full automated output, compiled HTTP hashes, passing load JSON and the earlier f
 
 The final Vercel preview and separate free Render backend are live, and source is pushed to the existing private phase-5-algoarena branch. Production and Phase 4 resources are unchanged. See PHASE5_DEPLOYMENT_RESULT.md for exact URLs, runtime commits, resource IDs and preserved deployment evidence.
 
-The workspace disconnected during upload, after source/test evidence was safely pushed. As a result, the standalone prebuilt package and owner invitation file could not be finalized, and the original independent Phase 5 key could not be retrieved for browser authentication. Automatic review rejected derived-key reuse and a proposed HTTP credential generator; neither was applied. The private gate stays enabled. Source remains available through authenticated GitHub clone/ZIP.
+The workspace resumed and the original independent invitation key was recovered without credential changes. Two actual rendered Chrome game sessions completed the bounded checks described above. An additional hosted PostgreSQL/socket script passes 11/11 checks, including real input movement, 75 XP from a correct answer, duplicate protection, reconnect, history and fresh-login persistence. Failed harness attempts are retained honestly. The complete source/prebuilt archive and separate owner access file are included in this delivery.
 
-Next acceptance requires restoring the original workspace/key or normal owner provisioning of a fresh independent key, then two real rendered accounts through an entire match. Follow with 4–8 human devices, full-duration balance tests, real Android, an encrypted backup/restore before the 5 December database expiry, and sustained isolated-host load measurements. No public release, production overwrite, fake opponents, fabricated results or 50–60-player readiness claim is made.
+Next: full PvP/revive/contested-learning browser walkthroughs, 4–8 independent human devices, full-duration balance, real Android, encrypted backup/restore before the 5 December database expiry and sustained isolated-host load. No 50–60-player readiness claim is made.

@@ -1,30 +1,34 @@
-# Rendered and network multiplayer verification
+# Phase 5 rendered and hosted acceptance — 5 November 2026
 
-Date: 5 November 2026. Do not interpret a real socket as a human-operated rendered client.
+The original independent Phase 5 invitation key was recovered when the workspace resumed. It was used without rotating credentials or changing access. Both rejected recovery alternatives remain unapplied.
 
-| Test surface | Observed result | Scope |
-| --- | --- | --- |
-| Four actual frontend RealtimeClient instances | PASS in automated HTTP/WebSocket integration | Independent authenticated sessions and transports, one test process; no WebGL/humans |
-| Eight actual socket clients, two four-player squads | PASS, 20.432 s measured, 0 protocol errors, real reconnect | Synthetic inputs and injected 100–114 ms outbound delay; same process also hosts server/PGlite |
-| Protected Phase 5 lobby in Chrome | Loads through the existing signed-in Vercel browser session | Actual 3D canvas and gameplay UI |
-| DBMS City solo scene | Human mesh, city, HUD and minimap visually rendered; 0 console errors, 0 graphics overlays, no page overflow | Desktop 1370×970; canvas 2055×1455 |
-| DSA Forest | Entered its solo expedition; mission map/HUD and one canvas present, 0 graphics overlays | Scene entry; full forest traversal not manually completed |
-| OS Space Station | Entered combat operations on final preview; picked up Energy Blaster via actual interaction button and enabled its equip control; alive/health 100 in observed state, 0 console errors | Actual UI/inventory integration; not a full combat playthrough |
-| Two rendered authenticated players in one arena | NOT COMPLETED | Original independent Phase 5 invitation key became inaccessible when workspace went offline |
-| Movement/aim from browser automation | NOT VERIFIED | Short key taps produced no observed position change; no sustained keyboard/touch movement result claimed |
-| 390×844 responsive attempt | NOT VERIFIED | Browser viewport request did not change observed 1370×970 viewport; override reset afterward |
-| Real Android Chrome | NOT AVAILABLE | No Android hardware tested |
+## Rendered browser sessions
 
-The first 150 active rendered frames in DBMS City reported 59.24 average FPS over 2.532 seconds at high quality. This short self-reported frame sample is not a sustained rendering benchmark, multi-client arena measurement, battery result or Android performance claim.
+Two real Chrome tabs used different newly registered game accounts on the protected hosted frontend. These are two agent-operated sessions in the same browser/profile, not two human devices or two separate browser profiles.
 
-## Actual socket coverage
+Observed in the actual UI:
 
-The four-client test covers authenticated profile/room admission, capacity and privacy, player roster, ready/countdown/spawn, input-driven movement, shared loot, same-team pings, transport interruption/reconnect, contested objective validation, one-time XP, projectile combat/results/history, accepted friendships/invitations and complete opposing Duo teams. Server-side positioning fixtures arrange selected PvP/objective windows; they do not pretend to be browser navigation. Unit tests separately cover knock/revive, all four party sizes, storm/draw/winner logic and invalid actions.
+- Both authenticated accounts joined the same private Solo competition; both rosters showed two players/two teams.
+- A screenshot visually shows both actual 3D characters side by side in the waiting arena, with the second account's username above its character. No AI opponents are present.
+- A room chat message sent in one tab appeared in the other tab's real message log.
+- Both players marked ready; organizer start showed the normal eight-second countdown, followed by ACTIVE in both sessions and distinct server spawns [-21,0,18] / [21,0,-28].
+- Loot collection enabled the Energy Blaster on the second client. First-client inventory also showed collected match gear.
+- A later DOM position sample for the first client was [-12.5567,0,0.8869], changed from its spawn. Browser key tap/press attempts were not a controlled navigation benchmark; canvas focus failed for one Playwright press, and concurrent interaction makes precise attribution inappropriate.
+- The second client's actual result screen showed COMPLETE, Knowledge Storm phase 2, health 0, last surviving team, winner ArenaQAOne1105, placements 1/2 and 141 seconds survived. Both had 0 kills, 0 correct and 0 XP. This establishes storm/survival termination and no unearned learning XP, not a PvP elimination.
+- Reopening the competition panel showed the second account's persisted complete/placement-2 history row.
 
-The eight-client release load result: tick-work p95 0.248303 ms; snapshot interval p95 101.685 ms; delayed ping p95 113 ms; aggregate JSON payload about 447,096 bytes/s; combined process peak RSS 510,840,832 bytes; all connected after controlled reconnect. CPU/RSS include clients and PGlite and cannot be presented as isolated Render server headroom.
+No successful browser walkthrough of contested-answer submission, PvP damage, teammate revival or transport reconnection is claimed. Those paths retain separate automated/network coverage. Multiple independent human devices and real Android remain pending.
 
-## Block and next acceptance
+## Hosted PostgreSQL and socket check
 
-The execution workspace disconnected during artifact upload, after the verified source/tests had already been pushed to the private GitHub branch. Its independent randomly generated Phase 5 invitation key was outside the repository. No secrets were committed or printed. A recovery attempt using a derived Phase 4 key was rejected by automatic approval review for violating independent-key separation. A proposed temporary credential-generating HTTP deployment was also rejected for disclosure/workaround risk. Neither rejected action was applied; the existing private gate remains enabled. No bypass/share link was created and database network isolation was retained.
+phase5-hosted-checks.json records **11/11 passing functional checks** using two additional independent frontend RealtimeClient sessions against the actual Render/PostgreSQL deployment. It verifies registration/authentication, shared admission, normal ready/countdown/spawn, proximity loot, validated movement inputs from spawn through the building entrance to a terminal, correct answer and 75 XP, duplicate-reward rejection, terminated transport and secure same-room reconnect, deliberate opposing forfeit/winner, stored completed history and a fresh password login retaining 75 XP. There are no injected server coordinates or accelerated production timers. The forfeit is not represented as PvP.
 
-Resume the original workspace and recover the original Phase 5 invitation key, or have the owner supply a fresh independent invitation key through the normal private configuration flow. Then run two real browser sessions through lobby, ready/start, avatar visibility, movement, chat, objective submission, PvP, revive, XP/history and reconnect. Recruit independent human devices for Stage A acceptance before claiming it complete; eight synthetic clients do not establish Stage B human capacity.
+The reproducible owner-invoked script is scripts/verify-hosted-arena.ts; private access JSON stays outside source. First attempt: authentication timed out because the Node socket adapter omitted the environment's HTTPS agent. Second attempt reached the terminal and solved correctly but the harness queried nonexistent GET /api/profile instead of GET /api/me. Both failed artifacts are retained as phase5-hosted-attempt1.json and phase5-hosted-attempt2.json. The corrected script passes; neither failure required a gameplay-server change.
+
+## Other evidence and limits
+
+The original four-client automated integration and eight-client synthetic load remain distinct from rendered acceptance. Eight-client load measured 20.432 seconds, zero errors and a controlled reconnect; p95 tick work 0.248303 ms, snapshot interval 101.685 ms, delayed ping 113 ms. CPU/RSS combine server, clients and PGlite and are not isolated free-Render headroom.
+
+DBMS City was visually rendered with one WebGL canvas, character/HUD/map and no console/graphics errors; DSA Forest was entered; OS Station combat supported an actual weapon pickup. The first 150 DBMS rendered frames reported 59.24 FPS over 2.532 seconds at high quality, not a sustained benchmark. A requested 390×844 viewport override did not change the actual desktop dimensions, so responsive/mobile acceptance was not established and the override was reset.
+
+Configured 4/4/6/8 admission bounds are not a human capacity certification. Real Android, 4–8 human operators, full-duration balance, adverse internet conditions and 12–60 participants remain unverified.

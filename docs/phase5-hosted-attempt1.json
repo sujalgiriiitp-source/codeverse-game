@@ -1,0 +1,8 @@
+{
+  "date": "2026-11-05T17:08:23.804Z",
+  "kind": "Two actual hosted HTTP/WSS client sessions; no rendered UI or coordinate fixtures",
+  "checks": {},
+  "result": "FAIL",
+  "error": "Timed out: authenticated sockets",
+  "harnessCause": "Node WebSocket adapter omitted the environment HTTPS agent."
+}
