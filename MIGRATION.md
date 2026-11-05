@@ -1,3 +1,3 @@
-# CodeVerse history import
+# CodeVerse preserved history import
 
-This private repository is being populated from the preserved CodeVerse development repository. The phase-4-multiplayer branch will retain the original Phase 1–4 commit graph. This bootstrap branch is only for the one-time history import; it does not deploy or change production.
+This bootstrap branch contains a verified native Git bundle and a manual-only import workflow. It pushes only the initially absent phase-4-multiplayer branch, preserving the original commit graph. It never force-pushes or deploys production. The workflow has only repository contents permission and no external credentials.

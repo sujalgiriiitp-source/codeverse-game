@@ -1,0 +1,22 @@
+name: Import preserved CodeVerse history
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.repository == 'sujalgiriiitp-source/codeverse-game' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Verify bundle and import exact original commits
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '985cb56a125a60361d4613856e1a45168fa5e95566b5ba081f663aaad173bb39  codeverse-history.bundle' | sha256sum --check
+          git bundle verify codeverse-history.bundle
+          git fetch ./codeverse-history.bundle refs/heads/phase-4-multiplayer:refs/remotes/import/phase-4-multiplayer
+          test "$(git rev-parse refs/remotes/import/phase-4-multiplayer)" = 657efc6b439dcb6ef66fa81cca1a49a28ac9eade
+          git merge-base --is-ancestor d6fa840c0d8fa8d1dcf5dee6a44abd6c7d9d43cf refs/remotes/import/phase-4-multiplayer
+          git push origin refs/remotes/import/phase-4-multiplayer:refs/heads/phase-4-multiplayer
