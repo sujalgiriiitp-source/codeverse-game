@@ -68,6 +68,8 @@ The existing free PostgreSQL instance expires **5 December 2026**. Read docs/PHA
 
 ## Source and reports
 
-Private repository: https://github.com/sujalgiriiitp-source/codeverse-game, branch phase-5-algoarena. Phase 4 and production branches/hosts are preserved. The source archive includes compiled artifacts and a Git history bundle; RELEASE_COMMIT.txt identifies its exact commit. Use PLAY_GAME.py for the packaged frontend without Node, or run the backend separately for multiplayer.
+Private repository: https://github.com/sujalgiriiitp-source/codeverse-game, branch phase-5-algoarena. Phase 4 and production branches/hosts are preserved. The complete source is available through the private GitHub branch and its authenticated ZIP download. Git history remains in the repository. A separate complete source/prebuilt archive and private owner access file accompany this release. The archive includes dist, build-server, release commit metadata and a Git history bundle. Run npm ci and npm run build:all after cloning.
 
-Read docs/PHASE5_ARCHITECTURE.md, docs/PHASE5_TEST_REPORT.md, docs/PHASE5_KNOWN_LIMITATIONS.md and docs/PHASE5_DATABASE_RECOVERY.md. Historical Phase 4 documentation is retained, including docs/PHASE4_README.md.
+Private Phase 5 preview: https://codeverse-game-h82lnd2p5-sujalgiriiitp-sources-projects.vercel.app/ (Vercel account sign-in required). The separate Render backend is live and invitation-gated. Its correct address is compiled into this branch's Vercel build. The original independent invitation key was recovered after workspace restoration. Two rendered accounts passed bounded lobby/chat/start/loot/storm/history checks, and the hosted PostgreSQL/socket check passes 11/11. Full browser PvP/revive and Android acceptance remain pending. Existing Phase 4 and production hosts are unchanged.
+
+Read docs/PHASE5_REPORT.md, docs/PHASE5_ARCHITECTURE.md, docs/PHASE5_TEST_REPORT.md, docs/PHASE5_MULTICLIENT_REPORT.md, docs/PHASE5_DEPLOYMENT_RESULT.md, docs/PHASE5_KNOWN_LIMITATIONS.md and docs/PHASE5_DATABASE_RECOVERY.md. Historical Phase 4 documentation is retained, including docs/PHASE4_README.md.

@@ -24,6 +24,8 @@ An earlier attempt failed because the synthetic driver's fixed 1/60 input durati
 
 ## Browser/device and deployment
 
-Rendered Phase 5 browser testing and hosted deployment status are recorded separately after the new private preview is live. Phase 4's protected lobby rendered in Chrome with one WebGL canvas, no graphics-error overlay and no page overflow before deployment. This does not validate the Phase 5 match.
+The separate private Phase 5 preview and Render backend are live. Rendered browser and deployment results are recorded in PHASE5_MULTICLIENT_REPORT.md and PHASE5_DEPLOYMENT_RESULT.md. After workspace recovery, two actual rendered accounts passed shared lobby/avatars, chat, ready/start, loot and observed storm result/history checks. A separate hosted PostgreSQL/WSS script passes 11/11 functional checks, including valid input movement, XP integrity, reconnection and fresh-login persistence. Full browser PvP/revive and Android are still unverified. Phase 4's protected lobby rendered in Chrome with one WebGL canvas, no graphics-error overlay and no page overflow before deployment. This does not validate the Phase 5 match.
 
 Real Android, multiple human operators/devices, unreliable internet packet loss, long 10/18/30-minute sessions, 12–20/50–60 participants and backup/restore acceptance remain pending. No production-readiness claim follows from this test suite.
+
+Continuation verification: restored source built successfully again; all 19 compiled files and compiled backend smoke checks pass. New staging harness strict typecheck passes. Two real rendered account sessions passed bounded acceptance described in PHASE5_MULTICLIENT_REPORT.md. Hosted checks: 11/11 pass; earlier two harness failures retained. No gameplay source changes were made after the 161-test full suite.

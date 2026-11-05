@@ -15,4 +15,4 @@ This release is the compact AlgoArena gameplay milestone, not the complete long-
 - Basic chat moderation/rate limits/block/report are inherited, not a staffed moderation service. Nex uses predefined explanations, not a live AI integration.
 - Private staging retains Vercel Authentication plus the backend invitation gate. The API health endpoint is intentionally unauthenticated and contains no player data. The existing Phase 4 and production deployments remain separate.
 
-Next: complete two-client rendered staging acceptance; then recruit 4–8 real devices for full-duration combat/learning/storm balance tests, verify Android on hardware, complete encrypted backup/restore, measure an isolated persistent server under sustained load and only then expand concurrency/infrastructure.
+Next: complete the remaining browser PvP/revive/contested-learning walkthrough; then recruit 4–8 real devices for full-duration combat/learning/storm balance tests, verify Android on hardware, complete encrypted backup/restore, measure an isolated persistent server under sustained load and only then expand concurrency/infrastructure.
