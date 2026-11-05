@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-05T03:54:04.460Z",
+  "backend": "https://codeverse-multiplayer-staging.onrender.com",
+  "frontendOrigin": "https://codeverse-game-pmyxx7dbo-sujalgiriiitp-sources-projects.vercel.app",
+  "checks": [
+    {
+      "name": "Hosted PostgreSQL and private gate",
+      "result": "PASS"
+    },
+    {
+      "name": "Anonymous and forbidden-origin requests",
+      "result": "PASS"
+    },
+    {
+      "name": "Hosted acceptance",
+      "result": "FAIL",
+      "detail": "Both independent accounts connect over WSS"
+    }
+  ],
+  "scope": "Two independent actual frontend networking clients using hosted HTTPS/WSS and external PostgreSQL. Node adapters supply browser Origin/WebSocket APIs. This does not render React/WebGL, emulate Android, or certify full cooperative combat/revival/mission acceptance.",
+  "unverified": [
+    "Two rendered clients",
+    "Android",
+    "Hosted cooperative combat/revival/full mission",
+    "Sustained load/packet loss",
+    "Persistence across controlled service restart"
+  ]
+}

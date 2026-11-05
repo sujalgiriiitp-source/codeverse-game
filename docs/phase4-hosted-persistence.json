@@ -1,0 +1,24 @@
+{
+  "date": "2026-11-05T04:06:31.747Z",
+  "backend": "https://codeverse-multiplayer-staging.onrender.com",
+  "beforeDeploy": "dep-dblvpm5g1s2s73bm2q5g",
+  "afterDeploy": "dep-dbm00c9srm7s73ekp780",
+  "result": "PASS",
+  "profiles": [
+    {
+      "id": "2e51a24e-4d68-47c7-a9c5-9c51f5e10a1e",
+      "username": "CVQAmw30sdo7A",
+      "xp": 200,
+      "friendshipPreserved": true,
+      "practiceRewards": 1
+    },
+    {
+      "id": "3a5e3a33-78b4-4bf2-8c30-f49a9cebbfcf",
+      "username": "CVQAmw30sdo7B",
+      "xp": 0,
+      "friendshipPreserved": true,
+      "practiceRewards": 0
+    }
+  ],
+  "scope": "Existing QA account IDs, passwords, friendship, earned XP and single reward row survive a verified service redeploy using external PostgreSQL. This does not test database disaster recovery or active encounter recovery."
+}

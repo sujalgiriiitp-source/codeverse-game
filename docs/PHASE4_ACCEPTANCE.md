@@ -13,4 +13,6 @@ Use separate browser profiles (then a real Android device) against the same stag
 - In Practice use SQL and Algorithm Steps, inspect actual output and unavailable unsupported languages. Verify durable lessons/gear/XP after logout/login/backend restart; ephemeral rooms close on restart.
 - Test narrow layout, labels/focus, panel closure, joystick/look/fire multitouch, orientation, Android frame behavior. Online panels pause your controls while the server continues.
 
-No two-rendered-browser/Android pass is recorded. Hosted PostgreSQL/TLS/backups, abuse operations, load/cost sizing and security acceptance are also outstanding.
+No two-rendered-browser/Android pass is recorded. Hosted HTTPS/WSS and PostgreSQL now have separate protocol evidence. Backup/restore operations, abuse operations, sustained load/cost sizing and independent security acceptance are still outstanding.
+
+Private staging is available at the URL in PHASE4_DEPLOYMENT_RESULT.md. Vercel account authentication and the separately supplied preview key are required. The connected browser disconnected before rendered validation. Keep every visible-avatar, UI, camera, WebGL and Android check above pending.

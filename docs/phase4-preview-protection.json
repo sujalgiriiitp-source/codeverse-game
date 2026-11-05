@@ -1,0 +1,6 @@
+{
+  "status": 302,
+  "redirect_origin": "https://vercel.com",
+  "mentions_authentication": true,
+  "scope": "Unauthenticated HTTP only, no bypass or rendered page."
+}

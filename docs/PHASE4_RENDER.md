@@ -2,7 +2,7 @@
 
 The connected Render account was inspected on 4 November 2026. Its only returned workspace is My Workspace (`tea-d6ucr97gi27c73e650kg`). Existing services are unrelated to CodeVerse; no Postgres instance was present. None of those services was modified.
 
-On 5 November 2026, the new https://github.com/sujalgiriiitp-source/codeverse-game repository was verified private, with owner admin/push permission. Its bootstrap branch is initialized and the preserved game history import is in progress. Render must separately be authorized to clone this private repository.
+On 5 November 2026, the new https://github.com/sujalgiriiitp-source/codeverse-game repository was verified private, with owner admin/push permission. The original seven Phase 1–4 commits were imported unchanged. Render successfully cloned the private phase-4-multiplayer branch for staging.
 
 ## Prepared configuration
 
@@ -18,6 +18,6 @@ Both resources explicitly use the free staging plan; free-plan usage remains sub
 4. Set the frontend public VITE_REALTIME_URL to the new HTTPS backend origin, rebuild and deploy a new Vercel preview. The earlier preview predates the hardening changes and is not evidence that the latest code is deployed.
 5. Exercise two rendered clients and the cooperative flow, then Android. Production promotion remains a separate explicit decision.
 
-At this checkpoint, no CodeVerse Render service/database has been created. The private source repository is now available, pending original history import. The result report records actual later provisioning/deployment status; this configuration alone is not a deployment result.
+The Blueprint was accepted through the Render Dashboard and created staging service srv-dblvnme1egvs73arr9cg and private PostgreSQL dpg-dblvnb61egvs73arq390-a. The service is live and ten hosted network checks pass. The ALLOWED_ORIGINS value was updated through the host configuration to the exact latest Vercel preview; sync:false preserves this on later Blueprint syncs. See PHASE4_DEPLOYMENT_RESULT.md for current URLs, deploy IDs and limitations. No Render CLI was installed or CLI validation result claimed; the Dashboard planned and accepted the actual Blueprint.
 
 Vercel's current Functions documentation includes WebSocket support with maximum-duration reconnect requirements. This game keeps an authoritative room registry in one persistent process, so it is not being moved into stateless/duration-limited Functions as part of this release. See [Vercel WebSockets](https://vercel.com/docs/functions/websockets).
