@@ -1,6 +1,6 @@
 {
   "name": "codeverse",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,7 +14,8 @@
     "build:all": "npm run build && npm run build:server",
     "test:multiplayer": "node --import tsx --test tests/multiplayer*.test.ts",
     "test:arena": "node --import tsx --test tests/arena*.test.ts",
-    "test:arena-load": "node --import tsx scripts/arena-load.ts"
+    "test:arena-load": "node --import tsx scripts/arena-load.ts",
+    "test:learning": "node --import tsx --test tests/learning*.test.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.15",

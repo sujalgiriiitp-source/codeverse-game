@@ -1,8 +1,8 @@
-# CodeVerse — Phase 5 AlgoArena
+# CodeVerse — Phase 6 learning engine
 
-AlgoArena extends the existing Phase 4 React/Three.js game and persistent Node/WebSocket backend with a compact, genuine multiplayer battle royale. All three learning worlds and solo/cooperative gameplay remain available. This is a bounded staging milestone, not a finished 50–60-player release.
+A usable learning milestone built on the actual Phase 5 game. DBMS City, DSA Forest, OS Space Station, the existing 49 exercises, accounts, friends, parties, cooperative combat and AlgoArena remain in place. Nine new concepts add server-validated labs, contextual Nex explanations and persistent learning evidence. This milestone does not implement the entire requested DSA/OS expansion.
 
-Verified on 5 November 2026: **161/161 automated tests pass**, including all 146 Phase 1–4 regressions and 15 new arena tests. Both production builds pass. All 19 compiled frontend files match their HTTP hashes and the compiled backend passes authentication smoke checks. Synthetic networking and rendered browser acceptance are recorded separately in the Phase 5 reports.
+Verified 5 November 2026: **179/179 automated tests pass** (161 existing regressions + 18 Phase 6 tests). Frontend and Node backend production builds pass. All 19 compiled frontend files match their served HTTP hashes, and the compiled backend passes registration/authentication smoke checks. Two independent real loopback HTTP/WebSocket clients verify assigned cooperative learning and live XP refresh. Phase 6 rendered browser, hosted PostgreSQL and real Android acceptance remain unverified.
 
 ## Run
 
@@ -17,59 +17,44 @@ npm run dev:server
 npm run dev
 ```
 
-Open http://localhost:5173 in two independent sessions. Select ALGOARENA, open Profile and register or log in using different accounts. Development backend: http://localhost:8080. Passwords need at least 12 characters. Private hosted staging additionally requires the owner's invitation key in Profile; never place this key in a URL or VITE_ variable.
+Open http://localhost:5173. In Profile configure http://localhost:8080, create or log into an account, then create AND join a peaceful learning/practice room. For multiplayer, join the same room with a second account and its private invite code. Passwords require at least 12 characters. Hosted private previews additionally require the owner's invitation key; never put it in a URL or a VITE_ variable.
 
-For a two-player test, choose Solo, create a private competition with capacity 2, share its room code with the second account, join and mark both players ready. The host starts the countdown. Each player gets a separate valid spawn and fresh competitive equipment. There are no bot opponents. For Duo/Trio/Squad, assemble full accepted-friend parties, have every member connect and mark ready, then let the leader queue. A match requires at least two complete opposing teams.
+Open **NEX 2.0 · LEARNING LOG** or press L. Approach a cyan lab beacon within 8 metres. Energy Pipeline, Signal Selection and Citizen Query are close to the DBMS spawn. Start a variant, inspect the public data, run its sample and submit against hidden cases. Nex offers four graduated practice hints. Open Skill tree, Daily / review and Team expedition for persistent evidence and assigned cooperative roles. Closing the panel lets you manipulate the actual 3D numbered blocks of an active interactive lab. Existing world missions remain available through their original interactions.
 
-Explore the SQL District, Algorithm Forest, OS Sector and Central Core. Physically approach loot or a learning terminal and press E. Submit structured CS solutions to earn tactical abilities while the world and combat continue. The Knowledge Storm shrinks according to the global match schedule. Battle victory comes from the last surviving eligible team, independently of learning XP. An unresolved final deadline produces a draw.
+## Implemented scope
 
-## Implemented milestone
-
-| System | Current behavior |
+| System | Actual behavior |
 | --- | --- |
-| Lifecycle | Waiting, ready check, countdown, coordinated spawn, active combat, final storm, victory/draw, results |
-| Parties | Solo/Duo/Trio/Squad, exact complete teams; admission bounds 4/4/6/8 respectively |
-| Competition | Real public queues and discovery; private codes; organizer name, topic, duration, difficulty, capacity and optional future start |
-| Combat | Authoritative projectiles, cover, shields, cooldowns, ammo/reload, friendly-fire prevention, knock/revive, elimination and spectator |
-| Loot | Designated shared spawns, proximity checks, single ownership, inventory and permitted elimination drops |
-| Learning | 12 bounded structured challenges across DBMS/DSA/OS, first-correct team claims, individual contributions and atomic one-time rewards |
-| Storm | Server geometry/damage, current and next boundaries, minimap, final deadline |
-| Results | Survival placement, eliminations, correct submissions, objectives, XP, concepts and persistent personal history |
-| Networking | Existing authentication, tickets, prediction, reconciliation, interpolation and grace reconnect; arena spatial relevance |
-| Presentation | Procedural 3D battleground, actual characters, squad health, minimap/map, challenge editor, Nex hints, results and reduced-motion-aware victory |
-| Existing game | DBMS City, DSA Forest, OS Station, solo inventory/progress and Phase 4 cooperative/social systems retained |
+| Nex 2.0 | Contextual predefined educational fallback; four practice hint levels; validated mistakes and revision signals; no external AI connection |
+| Restricted coding | Safe Flow bounded filter/map/reduce DSL; highlighted editor, sample run, hidden grading and compile/runtime/result feedback |
+| SQL | Bounded SELECT, WHERE, one INNER JOIN, GROUP BY aggregates and selected-column ORDER BY; actual in-memory result tables; application data is inaccessible |
+| 3D decisions | Binary midpoint/range narrowing, graph BFS queue/visits, process dispatch and FIFO/LRU page replacement, represented by interactive numbered meshes |
+| OS calculations | FCFS, non-preemptive SJF, Round Robin quantum 2 and non-preemptive Priority; arrivals, idle periods, Gantt and waiting/turnaround |
+| Mastery | Independent, distinct variants and multiple real UTC review days; XP alone does not establish competence |
+| Revision | Due dates with 1/3/7/14/30-day intervals, fresh variants and three category-balanced daily goals; no missed-day penalty |
+| Cooperation | 2–4 real connected players, own assigned tasks, shared progress, individual contributions and deduplicated completion bonuses |
+| Arena integration | Existing server-validated structured arena answers feed deduplicated learning evidence; practice answers/hints blocked in competition; no new arbitrary-code arena execution |
+| Privacy | Authenticated own records, server world/proximity checks, persisted execution quotas, hashed source fingerprints and bounded retention |
 
-Challenges use bounded parsers and deterministic judges. They do not execute arbitrary JavaScript, Python or SQL against the application database. There is no per-question countdown. Voice, collaborative source editing, global rankings, tournament brackets, cinematic drops and the full requested topic breadth remain future work.
+No arbitrary Python/JavaScript execution is provided. Language selection identifies the supported language of the current challenge; it is not a general-purpose multi-language runner. SQL never reaches the application database. No live AI, voice, external coding-profile import or new SQL-operated physical bridge is claimed. Read [known limitations](docs/PHASE6_KNOWN_LIMITATIONS.md).
 
-## Controls
+## Controls and verification
 
-WASD/arrows move, mouse drag looks, Shift sprints, Space jumps, E interacts/loots/revives, left-click fires, R reloads, 1/2/3 equip weapons, Q uses EMP, F deploys a shield, I opens inventory, M opens the arena map, N opens Nex and Escape closes panels. Existing touch joystick/camera, fire, sprint, jump, reload, interact, inventory, abilities, map and chat remain. UI dialogs stop local control input while the server continues. Real Android acceptance is not established by desktop emulation.
-
-## Verify
+Original keyboard, mouse and touch controls remain. L opens the new learning panel, Escape closes it, and the panel pauses local movement/combat input while multiplayer continues. Text areas participate in the dialog focus trap; the mobile editor uses 16 px text and touch targets. These changes have not received real-device acceptance or FPS measurement.
 
 ```bash
 npm test
-npm run test:arena-load
+npm run test:learning
 npm run build:all
-CODEVERSE_HTTP_REPORT=docs/phase5-http-checks.json node scripts/verify-build.mjs
+CODEVERSE_HTTP_REPORT=docs/phase6-http-checks.json node scripts/verify-build.mjs
 ```
 
-The load script uses eight independent real WebSocket clients with synthetic inputs and injected outbound latency. Its CPU/RSS include the development database and clients in the same process. It is not an eight-human or production Render capacity result.
+See [test report](docs/PHASE6_TEST_REPORT.md), [network/browser report](docs/PHASE6_MULTICLIENT_REPORT.md), [architecture](docs/PHASE6_ARCHITECTURE.md), [delivery status](docs/PHASE6_REPORT.md) and [database recovery plan](docs/PHASE6_DATABASE_RECOVERY.md).
 
-## Private staging and persistence
+## Private staging
 
-Frontend: a separate Vercel preview with Vercel Authentication preserved. Backend: a separate single-instance persistent Render web service. The prepared render.phase5.yaml references the existing PostgreSQL service and creates a dedicated codeverse_phase5 schema. It does not manage or alter the Phase 4 service, database resource or public schema.
+Branch: phase-6-learning-engine in the existing private repository https://github.com/sujalgiriiitp-source/codeverse-game. Existing production, Phase 4 and Phase 5 deployments are preserved. render.phase6.yaml prepares a separate free single-instance process and codeverse_phase6 PostgreSQL schema, referencing the current private database without managing that database resource. It must not be applied to a previous service/schema. See [deployment status](docs/PHASE6_DEPLOYMENT_RESULT.md) for the actual deployment outcome.
 
-Production requires DATABASE_URL, a dedicated non-public DATABASE_SCHEMA, exact ALLOWED_ORIGINS, PRIVATE_PREVIEW=true and PREVIEW_ACCESS_HASH. Public VITE_REALTIME_URL is compiled into the frontend. No passwords, invitation keys or connection strings belong in source control.
+Set DATABASE_URL privately, DATABASE_SCHEMA=codeverse_phase6, PRIVATE_PREVIEW=true, a new independently generated PREVIEW_ACCESS_HASH, and the exact ALLOWED_ORIGINS. VITE_REALTIME_URL is public frontend configuration. SEED_ACCOUNT_SCHEMA=codeverse_phase5 optionally copies durable account/progression data and completed/cancelled arena history once, without changing the source. Disable seeding after validation. It is a snapshot, not continuous cross-phase synchronization.
 
-An optional one-time SEED_ACCOUNT_SCHEMA copies account hashes, profiles, inventory, learning, reward history, friendships and blocks nondestructively into the staging schema. Sessions and live rooms are independent. Disable the seed after initial boot. This is a staging data fork: later changes do not synchronize between phases. Live arenas cancel safely on backend restart; completed rewards/history persist. There is no live-room process recovery or distributed server coordination.
-
-The existing free PostgreSQL instance expires **5 December 2026**. Read docs/PHASE5_DATABASE_RECOVERY.md before relying on competitive records. A migration strategy is documented; an actual backup/restore has not been performed.
-
-## Source and reports
-
-Private repository: https://github.com/sujalgiriiitp-source/codeverse-game, branch phase-5-algoarena. Phase 4 and production branches/hosts are preserved. The complete source is available through the private GitHub branch and its authenticated ZIP download. Git history remains in the repository. A separate complete source/prebuilt archive and private owner access file accompany this release. The archive includes dist, build-server, release commit metadata and a Git history bundle. Run npm ci and npm run build:all after cloning.
-
-Private Phase 5 preview: https://codeverse-game-h82lnd2p5-sujalgiriiitp-sources-projects.vercel.app/ (Vercel account sign-in required). The separate Render backend is live and invitation-gated. Its correct address is compiled into this branch's Vercel build. The original independent invitation key was recovered after workspace restoration. Two rendered accounts passed bounded lobby/chat/start/loot/storm/history checks, and the hosted PostgreSQL/socket check passes 11/11. Full browser PvP/revive and Android acceptance remain pending. Existing Phase 4 and production hosts are unchanged.
-
-Read docs/PHASE5_REPORT.md, docs/PHASE5_ARCHITECTURE.md, docs/PHASE5_TEST_REPORT.md, docs/PHASE5_MULTICLIENT_REPORT.md, docs/PHASE5_DEPLOYMENT_RESULT.md, docs/PHASE5_KNOWN_LIMITATIONS.md and docs/PHASE5_DATABASE_RECOVERY.md. Historical Phase 4 documentation is retained, including docs/PHASE4_README.md.
+The free database expires **5 December 2026**. Backup and migration are planned, not performed. Never include database dumps, invitation keys, account passwords or connection strings in source archives. Historical Phase 5 documentation is preserved in docs/PHASE5_README.md and the original reports.
