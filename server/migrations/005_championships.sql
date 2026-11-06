@@ -1,0 +1,16 @@
+BEGIN;
+ALTER TABLE game_rooms DROP CONSTRAINT IF EXISTS game_rooms_mode_check;
+ALTER TABLE game_rooms ADD CONSTRAINT game_rooms_mode_check CHECK(mode IN ('learning','combat','coop','practice','arena','adventure','championship'));
+CREATE TABLE IF NOT EXISTS championship_seasons(id TEXT PRIMARY KEY,name TEXT NOT NULL,starts_at TIMESTAMPTZ NOT NULL,ends_at TIMESTAMPTZ NOT NULL,staging BOOLEAN NOT NULL DEFAULT true,CHECK(ends_at>starts_at));
+CREATE TABLE IF NOT EXISTS championship_events(id UUID PRIMARY KEY,organizer UUID NOT NULL REFERENCES users(id),season TEXT NOT NULL REFERENCES championship_seasons(id),state JSONB NOT NULL,status TEXT NOT NULL CHECK(status IN ('DRAFT','REGISTRATION_OPEN','REGISTRATION_CLOSED','WAITING_LOBBY','READY_CHECK','LIVE','COMPLETED','RESULTS_FINALIZED','CANCELLED')),created_at TIMESTAMPTZ NOT NULL DEFAULT now(),updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS championship_discovery ON championship_events(status,created_at);
+CREATE TABLE IF NOT EXISTS championship_teams(id UUID PRIMARY KEY,event_id UUID NOT NULL REFERENCES championship_events(id),captain UUID NOT NULL REFERENCES users(id),name TEXT NOT NULL,UNIQUE(event_id,id));
+CREATE TABLE IF NOT EXISTS championship_roster(event_id UUID NOT NULL REFERENCES championship_events(id),team_id UUID NOT NULL,user_id UUID NOT NULL REFERENCES users(id),PRIMARY KEY(event_id,user_id),FOREIGN KEY(event_id,team_id) REFERENCES championship_teams(event_id,id));
+CREATE INDEX IF NOT EXISTS championship_registered ON championship_roster(user_id,event_id);
+CREATE TABLE IF NOT EXISTS championship_matches(id UUID PRIMARY KEY,event_id UUID NOT NULL REFERENCES championship_events(id),room_id UUID NOT NULL UNIQUE REFERENCES game_rooms(id),round INTEGER NOT NULL CHECK(round IN (1,2)),status TEXT NOT NULL,result JSONB NOT NULL DEFAULT '{}');
+CREATE TABLE IF NOT EXISTS championship_submissions(id UUID PRIMARY KEY,match_id UUID NOT NULL REFERENCES championship_matches(id),user_id UUID NOT NULL REFERENCES users(id),nonce UUID NOT NULL,stage INTEGER NOT NULL CHECK(stage BETWEEN 0 AND 2),kind TEXT NOT NULL,fingerprint TEXT NOT NULL,correct BOOLEAN NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),UNIQUE(match_id,user_id,nonce));
+CREATE INDEX IF NOT EXISTS championship_submission_quota ON championship_submissions(user_id,created_at);
+CREATE TABLE IF NOT EXISTS championship_ratings(user_id UUID NOT NULL REFERENCES users(id),season TEXT NOT NULL REFERENCES championship_seasons(id),mode TEXT NOT NULL CHECK(mode IN ('coding','algoarena')),rating INTEGER NOT NULL DEFAULT 1000 CHECK(rating>=0),played INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(user_id,season,mode));
+CREATE TABLE IF NOT EXISTS championship_rating_changes(match_id UUID NOT NULL REFERENCES championship_matches(id),user_id UUID NOT NULL REFERENCES users(id),delta INTEGER NOT NULL,rating INTEGER NOT NULL,PRIMARY KEY(match_id,user_id));
+CREATE TABLE IF NOT EXISTS championship_learning_evidence(match_id UUID NOT NULL REFERENCES championship_matches(id),user_id UUID NOT NULL REFERENCES users(id),stage INTEGER NOT NULL,concept TEXT NOT NULL,PRIMARY KEY(match_id,user_id,stage));
+COMMIT;

@@ -1,0 +1,13 @@
+import {create} from 'zustand';
+import {realtime} from './client';
+import {input} from '../game/input';
+import type {ChampionshipEvent,ChampionshipHub} from '../game/championships/protocol';
+interface State {open:boolean;terminal:boolean;hub:ChampionshipHub|null;selected:string|null;invited:ChampionshipEvent|null;error:string;busy:boolean;feedback:string;output:unknown}
+export const useChampionship=create<State>(()=>({open:false,terminal:false,hub:null,selected:null,invited:null,error:'',busy:false,feedback:'',output:null}));
+let generation=0;
+export async function refreshChampionships(){if(!realtime.access)return;const id=realtime.userId,epoch=generation;try{const hub=await realtime.api<ChampionshipHub>('/api/championships');if(epoch===generation&&realtime.userId===id)useChampionship.setState({hub,error:''});}catch(e){if(epoch===generation)useChampionship.setState({error:e instanceof Error?e.message:'Championship service unavailable.'});}}
+export function openChampionships(){input.reset();useChampionship.setState({open:true,terminal:false});void refreshChampionships();}
+export function openChampionshipTerminal(){input.reset();useChampionship.setState({open:false,terminal:true,feedback:'',error:''});}
+export async function championshipAction(action:string,body:Record<string,unknown>={}){if(useChampionship.getState().busy)return;const id=realtime.userId,epoch=generation;useChampionship.setState({busy:true,error:''});try{const result=await realtime.api<any>('/api/championships/'+action,body);if(epoch!==generation||id!==realtime.userId)return;const e=result.event??(result.id?result:null);if(e)useChampionship.setState({selected:e.id,...(action==='invite'?{invited:e}:{})});if(result.message)useChampionship.setState({output:result.actual,feedback:result.message+(result.xp?' +'+result.xp+' learning XP.':'')});await refreshChampionships();return result;}catch(e){if(epoch===generation)useChampionship.setState({error:e instanceof Error?e.message:'Championship action failed.'});}finally{if(epoch===generation)useChampionship.setState({busy:false});}}
+export async function joinChampionship(event:string){try{if(realtime.room)await realtime.leave();const joined=await championshipAction('join',{event});if(joined){useChampionship.setState({open:false,terminal:false});input.reset();}}catch(e){useChampionship.setState({error:e instanceof Error?e.message:'Unable to leave the current room.'});}}
+realtime.on((type,payload)=>{if(type==='leftRoom'){generation++;useChampionship.setState({terminal:false,busy:false,feedback:''});}if(type==='status'&&payload==='signed-out'){generation++;useChampionship.setState({hub:null,selected:null,invited:null,terminal:false,busy:false,feedback:''});}});

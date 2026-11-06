@@ -1,0 +1,10 @@
+import type {EventStatus} from './protocol';
+const NEXT:Record<EventStatus,EventStatus[]>={DRAFT:['REGISTRATION_OPEN','CANCELLED'],REGISTRATION_OPEN:['REGISTRATION_CLOSED','CANCELLED'],REGISTRATION_CLOSED:['WAITING_LOBBY','CANCELLED'],WAITING_LOBBY:['READY_CHECK','CANCELLED'],READY_CHECK:['LIVE','CANCELLED'],LIVE:['READY_CHECK','COMPLETED','CANCELLED'],COMPLETED:['RESULTS_FINALIZED'],RESULTS_FINALIZED:[],CANCELLED:[]};
+export function transition(from:EventStatus,to:EventStatus){if(!NEXT[from].includes(to))throw Error('Invalid championship transition: '+from+' → '+to);return to;}
+export function utcTimestamp(value:unknown){if(typeof value!=='string'||!/(?:Z|[+-]\d\d:\d\d)$/.test(value))throw Error('Provide an ISO timestamp with an explicit timezone.');const n=Date.parse(value);if(!Number.isFinite(n))throw Error('Invalid event timestamp.');return new Date(n).toISOString();}
+export function bracketPairs(ids:string[]){if(ids.length!==2&&ids.length!==4)throw Error('A championship needs two or four actual complete teams.');return Array.from({length:ids.length/2},(_,i)=>[ids[i],ids[ids.length-1-i]]);}
+export function division(rating:number){return rating<1000?'BRONZE':rating<1200?'SILVER':rating<1400?'GOLD':rating<1600?'PLATINUM':rating<1800?'DIAMOND':rating<2200?'MASTER':'CHAMPION';}
+// Standard team-mean Elo, K=24. Equal-size opponents receive opposite deltas;
+// the documented zero floor can absorb losses at the rating boundary.
+export function eloDelta(a:number,b:number,outcome:0|.5|1){if(![a,b].every(v=>Number.isFinite(v)&&v>=0))throw Error('Invalid rating.');return Math.round(24*(outcome-1/(1+10**((b-a)/400))));}
+export function seasonAt(now:number){const d=new Date(now),quarter=Math.floor(d.getUTCMonth()/3),start=new Date(Date.UTC(d.getUTCFullYear(),quarter*3,1)),end=new Date(Date.UTC(d.getUTCFullYear(),quarter*3+3,1)),label=d.getUTCFullYear()+'-Q'+(quarter+1);return {id:'staging-'+label,name:'CodeVerse staging season '+label,startsAt:start.toISOString(),endsAt:end.toISOString(),staging:true as const};}

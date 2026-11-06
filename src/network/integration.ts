@@ -1,3 +1,4 @@
+import {openChampionshipTerminal} from './championship-state';
 import {ARENA_TERMINALS} from '../game/arena/map';
 import {useArenaView} from './arena-ui';
 import {useGame} from '../game/store';
@@ -22,6 +23,7 @@ export function installOnlineBridge(){if(installed)return;installed=true;
  onlineBridge.puzzle=(topic,command)=>realtime.send('puzzle',{topic,command});
  onlineBridge.leave=()=>{void realtime.leave().catch(e=>useMultiplayer.getState().setError(String(e)));};
  onlineBridge.interact=()=>{const s=useGame.getState(),snapshot=realtime.snapshot;if(!snapshot)return true;
+  if(snapshot.championship?.mode==='coding'){openChampionshipTerminal();return true;}
   if(snapshot.arena){const team=snapshot.arena.leaderboard.find(p=>p.id===realtime.userId)?.team,teammate=snapshot.players.find(p=>p.id!==realtime.userId&&p.status==='knocked'&&snapshot.arena!.leaderboard.find(r=>r.id===p.id)?.team===team&&distanceXZ(p.body.position,s.position)<2.8);if(teammate){realtime.send('revive',{target:teammate.id});return true;}const loot=snapshot.arena.loot.find(l=>distanceXZ(l.position,s.position)<2.8);if(loot){realtime.send('pickup',{id:loot.id});return true;}const terminal=ARENA_TERMINALS.find(t=>snapshot.arena!.challengeIds.includes(t.id)&&distanceXZ(t.position,s.position)<4);if(terminal)useArenaView.setState({terminal:terminal.id});return true;}
   const teammate=snapshot.players.find(p=>p.id!==realtime.userId&&p.status==='knocked'&&distanceXZ(p.body.position,s.position)<2.8);
   if(teammate){realtime.send('revive',{target:teammate.id});return true;}
@@ -31,7 +33,7 @@ export function installOnlineBridge(){if(installed)return;installed=true;
  realtime.on((type,payload)=>{
   if(type==='roomJoined'){
    const room=payload as RoomInfo;if(!offline)offline=useGame.getState();const c=createCombat('easy',room.world);c.operations.forEach(o=>o.status='locked');
-   useGame.setState({adventureSession:room.mode==='adventure',world:room.world,screen:'playing',mode:room.mode==='learning'||room.mode==='practice'?'learning':'combat',combat:c,universe:newUniverse(),solved:[],collected:[],inventory:{shield:0,health:0,boost:0,hint:0,blaster:0,plasma:0,ammo:0,logicBoost:0,revive:0},panel:null,activePuzzle:null,activeChallenge:null,paused:false,position:[0,0,17],session:useGame.getState().session+1});input.reset();
+   useGame.setState({adventureSession:room.mode==='adventure',world:room.world,screen:'playing',mode:room.mode==='learning'||room.mode==='practice'||room.mode==='championship'?'learning':'combat',combat:c,universe:newUniverse(),solved:[],collected:[],inventory:{shield:0,health:0,boost:0,hint:0,blaster:0,plasma:0,ammo:0,logicBoost:0,revive:0},panel:null,activePuzzle:null,activeChallenge:null,paused:false,position:[0,0,17],session:useGame.getState().session+1});input.reset();
   }
   if(type==='leftRoom')useArenaView.setState({terminal:null,map:false});
   if(type==='leftRoom'&&offline){const restore=offline;offline=null;useGame.setState({...restore,screen:'lobby',paused:false,panel:null,activePuzzle:null,activeChallenge:null},true);input.reset();}

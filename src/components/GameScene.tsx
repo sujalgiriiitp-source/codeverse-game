@@ -1,3 +1,6 @@
+import {ChampionshipWorld} from './championships/ChampionshipWorld';
+import {useChampionship} from '../network/championship-state';
+import {championshipColliders} from '../game/championships/map';
 import {AdventureWorld} from './adventure/AdventureWorld';
 import {useAdventure} from '../network/adventure-state';
 import {adventureBridge} from '../game/adventure/bridge';
@@ -68,13 +71,13 @@ function Player(){
     return()=>{canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);canvas.removeEventListener('wheel',wheel);canvas.removeEventListener('contextmenu',context);};
   },[gl,mode]);
   useFrame((frame,delta)=>{
-    const s=useGame.getState(),online=!!realtime.room,stopped=s.screen!=='playing'||s.paused||!!s.panel||!!s.activeChallenge||!!s.activePuzzle||!!useMultiplayer.getState().panel||!!useArenaView.getState().terminal||useArenaView.getState().map||useArenaView.getState().lobby||useLearning.getState().open||useAdventure.getState().board||useAdventure.getState().terminal;
+    const s=useGame.getState(),online=!!realtime.room,stopped=s.screen!=='playing'||s.paused||!!s.panel||!!s.activeChallenge||!!s.activePuzzle||!!useMultiplayer.getState().panel||!!useArenaView.getState().terminal||useArenaView.getState().map||useArenaView.getState().lobby||useLearning.getState().open||useChampionship.getState().open||useChampionship.getState().terminal||useAdventure.getState().board||useAdventure.getState().terminal;
     if(stopped&&!online){body.current.moving=false;body.current.running=false;input.jump=false;return;}
     const arenaPhase=realtime.snapshot?.arena?.phase,alive=!stopped&&(s.mode!=='combat'||s.combat.player.status==='alive')&&(!arenaPhase||arenaPhase==='active'||arenaPhase==='final');
     const x=alive?((Number(input.keys.has('KeyD')||input.keys.has('ArrowRight'))-Number(input.keys.has('KeyA')||input.keys.has('ArrowLeft')))+input.stick.x):0;
     const z=alive?((Number(input.keys.has('KeyS')||input.keys.has('ArrowDown'))-Number(input.keys.has('KeyW')||input.keys.has('ArrowUp')))+input.stick.z):0;
     if(online){const predicted=realtime.predict(delta,{x,z,yaw:input.yaw,run:input.run||input.keys.has('ShiftLeft')||input.keys.has('ShiftRight'),jump:alive&&input.jump,aim:input.aim,crouch:alive&&(input.crouch||input.keys.has('KeyC')),slide:alive&&input.slide,boost:false});if(predicted)body.current=predicted;}
-    else body.current=stepBody(body.current,{x,z,yaw:input.yaw,run:input.run||input.keys.has('ShiftLeft')||input.keys.has('ShiftRight'),jump:alive&&input.jump,aim:input.aim,crouch:alive&&(input.crouch||input.keys.has('KeyC')),slide:alive&&input.slide,boost:s.mode==='combat'?s.combat.player.speedUntil>s.combat.time:s.boostUntil>Date.now()},delta,adventureBridge.walls()??worldColliders(s.world,s.world==='dbms'?s.solved:Object.values(s.universe.puzzles).filter(p=>p?.done).map(p=>p!.id),s.mode==='combat'),(x,z)=>{const story=adventureBridge.surface(x,z,body.current.position[1]);if(story!==null)return story;if(s.world==='dsa'&&s.universe.puzzles.stack?.done&&Math.abs(x+11)<1.3&&Math.abs(z)<1.3){const top=towerLiftHeight(frame.clock.elapsedTime);if(body.current.position[1]>=top-.35)return top;}return terrainHeight(s.world,x,z);});
+    else body.current=stepBody(body.current,{x,z,yaw:input.yaw,run:input.run||input.keys.has('ShiftLeft')||input.keys.has('ShiftRight'),jump:alive&&input.jump,aim:input.aim,crouch:alive&&(input.crouch||input.keys.has('KeyC')),slide:alive&&input.slide,boost:s.mode==='combat'?s.combat.player.speedUntil>s.combat.time:s.boostUntil>Date.now()},delta,(realtime.snapshot?.championship?.mode==='coding'?championshipColliders(realtime.snapshot.championship.routeOpen):adventureBridge.walls())??worldColliders(s.world,s.world==='dbms'?s.solved:Object.values(s.universe.puzzles).filter(p=>p?.done).map(p=>p!.id),s.mode==='combat'),(x,z)=>{const story=adventureBridge.surface(x,z,body.current.position[1]);if(story!==null)return story;if(s.world==='dsa'&&s.universe.puzzles.stack?.done&&Math.abs(x+11)<1.3&&Math.abs(z)<1.3){const top=towerLiftHeight(frame.clock.elapsedTime);if(body.current.position[1]>=top-.35)return top;}return terrainHeight(s.world,x,z);});
     if(s.mode==='combat'&&s.combat.player.owned.length&&alive)body.current.heading=input.yaw+Math.PI;
     input.jump=false;input.slide=false;
     const spectator=realtime.snapshot?.arena?.spectating,p=spectator?(realtime.snapshot?.players.find(p=>p.id===spectator)?.body.position??body.current.position):body.current.position;target.set(p[0],p[1]+(body.current.crouched?1:1.45),p[2]);
@@ -132,7 +135,7 @@ export function GameScene(){
     const visibility=()=>{if(document.hidden)blur();};
     const keydown=(e:KeyboardEvent)=>{
       if((e.target as HTMLElement)?.closest('input,textarea,select'))return;
-      if(useLearning.getState().open||useAdventure.getState().board||useAdventure.getState().terminal)return;
+      if(useLearning.getState().open||useChampionship.getState().open||useChampionship.getState().terminal||useAdventure.getState().board||useAdventure.getState().terminal)return;
       const s=useGame.getState();if(useMultiplayer.getState().panel){if(e.code==='Escape')useMultiplayer.getState().open(null);return;}if(s.screen!=='playing')return;
       if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
       if(e.code==='Escape'&&!e.repeat&&(useArenaView.getState().terminal||useArenaView.getState().map||useArenaView.getState().lobby)){useArenaView.setState({terminal:null,map:false,lobby:false});input.reset();return;}
@@ -155,7 +158,7 @@ export function GameScene(){
       <AdaptiveQuality/><hemisphereLight args={['#c3e2ed','#23352e',1.7]}/>
       <directionalLight position={[15,24,14]} intensity={2.9} color="#e8edcf" castShadow={quality==='high'} shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-32} shadow-camera-right={32} shadow-camera-top={32} shadow-camera-bottom={-32} shadow-bias={-.0008}/>
       <directionalLight position={[-12,8,-15]} intensity={2.3} color="#78bfc4"/>
-      <Suspense fallback={null}>{screen==='lobby'?<LobbyWorld/>:<>{arena?<ArenaWorld/>:world==='dbms'?<City adventure={story}/>:world==='dsa'?<DSAForest/>:<OSStation/>}<LearningWorld/><AdventureWorld/><Player/><CombatWorld/><NetworkWorld/></>}</Suspense>
+      <Suspense fallback={null}>{screen==='lobby'?<LobbyWorld/>:<>{arena?<ArenaWorld/>:world==='dbms'?<City adventure={story}/>:world==='dsa'?<DSAForest/>:<OSStation/>}{!realtime.snapshot?.championship&&<LearningWorld/>}<ChampionshipWorld/><AdventureWorld/><Player/><CombatWorld/><NetworkWorld/></>}</Suspense>
     </Canvas></SceneBoundary><Loading/>
     {lost&&<div className="graphics-error"><h2>Graphics paused</h2><p>Your browser lost its 3D context. Reload to continue from your saved progress.</p><button className="primary-button" onClick={()=>location.reload()}>Reload game</button></div>}
   </div>;

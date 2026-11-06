@@ -1,3 +1,4 @@
+import type {ChampionshipSnapshot} from '../game/championships/protocol';
 import type {AdventureView} from '../game/adventure/runtime';
 import type {Body,MoveInput} from '../game/physics';
 import type {CombatPlayer,Enemy,Projectile} from '../game/combat/types';
@@ -12,8 +13,8 @@ export interface InputCommand {seq:number;input:MoveInput}
 export interface NetworkPlayer {id:string;username:string;avatar:AvatarId;body:Body;health:number;shield:number;status:CombatPlayer['status'];weapon:string;armed?:boolean;pose?:Pick<CombatPlayer,'shotAt'|'hurtAt'|'pickupAt'|'reloadUntil'|'revivedAt'|'reviving'>;emote:string;ack:number;connected:boolean;ready:boolean;reviving:boolean;reviveAt:number;knockUntil:number}
 export interface TeamTask {id:string;title:string;assignedTo:string;complete:boolean;contribution?:string}
 export interface TeamMission {status:'waiting'|'active'|'complete';tasks:TeamTask[];kills:number;recap:string}
-export interface RoomInfo {id:string;name:string;world:WorldId;topic:string;mode:'learning'|'combat'|'coop'|'practice'|'arena'|'adventure';privacy:'public'|'private'|'friends'|'squad';capacity:number;owner:string;status:string;count:number;inviteCode?:string}
-export interface RoomSnapshot {type:'snapshot';room:RoomInfo;time:number;players:NetworkPlayer[];enemies:Enemy[];projectiles:Projectile[];mission:TeamMission;arena?:ArenaSnapshot;adventure?:AdventureView;self:{combat:CombatPlayer;inventory:Record<ItemKind,number>;collected:string[];solved:string[];ready:boolean;liftUnlocked:boolean;arenaAbilities?:{shield:boolean;emp:boolean;precision?:boolean}}}
+export interface RoomInfo {id:string;name:string;world:WorldId;topic:string;mode:'learning'|'combat'|'coop'|'practice'|'arena'|'adventure'|'championship';privacy:'public'|'private'|'friends'|'squad';capacity:number;owner:string;status:string;count:number;inviteCode?:string}
+export interface RoomSnapshot {type:'snapshot';room:RoomInfo;time:number;players:NetworkPlayer[];enemies:Enemy[];projectiles:Projectile[];mission:TeamMission;arena?:ArenaSnapshot;adventure?:AdventureView;championship?:ChampionshipSnapshot;self:{combat:CombatPlayer;inventory:Record<ItemKind,number>;collected:string[];solved:string[];ready:boolean;liftUnlocked:boolean;arenaAbilities?:{shield:boolean;emp:boolean;precision?:boolean}}}
 export interface ChatEntry {id:string;userId:string;username:string;channel:'room'|'party';text:string;at:number}
 export interface Ping {id:string;userId:string;position:V3;text:string;until:number}
 export interface PartyInfo {id:string;leader:string;capacity:number;privacy:string;world?:WorldId;topic?:string;members:(PublicProfile&{ready:boolean})[]}
