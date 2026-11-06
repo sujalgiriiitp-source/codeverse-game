@@ -15,7 +15,7 @@ const fixtureFile=process.env.CV_FIXTURE_FILE;
 const reportFile=process.env.CV_REPORT_FILE;
 assert.ok(backend&&origin&&keyFile&&fixtureFile&&reportFile,'Supply the CV_STAGING_BACKEND, CV_FRONTEND_ORIGIN, CV_PREVIEW_KEY_FILE, CV_FIXTURE_FILE and CV_REPORT_FILE settings.');
 assert.equal(new URL(backend).protocol,'https:');assert.equal(new URL(origin).protocol,'https:');
-const key=JSON.parse(await readFile(keyFile,'utf8')).key as string;
+const keyData=JSON.parse(await readFile(keyFile,'utf8'));const key=(keyData.previewKey??keyData.key) as string;assert.ok(typeof key==='string'&&key.length>=32,'Use the actual private access file.');
 const nativeFetch=globalThis.fetch;
 globalThis.fetch=(input,init)=>nativeFetch(input,{...init,headers:{...Object.fromEntries(new Headers(init?.headers)),Origin:origin},signal:init?.signal??AbortSignal.timeout(45000)});
 class BrowserSocket extends WS {constructor(url:string|URL,protocols?:string|string[]){super(url,protocols,{headers:{Origin:origin},agent:globalAgent,handshakeTimeout:20000});}}

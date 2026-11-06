@@ -1,0 +1,42 @@
+{
+  "date": "2026-11-06T09:00:42.201Z",
+  "before": "dep-dbmp8lqjnfac73b4926g",
+  "after": "dep-dbmpd7nbf4ts73873h70",
+  "checks": [
+    {
+      "group": "social-practice",
+      "result": "PASS",
+      "xp": 200,
+      "phase6LearningAvailable": true,
+      "identityPreserved": true,
+      "friendshipPreserved": true
+    },
+    {
+      "group": "social-practice",
+      "result": "PASS",
+      "xp": 0,
+      "phase6LearningAvailable": true,
+      "identityPreserved": true,
+      "friendshipPreserved": true
+    },
+    {
+      "group": "adventure",
+      "result": "PASS",
+      "xp": 250,
+      "phase6LearningAvailable": true,
+      "identityPreserved": false,
+      "clearHistory": 1,
+      "duplicateRewards": 0
+    },
+    {
+      "group": "adventure",
+      "result": "PASS",
+      "xp": 250,
+      "phase6LearningAvailable": true,
+      "identityPreserved": false,
+      "clearHistory": 1,
+      "duplicateRewards": 0
+    }
+  ],
+  "scope": "Verified actual PostgreSQL persistence after live seed-disabled service redeploy. This is not a database backup/restore or active encounter restore."
+}

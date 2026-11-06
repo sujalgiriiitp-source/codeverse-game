@@ -1,0 +1,24 @@
+{
+  "date": "2026-11-06T08:54:20.643Z",
+  "source": "https://codeverse-algoarena-staging.onrender.com",
+  "target": "https://codeverse-adventure-staging.onrender.com",
+  "checks": [
+    {
+      "result": "PASS",
+      "accountIdMatches": true,
+      "xpMatches": true,
+      "learningRecords": 0,
+      "achievements": 0,
+      "rewards": 0
+    },
+    {
+      "result": "PASS",
+      "accountIdMatches": true,
+      "xpMatches": true,
+      "learningRecords": 0,
+      "achievements": 0,
+      "rewards": 0
+    }
+  ],
+  "scope": "Sampled two existing QA accounts through authenticated APIs; source profiles are read only. This is not a full table inventory, database backup or restore."
+}
