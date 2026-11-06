@@ -1,7 +1,7 @@
 {
   "framework": "vite",
   "installCommand": "npm ci",
-  "buildCommand": "VITE_REALTIME_URL=${VITE_REALTIME_URL:-https://codeverse-learning-staging.onrender.com} npm run build",
+  "buildCommand": "VITE_REALTIME_URL=${VITE_REALTIME_URL:-https://codeverse-adventure-staging.onrender.com} npm run build",
   "outputDirectory": "dist",
   "headers": [
     {

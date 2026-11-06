@@ -1,12 +1,10 @@
-# CodeVerse — Phase 6 learning engine
+# CodeVerse — Phase 7 adventures
 
-A usable learning milestone built on the actual Phase 5 game. DBMS City, DSA Forest, OS Space Station, the existing 49 exercises, accounts, friends, parties, cooperative combat and AlgoArena remain in place. Nine new concepts add server-validated labs, contextual Nex explanations and persistent learning evidence. This milestone does not implement the entire requested DSA/OS expansion.
+An extension of the actual Phase 6 game: ten event-driven story missions, three original procedural boss models, physical learning mechanisms and bounded authoritative cooperative adventures. DBMS City, DSA Forest, OS Space Station, the original 49 exercises, Phase 6 labs/mastery, social systems, inventory, cooperative combat and AlgoArena remain available. This is an engineering milestone, with rendered gameplay and device acceptance still pending; it is not a production-readiness claim.
 
-Verified 5 November 2026: **179/179 automated tests pass** (161 existing regressions + 18 Phase 6 tests). Frontend and Node backend production builds pass. All 19 compiled frontend files match their served HTTP hashes, and the compiled backend passes registration/authentication smoke checks. Two independent real loopback HTTP/WebSocket clients verify assigned cooperative learning and live XP refresh. Phase 6 rendered browser, hosted PostgreSQL and real Android acceptance remain unverified.
+## Run and play
 
-## Run
-
-Use Node 24 and two terminals:
+Use Node 24. In separate terminals:
 
 ```bash
 npm ci
@@ -17,44 +15,43 @@ npm run dev:server
 npm run dev
 ```
 
-Open http://localhost:5173. In Profile configure http://localhost:8080, create or log into an account, then create AND join a peaceful learning/practice room. For multiplayer, join the same room with a second account and its private invite code. Passwords require at least 12 characters. Hosted private previews additionally require the owner's invitation key; never put it in a URL or a VITE_ variable.
+Open http://localhost:5173. Press **J** or **ADVENTURE / MISSIONS**, choose a world and launch its first mission. Offline solo works without an account. Follow the objective distance and floor indicator; approach the maintenance kit, interact with E or click/tap its mesh, then operate your own physical mechanism. Restoring it opens an actual door or bridge. Cross the route, fight the defenders and collect the core. Index Recovery also permits escaping the pursuing drones at northern extraction. Subsequent story missions unlock within each world.
 
-Open **NEX 2.0 · LEARNING LOG** or press L. Approach a cyan lab beacon within 8 metres. Energy Pipeline, Signal Selection and Citizen Query are close to the DBMS spawn. Start a variant, inspect the public data, run its sample and submit against hidden cases. Nex offers four graduated practice hints. Open Skill tree, Daily / review and Team expedition for persistent evidence and assigned cooperative roles. Closing the panel lets you manipulate the actual 3D numbered blocks of an active interactive lab. Existing world missions remain available through their original interactions.
+For online play, configure http://localhost:8080 in Profile, register/login, and create a private Adventure room with 1–4 slots from the mission board. A second real account joins through Rooms using the actual invite code. All present participants mark ready; the room owner launches. Every assigned participant collects and restores their own mechanism. Boss shield control rotates through the actual roster. No bot substitutes are provided. Hosted invitation-only previews additionally need their owner's private access key, entered in the profile connection form; never add it to a URL or VITE_ variable.
 
-## Implemented scope
+## Story routes
 
-| System | Actual behavior |
-| --- | --- |
-| Nex 2.0 | Contextual predefined educational fallback; four practice hint levels; validated mistakes and revision signals; no external AI connection |
-| Restricted coding | Safe Flow bounded filter/map/reduce DSL; highlighted editor, sample run, hidden grading and compile/runtime/result feedback |
-| SQL | Bounded SELECT, WHERE, one INNER JOIN, GROUP BY aggregates and selected-column ORDER BY; actual in-memory result tables; application data is inaccessible |
-| 3D decisions | Binary midpoint/range narrowing, graph BFS queue/visits, process dispatch and FIFO/LRU page replacement, represented by interactive numbered meshes |
-| OS calculations | FCFS, non-preemptive SJF, Round Robin quantum 2 and non-preemptive Priority; arrivals, idle periods, Gantt and waiting/turnaround |
-| Mastery | Independent, distinct variants and multiple real UTC review days; XP alone does not establish competence |
-| Revision | Due dates with 1/3/7/14/30-day intervals, fresh variants and three category-balanced daily goals; no missed-day penalty |
-| Cooperation | 2–4 real connected players, own assigned tasks, shared progress, individual contributions and deduplicated completion bonuses |
-| Arena integration | Existing server-validated structured arena answers feed deduplicated learning evidence; practice answers/hints blocked in competition; no new arbitrary-code arena execution |
-| Privacy | Authenticated own records, server world/proximity checks, persisted execution quotas, hashed source fingerprints and bounded retention |
+| World | Mission chain | Learning action |
+| --- | --- | --- |
+| DBMS City | Database Breach → JOIN Tower Infiltration → Index Recovery | Unique/non-null key and foreign-key link; actual Students/Marks JOIN results; ordered lookup and escape |
+| DSA Forest | Array Valley Rescue → Binary Search Expedition → Sorting Arena Defense → Graph Maze Escape | Sequential indices; midpoint elimination; adjacent Bubble-sort decisions; FIFO BFS on visible edges |
+| OS Space Station | CPU Reactor Failure → Memory Collapse → Deadlock Emergency | Accurate dispatch/Gantt; first-fit and relocation-supported compaction; rollback/restart to break circular wait |
 
-No arbitrary Python/JavaScript execution is provided. Language selection identifies the supported language of the current challenge; it is not a general-purpose multi-language runner. SQL never reaches the application database. No live AI, voice, external coding-profile import or new SQL-operated physical bridge is claimed. Read [known limitations](docs/PHASE6_KNOWN_LIMITATIONS.md).
+Data Guardian, Algorithm Sentinel and Deadlock Titan move, telegraph and fire real energy projectiles through the existing combat engine. Validated learning exposes each shield for an attack window; later health phases require fresh reasoning. Their attack patterns vary fan size, timing and movement while sharing the same underlying implementation.
 
-## Controls and verification
+## Controls and persistence
 
-Original keyboard, mouse and touch controls remain. L opens the new learning panel, Escape closes it, and the panel pauses local movement/combat input while multiplayer continues. Text areas participate in the dialog focus trap; the mobile editor uses 16 px text and touch targets. These changes have not received real-device acceptance or FPS measurement.
+Original WASD, mouse camera, jump, sprint, attack, reload, inventory and touch controls remain. C crouches, X while sprinting starts a bounded slide, right mouse/AIM enables the optional aiming camera, J opens the mission board, L opens Phase 6 learning and Escape closes dialogs. Camera sensitivity, follow distance and reduced motion are adjustable in Settings or the adventure board. Low/Medium/High graphics options are available. These are implementations, not measured mobile FPS guarantees.
+
+JOIN Tower has a ground entrance and a real ramp to its upper records floor. Recover both Students and Marks cartridges there before using SQL. Graph Maze uses the existing descent into the underground forest. After finishing a mission, gather at the landing portal [0, 0, 20] to travel between existing worlds. Online world travel requires the owner and all actual participants at the portal.
+
+Offline adventures use the separate codeverse-adventure-v7 save and story inventory. Leaving restores the original exploration save/inventory unchanged. Device progress does not grant account XP. Online first clears award 250 XP per participant only after validated owned learning and shared completion; replay cannot duplicate XP. Saved checkpoints resume with the same real roster; live boss health/projectiles reset. Account history and compatible learning evidence are persisted by the backend.
+
+## Verify
 
 ```bash
 npm test
-npm run test:learning
+npm run test:adventure
 npm run build:all
-CODEVERSE_HTTP_REPORT=docs/phase6-http-checks.json node scripts/verify-build.mjs
+CODEVERSE_HTTP_REPORT=docs/phase7-http-checks.json node scripts/verify-build.mjs
 ```
 
-See [test report](docs/PHASE6_TEST_REPORT.md), [network/browser report](docs/PHASE6_MULTICLIENT_REPORT.md), [architecture](docs/PHASE6_ARCHITECTURE.md), [delivery status](docs/PHASE6_REPORT.md) and [database recovery plan](docs/PHASE6_DATABASE_RECOVERY.md).
+See [test report](docs/PHASE7_TEST_REPORT.md), [network/browser acceptance](docs/PHASE7_MULTICLIENT_REPORT.md), [architecture](docs/PHASE7_ARCHITECTURE.md), [known limitations](docs/PHASE7_KNOWN_LIMITATIONS.md), [database recovery](docs/PHASE7_DATABASE_RECOVERY.md) and [deployment status](docs/PHASE7_DEPLOYMENT_RESULT.md). Phase 6 instructions are preserved in docs/PHASE6_README.md.
 
 ## Private staging
 
-Branch: phase-6-learning-engine in the existing private repository https://github.com/sujalgiriiitp-source/codeverse-game. Existing production, Phase 4 and Phase 5 deployments are preserved. render.phase6.yaml prepares a separate free single-instance process and codeverse_phase6 PostgreSQL schema, referencing the current private database without managing that database resource. It must not be applied to a previous service/schema. See [deployment status](docs/PHASE6_DEPLOYMENT_RESULT.md) for the actual deployment outcome.
+Branch phase-7-adventure in https://github.com/sujalgiriiitp-source/codeverse-game. The frontend targets a separate invitation-only backend, not an older staging service. render.phase7.yaml prepares one free Singapore Node web service named codeverse-adventure-staging, manual deployment, a new codeverse_phase7 schema and the existing private PostgreSQL connection. It does not manage the existing database resource or change old services.
 
-Set DATABASE_URL privately, DATABASE_SCHEMA=codeverse_phase6, PRIVATE_PREVIEW=true, a new independently generated PREVIEW_ACCESS_HASH, and the exact ALLOWED_ORIGINS. VITE_REALTIME_URL is public frontend configuration. SEED_ACCOUNT_SCHEMA=codeverse_phase5 optionally copies durable account/progression data and completed/cancelled arena history once, without changing the source. Disable seeding after validation. It is a snapshot, not continuous cross-phase synchronization.
+Supply DATABASE_URL privately, DATABASE_SCHEMA=codeverse_phase7, PRIVATE_PREVIEW=true, a new independently generated PREVIEW_ACCESS_HASH and exact ALLOWED_ORIGINS. SEED_ACCOUNT_SCHEMA=codeverse_phase5 is the proposed one-time durable account snapshot because Phase 6 has no live backend; disable seeding after verification. It is not continuous synchronization. Never copy active rooms/sessions or infer fresh XP from local saves. The current free database expires 5 December 2026; no backup or restore has been performed.
 
-The free database expires **5 December 2026**. Backup and migration are planned, not performed. Never include database dumps, invitation keys, account passwords or connection strings in source archives. Historical Phase 5 documentation is preserved in docs/PHASE5_README.md and the original reports.
+No arbitrary Python/JavaScript execution, live AI provider, voice chat or new external coding-profile integration is configured. Existing bounded SQL and accurate scheduling are reused rather than replaced.

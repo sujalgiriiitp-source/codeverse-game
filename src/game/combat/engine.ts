@@ -43,7 +43,7 @@ export function createCombat(difficulty:Difficulty='easy',arena:'dbms'|'dsa'|'os
 export function effect(s:CombatState,position:V3,color:string,size=.4){
   const fx=s.impacts.find(e=>!e.active)??s.impacts[0];Object.assign(fx,{active:true,position:[...position],color,size,until:s.time+.3});
 }
-function spawnProjectile(s:CombatState,owner:string,weapon:WeaponId|'enemy',position:V3,direction:V3,damage:number,speed:number,radius:number){
+export function spawnProjectile(s:CombatState,owner:string,weapon:WeaponId|'enemy',position:V3,direction:V3,damage:number,speed:number,radius:number){
   const slot=s.projectiles.find(p=>!p.active);if(!slot){s.droppedShots++;return false;}
   const length=Math.hypot(...direction);if(length<.001||!Number.isFinite(length))return false;
   Object.assign(slot,{active:true,owner,weapon,position:[...position],velocity:direction.map(n=>n/length*speed) as V3,damage,life:2.8,radius});return true;
@@ -76,7 +76,7 @@ export function firePlayer(s:CombatState,direction:V3){
 export function aimDirection(s:CombatState,origin:V3,direction:V3,colliders:Collider[]):V3{
   const end=direction.map((d,i)=>origin[i]+d*65) as V3;let nearest=1;
   for(const c of colliders){const t=segmentBox(origin,end,c);if(t!==null)nearest=Math.min(nearest,t);}
-  for(const e of s.enemies){if(!e.active||e.state==='dead')continue;const t=segmentSphere(origin,end,enemyCenter(e),.72);if(t!==null)nearest=Math.min(nearest,t);}
+  for(const e of s.enemies){if(!e.active||e.state==='dead')continue;const t=segmentSphere(origin,end,enemyCenter(e),e.boss?1.1:.72);if(t!==null)nearest=Math.min(nearest,t);}
   const target=origin.map((n,i)=>n+(end[i]-n)*nearest) as V3,muzzle=playerCenter(s);muzzle[1]+=.25;
   const vector=target.map((n,i)=>n-muzzle[i]) as V3,length=Math.hypot(...vector);
   return length>.01?vector.map(n=>n/length) as V3:direction;
@@ -88,7 +88,7 @@ export function damagePlayer(s:CombatState,damage:number){
   return lost+absorbed;
 }
 export function damageEnemy(s:CombatState,e:Enemy,damage:number){
-  if(!e.active||e.state==='dead'||!Number.isFinite(damage)||damage<=0)return false;
+  if(e.shielded||!e.active||e.state==='dead'||!Number.isFinite(damage)||damage<=0)return false;
   e.health=Math.max(0,e.health-damage);e.hurtAt=s.time;e.lastSeen=s.time;e.nextThink=0;e.pathAt=0;
   if(e.health===0){e.state='dead';s.kills++;s.player.energy=Math.min(100,s.player.energy+12);effect(s,enemyCenter(e),'#ffbd88',1);return true;}
   e.state=e.health/e.maxHealth<.34?'retreat':'chase';return false;
@@ -204,7 +204,7 @@ function thinkEnemy(s:CombatState,e:Enemy,colliders:Collider[]){
   if(e.state==='attack'&&previous!=='attack')e.nextShot=Math.max(e.nextShot,s.time+config.reaction);
 }
 export function updateEnemy(s:CombatState,e:Enemy,dt:number,colliders:Collider[]){
-  if(!e.active||e.state==='dead')return;
+  if(e.boss||!e.active||e.state==='dead')return;
   if(e.disabledUntil>s.time){e.state='disabled';return;}
   if(e.state==='disabled'){e.state='patrol';e.nextThink=0;e.nextShot=Math.max(e.nextShot,s.time+DIFFICULTY[s.difficulty].reaction);}
   if(s.time>=e.nextThink){thinkEnemy(s,e,colliders);e.nextThink=s.time+.2;}
@@ -226,7 +226,7 @@ function updateProjectiles(s:CombatState,dt:number,colliders:Collider[]){
     const from=shot.position,to=from.map((n,i)=>n+shot.velocity[i]*dt) as V3;let tHit=1.01,enemy:Enemy|undefined,target:'world'|'player'|'terminal'='world';
     for(const c of colliders){const t=segmentBox(from,to,c,shot.radius);if(t!==null&&t<tHit){tHit=t;enemy=undefined;target='world';}}
     if(shot.owner==='player'){
-      for(const e of s.enemies){if(!e.active||e.state==='dead')continue;const t=segmentSphere(from,to,enemyCenter(e),.65+shot.radius+(s.precision?.22:0));if(t!==null&&t<tHit){tHit=t;enemy=e;}}
+      for(const e of s.enemies){if(!e.active||e.state==='dead')continue;const t=segmentSphere(from,to,enemyCenter(e),(e.boss?1.1:.65)+shot.radius+(s.precision?.22:0));if(t!==null&&t<tHit){tHit=t;enemy=e;}}
     }else {
       if(s.player.status==='alive'){const t=segmentSphere(from,to,playerCenter(s),.5+shot.radius);if(t!==null&&t<tHit){tHit=t;target='player';}}
       if(s.operations[0].status==='active'){const t=segmentSphere(from,to,[0,1.1,5.5],.75+shot.radius);if(t!==null&&t<tHit){tHit=t;target='terminal';}}
@@ -234,7 +234,7 @@ function updateProjectiles(s:CombatState,dt:number,colliders:Collider[]){
     if(tHit<=1){shot.position=from.map((n,i)=>n+(to[i]-n)*tHit) as V3;shot.active=false;
       if(enemy)damageEnemy(s,enemy,shot.damage);else if(target==='player')damagePlayer(s,shot.damage);else if(target==='terminal')s.terminalHealth=Math.max(0,s.terminalHealth-shot.damage);
       effect(s,shot.position,shot.owner==='player'?'#d7ff7f':'#ff748c',shot.weapon==='logic'?1:.35);
-    }else{shot.position=to;shot.life-=dt;if(shot.life<=0||to[1]<.05||to[1]>40)shot.active=false;}
+    }else{shot.position=to;shot.life-=dt;if(shot.life<=0||to[1]<(s.adventure?-5:.05)||to[1]>40)shot.active=false;}
   }
 }
 /** Shared authoritative timers, reused by the co-op server without duplicating the AI tick. */
@@ -252,8 +252,8 @@ export function stepCombat(s:CombatState,dt:number,colliders:Collider[]){
   let remaining=Math.min(dt,.1);
   while(remaining>1e-8){const step=Math.min(1/60,remaining);remaining-=step;s.time+=step;
     advancePlayerTimers(s);
-    for(const e of s.enemies){updateEnemy(s,e,step,colliders);if(s.arena&&s.arena!=='dbms')e.position[1]=terrainHeight(s.arena,e.position[0],e.position[2]);}
-    updateProjectiles(s,step,colliders);if(!s.arena||s.arena==='dbms')updateOperations(s,step);
+    for(const e of s.enemies){updateEnemy(s,e,step,colliders);if(!s.adventure&&s.arena&&s.arena!=='dbms')e.position[1]=terrainHeight(s.arena,e.position[0],e.position[2]);}
+    updateProjectiles(s,step,colliders);if(!s.adventure&&(!s.arena||s.arena==='dbms'))updateOperations(s,step);
     for(const fx of s.impacts)if(fx.active&&fx.until<=s.time)fx.active=false;
   }
 }

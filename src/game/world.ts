@@ -1,7 +1,7 @@
 export type MissionId = 'primary' | 'index' | 'join' | 'normalization';
 export type ItemKind = 'shield' | 'health' | 'boost' | 'hint' | 'blaster' | 'plasma' | 'ammo' | 'logicBoost' | 'revive';
 export type V3 = [number, number, number];
-export interface Collider { id: string; x: number; z: number; w: number; d: number; h: number }
+export interface Collider { id: string; x: number; z: number; w: number; d: number; h: number; minY?:number;walkSurface?:boolean }
 export interface Building extends Collider { color: string; accent: string }
 export interface Loot { id: string; kind: ItemKind; position: V3 }
 export interface Challenge {

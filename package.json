@@ -1,13 +1,13 @@
 {
   "name": "codeverse",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --import tsx --test tests/*.test.ts",
+    "test": "node --import tsx --test --test-concurrency=4 tests/*.test.ts",
     "dev:server": "tsx watch server/index.ts",
     "start:server": "node build-server/index.mjs",
     "build:server": "tsc -p tsconfig.server.json && node scripts/build-server.mjs",
@@ -15,7 +15,8 @@
     "test:multiplayer": "node --import tsx --test tests/multiplayer*.test.ts",
     "test:arena": "node --import tsx --test tests/arena*.test.ts",
     "test:arena-load": "node --import tsx scripts/arena-load.ts",
-    "test:learning": "node --import tsx --test tests/learning*.test.ts"
+    "test:learning": "node --import tsx --test tests/learning*.test.ts",
+    "test:adventure": "node --import tsx --test --test-concurrency=3 tests/adventure*.test.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.15",
