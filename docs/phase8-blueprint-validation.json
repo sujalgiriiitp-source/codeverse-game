@@ -1,5 +1,6 @@
 {
   "file": "render.phase8.yaml",
+  "sha256": "6fc20fdea982f16114032fb563e2d1138a340294352ce0327c6b10f835c1b677",
   "jsonSchema": "https://render.com/schema/render.yaml.json",
   "valid": true,
   "serviceCount": 1,
