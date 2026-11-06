@@ -14,13 +14,13 @@ transforming...
 rendering chunks...
 computing gzip size...
 dist/index.html                      0.71 kB │ gzip:   0.41 kB
-dist/assets/index-YRTTvrAd.css      79.13 kB │ gzip:  16.81 kB
-dist/assets/OSStation-C5fuJD6D.js    1.42 kB │ gzip:   0.67 kB
-dist/assets/DSAForest-DS-HjEVg.js    2.53 kB │ gzip:   0.99 kB
-dist/assets/index-C841U1vP.js      325.63 kB │ gzip: 104.20 kB
+dist/assets/index-DxkDcxOp.css      81.60 kB │ gzip:  17.20 kB
+dist/assets/OSStation-Dby865uM.js    1.42 kB │ gzip:   0.67 kB
+dist/assets/DSAForest-BTAod4oA.js    2.53 kB │ gzip:   0.99 kB
+dist/assets/index-HeTRrIgC.js      325.74 kB │ gzip: 104.25 kB
 dist/assets/fiber-Dc0VdlIA.js      486.46 kB │ gzip: 151.23 kB
 dist/assets/three-DO58boVi.js      704.30 kB │ gzip: 181.51 kB
-✓ built in 6.24s
+✓ built in 4.65s
 npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
 
 > codeverse@0.7.0 build:server

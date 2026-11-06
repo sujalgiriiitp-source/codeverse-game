@@ -1,6 +1,6 @@
 # CodeVerse — Phase 7 adventures
 
-An extension of the actual Phase 6 game: ten event-driven story missions, three original procedural boss models, physical learning mechanisms and bounded authoritative cooperative adventures. DBMS City, DSA Forest, OS Space Station, the original 49 exercises, Phase 6 labs/mastery, social systems, inventory, cooperative combat and AlgoArena remain available. This is an engineering milestone, with rendered gameplay and device acceptance still pending; it is not a production-readiness claim.
+An extension of the actual Phase 6 game: ten event-driven story missions, three original procedural boss models, physical learning mechanisms and bounded authoritative cooperative adventures. DBMS City, DSA Forest, OS Space Station, the original 49 exercises, Phase 6 labs/mastery, social systems, inventory, cooperative combat and AlgoArena remain available. This is an engineering milestone, with full story/boss playthrough and device acceptance still pending; it is not a production-readiness claim.
 
 ## Run and play
 

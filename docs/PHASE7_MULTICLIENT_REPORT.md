@@ -17,3 +17,13 @@ Other adventure unit/room tests explicitly use fixtures for travel/enemy defeat 
 Local Chrome browser navigation to http://127.0.0.1:4177 failed with ERR_CONNECTION_REFUSED: this browser could not reach workspace loopback. No WebGL render, human controls, visual remote avatar, sustained FPS or Android success is inferred from that attempt. Hosted preview acceptance is recorded separately in PHASE7_DEPLOYMENT_RESULT.md if performed.
 
 Still required: two rendered devices/accounts in one deployed adventure; visible remote avatars, camera/tower/ramp traversal, role interaction, actual boss attack readability and full completion; phone touch/keyboard/layout; network interruption during combat; sustained Low/Medium FPS and battery; hosted PostgreSQL state/restart. Do not mark these accepted based only on source tests or HTTP asset hashes.
+
+## Actual protected hosted solo browser check
+
+The protected Phase 7 preview at runtime commit 2057f9b7bdfaa1adf8c090413a1ae354f33d98e4 opened in the already connected Chrome session without changing Vercel authentication. Actual Three.js WebGL, avatar, DBMS geometry and HUD rendered at the normal desktop viewport and a 390×844 browser override.
+
+Using the visible virtual joystick, the player physically walked from [0, 0, 17] around the Archive's exterior wall through its southern entrance, recovered the kit with the visible Interact button, and walked to the key terminal. The rendered sample contained a repeated student name. Choosing the wrong name socket produced the correct unique/non-null feedback without advancing; selecting students.id and then marks.student_id → students.id advanced the validated trace and opened the physical route (stage 4/6). No state injection, coordinate override or teleport was used.
+
+Save checkpoint and leave, actual page reload, then Continue local checkpoint restored the learned route and resumed at the encounter checkpoint (stage 5/6 with rendered shared-engine defenders). This verifies a partial solo journey and actual local checkpoint reload, not mission completion, boss victory, account XP, two rendered clients or real Android. Brief keyboard automation is not treated as sustained desktop movement acceptance. No browser error/warning was captured in the first learning interaction check.
+
+The 390×844 inspection exposed navigation over the dialog and stacked controls overlapping gameplay. A subsequent UI-only patch isolates modal overlays and compacts adventure HUD/control groups while preserving menu access. That patch received a fresh frontend/backend production build and compiled HTTP verification; final rendered layout outcome is recorded in the deployment report. Sustained FPS/battery was not measured.
