@@ -2,7 +2,7 @@
 
 6 November 2026. This is a source/build/network-verified milestone; production readiness is not claimed.
 
-- A real rendered full story/boss playthrough, two rendered human/device clients, Android/iOS touch acceptance and sustained FPS/battery measurements remain unverified unless explicitly recorded in the acceptance report. Loopback networking is real TCP/HTTP/WebSocket, but is not visual gameplay evidence.
+- A protected Chrome partial solo journey verified actual WebGL, joystick traversal, learning feedback, route opening and checkpoint reload. The final UI-only responsive patch could not be visually rechecked after the browser connection stalled and fallback reached Vercel Login. A real rendered full story/boss playthrough, two rendered human/device clients, Android/iOS touch acceptance and sustained FPS/battery measurements remain unverified unless explicitly recorded in the acceptance report. Loopback networking is real TCP/HTTP/WebSocket, but is not visual gameplay evidence.
 - Four-player boss health is covered with explicit runtime participant fixtures, not a claim of a four-device boss playthrough. Existing four-socket room tests remain. Adventure population stays bounded at four. No 50–60 player support is claimed.
 - Eighteen animation states combine the existing licensed locomotion clip with procedural poses. Only one authored animation clip ships. No new mocap pack, full cinematic cutscenes or AAA animation polish is claimed.
 - Three original boss meshes have real movement, shields, health phases, telegraphs and projectiles but reuse an underlying fan/telegraph attack family. Art, difficulty and attack readability need actual playtesting.
