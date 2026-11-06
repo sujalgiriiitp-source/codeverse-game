@@ -10,7 +10,7 @@ import {MultiplayerShell} from './components/multiplayer/MultiplayerUI';
 import {useGame} from './game/store';
 export default function App(){
   const adventureModal=useAdventure(s=>s.board||s.terminal),learningModal=useLearning(s=>s.open);const world=useGame(s=>s.world),puzzle=useGame(s=>s.activePuzzle);
-  const screen=useGame(s=>s.screen),mode=useGame(s=>s.mode);
+  const screen=useGame(s=>s.screen),mode=useGame(s=>s.mode),adventure=useGame(s=>s.adventureSession);
   const panel=useGame(s=>s.panel),challenge=useGame(s=>s.activeChallenge),paused=useGame(s=>s.paused);
-  return <div className={`app screen-${screen} mode-${mode}`}><GameScene/>{screen==='lobby'?<Lobby/>:screen==='playing'?<GameHUD/>:null}{paused&&!panel&&!challenge&&!puzzle&&!adventureModal&&!learningModal&&<PauseDialog/>}{panel&&(world!=='dbms'||['progress','future'].includes(panel))&&['guide','progress','help','future'].includes(panel)?<UniversePanel/>:panel?<PanelDialog/>:null}{challenge&&<ChallengeDialog/>}{puzzle&&<PuzzleDialog/>}{screen==='complete'&&(world==='dbms'?<Completion/>:<UniverseCompletion/>)}<Toast/><MultiplayerShell/><AlgoArenaUI/><LearningUI/><AdventureUI/></div>;
+  return <div className={`app screen-${screen} mode-${mode}${adventure?' adventure-session':''}`}><GameScene/>{screen==='lobby'?<Lobby/>:screen==='playing'?<GameHUD/>:null}{paused&&!panel&&!challenge&&!puzzle&&!adventureModal&&!learningModal&&<PauseDialog/>}{panel&&(world!=='dbms'||['progress','future'].includes(panel))&&['guide','progress','help','future'].includes(panel)?<UniversePanel/>:panel?<PanelDialog/>:null}{challenge&&<ChallengeDialog/>}{puzzle&&<PuzzleDialog/>}{screen==='complete'&&(world==='dbms'?<Completion/>:<UniverseCompletion/>)}<Toast/><MultiplayerShell/><AlgoArenaUI/><LearningUI/><AdventureUI/></div>;
 }
