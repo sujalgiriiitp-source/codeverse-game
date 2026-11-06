@@ -83,7 +83,7 @@ function Player(){
     const spectator=realtime.snapshot?.arena?.spectating,p=spectator?(realtime.snapshot?.players.find(p=>p.id===spectator)?.body.position??body.current.position):body.current.position;target.set(p[0],p[1]+(body.current.crouched?1:1.45),p[2]);
     const prefs=useCameraPreferences.getState(),zoom=input.aim&&prefs.aimCamera?3:input.zoom;
     desired.set(p[0]+Math.sin(input.yaw)*zoom*Math.cos(input.pitch)+(s.mode==='combat'?Math.cos(input.yaw)*.75:0),p[1]+(body.current.crouched?1.7:2.35)+Math.sin(input.pitch)*zoom,p[2]+Math.cos(input.yaw)*zoom*Math.cos(input.pitch)-(s.mode==='combat'?Math.sin(input.yaw)*.75:0));
-    const walls=adventureBridge.walls()??(arena?arenaWalls():worldColliders(s.world,realtime.room?['primary','array','linked']:complete.split(','),mode==='combat'));
+    const walls=realtime.snapshot?.championship?.mode==='coding'?championshipColliders(realtime.snapshot.championship.routeOpen):adventureBridge.walls()??(arena?arenaWalls():worldColliders(s.world,realtime.room?['primary','array','linked']:complete.split(','),mode==='combat'));
     desired.fromArray(safeCamera(target.toArray(),desired.toArray(),walls));camera.position.lerp(desired,1-Math.exp(-delta*12));
     camera.position.fromArray(safeCamera(target.toArray(),camera.position.toArray(),walls));camera.position.y=Math.max(terrainHeight(s.world,camera.position.x,camera.position.z)+.5,camera.position.y);
     if(!prefs.reducedMotion&&s.mode==='combat'&&s.combat.time-s.combat.player.hurtAt>=0&&s.combat.time-s.combat.player.hurtAt<.2){camera.position.x+=Math.sin(s.combat.time*65)*.045;camera.position.fromArray(safeCamera(target.toArray(),camera.position.toArray(),walls));}

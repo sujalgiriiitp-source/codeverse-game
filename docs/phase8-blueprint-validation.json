@@ -1,0 +1,9 @@
+{
+  "file": "render.phase8.yaml",
+  "jsonSchema": "https://render.com/schema/render.yaml.json",
+  "valid": true,
+  "serviceCount": 1,
+  "databaseCreateCount": 0,
+  "platformAwareValidation": "not performed: CLI unavailable; remote source push blocked pending approval",
+  "applied": false
+}

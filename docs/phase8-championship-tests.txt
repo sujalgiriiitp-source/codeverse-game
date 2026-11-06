@@ -1,0 +1,32 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> codeverse@0.8.0 test:championships
+> node --import tsx --test --test-concurrency=1 tests/championships*.test.ts
+
+✔ two independent HTTP/WebSocket clients walk, solve equivalent SQL/Flow/OS tournament tasks, reconnect and finalize real standings (7949.665991ms)
+✔ 4 independent authenticated TCP/WebSocket clients form real squads, ready and share a bounded tournament world (3369.504273ms)
+✔ 8 independent authenticated TCP/WebSocket clients form real squads, ready and share a bounded tournament world (3618.014911ms)
+✔ championship lifecycle, UTC timestamps, real bracket sizes and Elo edge cases are explicit (2.983827ms)
+✔ only authorized organizers create public scheduled/ranked events; event ownership cannot be forged (1809.779668ms)
+✔ duplicate and conflicting registration, capacity and uninvited private access are rejected (1520.140137ms)
+✔ each party size freezes actual complete ready rosters, never proxy teammates (5687.492425ms)
+✔ coding lifecycle grades SQL/Flow/OS, protects hidden results, and awards duplicate-safe learning and final rewards (1403.740019ms)
+✔ scheduled ready checks cannot begin early; a global equal-progress deadline voids instead of inventing a winner (1446.128212ms)
+✔ four real registered teams advance from semifinals to a validated final; ranked Elo is applied once (1712.586677ms)
+✔ AlgoArena championships reuse the actual survival simulation and deny client-forced early start (1353.005483ms)
+✔ failed database grading transaction cannot advance cached objectives or issue XP (1440.855668ms)
+✔ registered running events cancel honestly on server reinitialization while completed learning survives (1317.952952ms)
+✔ schema snapshot retains actual Phase 6/7 records and source bytes while excluding active sessions (1434.108907ms)
+✔ all three subject pools complete through the reused restricted validators (4232.443774ms)
+✔ cancelling an active event voids and closes its real match without a proxy winner or rating (2780.364821ms)
+✔ actual inherited survival departure decides the championship; an idle survivor receives no learning XP (1913.39829ms)
+✔ finalized ranked results, own learning, XP and Elo survive an actual on-disk database reopen (4106.072904ms)
+✔ three registered teams cannot manufacture an empty semifinal opponent (2031.36957ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 50276.086133
