@@ -1,3 +1,4 @@
+import {adventureBridge} from './adventure/bridge';
 import {create} from 'zustand';
 import {onlineBridge} from '../network/bridge';
 import {getSite,puzzleNodePosition,sitesFor,worldLoot,WORLDS,type TopicId,type WorldId} from './universe/worlds';
@@ -64,21 +65,21 @@ interface State {
   selectWorld:(world:WorldId)=>void;startWorld:(fresh?:boolean,mode?:GameMode)=>void;
   openPuzzle:(id:TopicId)=>void;closePuzzle:()=>void;puzzleAction:(action:string,id?:TopicId)=>void;
 
-  screen:Screen;mode:GameMode;difficulty:Difficulty;combat:CombatState;combatRevision:number;combatCompleted:number;lastCombatEvent:number;
+  adventureSession:boolean;screen:Screen;mode:GameMode;difficulty:Difficulty;combat:CombatState;combatRevision:number;combatCompleted:number;lastCombatEvent:number;
   panel:Panel;position:V3;solved:MissionId[];collected:string[];inventory:Record<ItemKind,number>;
   health:number;shield:number;boostUntil:number;activeChallenge:MissionId|null;feedback:string;answerCorrect:boolean;
   selectedAnswer:number|null;hintVisible:boolean;paused:boolean;toast:{message:string;at:number}|null;
-  quality:'high'|'low';muted:boolean;hasSave:boolean;session:number;
+  quality:'high'|'medium'|'low';muted:boolean;hasSave:boolean;session:number;
   start:(fresh?:boolean,mode?:GameMode)=>void;toLobby:()=>void;setMode:(mode:GameMode)=>void;setDifficulty:(d:Difficulty)=>void;
   setPanel:(p:Panel)=>void;setPaused:(p:boolean)=>void;updatePosition:(p:V3)=>void;interact:()=>void;pickup:(id:string)=>boolean;
   openChallenge:(id:MissionId)=>void;chooseAnswer:(i:number)=>void;submitAnswer:()=>void;closeChallenge:()=>void;
   useItem:(kind:ItemKind)=>void;notify:(m:string)=>void;save:()=>void;finish:()=>void;
   publishCombat:()=>void;equip:(id:WeaponId)=>void;reload:()=>void;special:()=>void;defense:()=>void;selfRevive:()=>void;recover:()=>void;
-  setQuality:(q:'high'|'low')=>void;toggleMute:()=>void;
+  setQuality:(q:'high'|'medium'|'low')=>void;toggleMute:()=>void;
 }
 export const useGame=create<State>((set,get)=>({
   world:initialUniverse.selected,universe:initialUniverse,activePuzzle:null,
-  screen:'lobby',mode:'combat',difficulty:'easy',combat:hydrateCombat(initialSave,'easy'),combatRevision:0,combatCompleted:0,lastCombatEvent:0,
+  adventureSession:false,screen:'lobby',mode:'combat',difficulty:'easy',combat:hydrateCombat(initialSave,'easy'),combatRevision:0,combatCompleted:0,lastCombatEvent:0,
   panel:null,position:[...SPAWN],solved:initialSave?.solved??[],collected:initialSave?.collected??[],inventory:initialSave?.inventory??emptyInventory(),health:100,shield:initialSave?.shield??0,boostUntil:0,
   activeChallenge:null,feedback:'',answerCorrect:false,selectedAnswer:null,hintVisible:false,paused:false,toast:null,
   quality:typeof matchMedia!=='undefined'&&matchMedia('(pointer: coarse)').matches?'low':'high',muted:true,hasSave:!!initialSave,session:0,
@@ -124,7 +125,7 @@ export const useGame=create<State>((set,get)=>({
   },
   setMode:(mode)=>{if(get().screen!=='lobby')return;const saved=mode==='combat'?readCombatSave():readSave();set({mode,hasSave:!!saved,solved:saved?.solved??[],collected:saved?.collected??[],inventory:saved?.inventory??emptyInventory()});},
   setDifficulty:(difficulty)=>{if(get().screen==='lobby')set({difficulty});},
-  toLobby:()=>{if(onlineBridge.isActive()){onlineBridge.leave();return;}get().save();set({screen:'lobby',panel:null,paused:false,activeChallenge:null,activePuzzle:null});},
+  toLobby:()=>{if(adventureBridge.active()){adventureBridge.leave();return;}if(onlineBridge.isActive()){onlineBridge.leave();return;}get().save();set({screen:'lobby',panel:null,paused:false,activeChallenge:null,activePuzzle:null});},
   setPanel:(panel)=>set({panel}),setPaused:(paused)=>set({paused}),updatePosition:(position)=>{if(get().mode==='combat')get().combat.player.position=[...position];set({position});},
   notify:(message)=>set({toast:{message,at:Date.now()}}),
   pickup:(id)=>{
@@ -136,7 +137,7 @@ export const useGame=create<State>((set,get)=>({
     set({collected:[...s.collected,id],inventory,universe:recordLearning(s.universe,`loot:${id}`,s.world,ITEM_INFO[item.kind].name,'Collected equipment through exploration.',10)});get().notify(`${ITEM_INFO[item.kind].name} added to inventory`);get().save();get().publishCombat();return true;
   },
   interact:()=>{
-    if(onlineBridge.isActive()&&onlineBridge.interact())return;
+    if(onlineBridge.isActive()&&onlineBridge.interact())return;if(adventureBridge.active()&&adventureBridge.interact())return;
     const s=get();if(s.screen!=='playing'||s.paused||s.panel||s.activeChallenge||s.activePuzzle||s.mode==='combat'&&s.combat.player.status!=='alive')return;
     const near=worldLoot(s.world,s.mode).filter(l=>!s.collected.includes(l.id)).sort((a,b)=>distanceXZ(s.position,a.position)-distanceXZ(s.position,b.position))[0];
     if(near&&distanceXZ(s.position,near.position)<2.8){s.pickup(near.id);return;}
@@ -197,10 +198,10 @@ export const useGame=create<State>((set,get)=>({
   defense:()=>{if(onlineBridge.isActive()){onlineBridge.action('shield');return;}if(get().mode==='combat'){if(!rechargeShield(get().combat))get().notify('Decode Primary Key first. Shield recharge needs 15 energy and a ready cooldown.');get().publishCombat();}},
   selfRevive:()=>{if(onlineBridge.isActive()){onlineBridge.action('item',{kind:'revive'});return;}const s=get();if(s.mode!=='combat'||(s.inventory.revive??0)<1){s.notify('No Revive Token. Checkpoint recovery remains available.');return;}
     if(beginRevive(s.combat)){set({inventory:{...s.inventory,revive:s.inventory.revive-1}});get().publishCombat();get().save();}},
-  recover:()=>{if(onlineBridge.isActive()){onlineBridge.action('recover');return;}const s=get();if(s.mode!=='combat')return;recoverCheckpoint(s.combat);set({position:[...s.combat.player.position],panel:null,paused:false,activeChallenge:null,activePuzzle:null,session:s.session+1});get().publishCombat();get().save();},
+  recover:()=>{if(!onlineBridge.isActive()&&adventureBridge.active()){adventureBridge.recover();return;}if(onlineBridge.isActive()){onlineBridge.action('recover');return;}const s=get();if(s.mode!=='combat')return;recoverCheckpoint(s.combat);set({position:[...s.combat.player.position],panel:null,paused:false,activeChallenge:null,activePuzzle:null,session:s.session+1});get().publishCombat();get().save();},
   publishCombat:()=>{
     if(onlineBridge.isActive())return;
-    const s=get();if(s.mode!=='combat')return;const c=s.combat,completed=c.operations.filter(o=>o.status==='complete').length;
+    const s=get();if(s.mode!=='combat')return;const c=s.combat;if(s.adventureSession){set({combatRevision:s.combatRevision+1,health:c.player.health,shield:c.player.shield,position:[...c.player.position],lastCombatEvent:c.eventId});return;}const completed=c.operations.filter(o=>o.status==='complete').length;
     if(s.world!=='dbms'){set({combatRevision:s.combatRevision+1,health:c.player.health,shield:c.player.shield,position:[...c.player.position],lastCombatEvent:c.eventId});return;}
     let u=s.universe;for(const op of c.operations)if(op.status==='complete')u=recordLearning(u,`dbms:${op.id}`,'dbms',op.id,'DBMS combat operation completed through learning and combat.',600);
     const message=c.events.filter(e=>e.id>s.lastCombatEvent&&e.message).at(-1)?.message;
@@ -208,7 +209,7 @@ export const useGame=create<State>((set,get)=>({
       ...(message?{toast:{message,at:Date.now()}}:{}),...(completed===3?{screen:'complete' as Screen}:{}),});
     if(completed>s.combatCompleted)get().save();
   },
-  save:()=>{if(onlineBridge.isActive())return;const s=get();try{
+  save:()=>{if(adventureBridge.active()){adventureBridge.save();return;}if(onlineBridge.isActive())return;const s=get();try{
     const base={solved:s.solved,collected:s.collected,inventory:s.inventory,health:s.health,shield:s.shield};
     if(s.world==='dbms')localStorage.setItem(s.mode==='combat'?COMBAT_SAVE_KEY:SAVE_KEY,JSON.stringify(s.mode==='combat'?{...base,version:2,owned:s.combat.player.owned,completed:s.combat.operations.filter(o=>o.status==='complete').map(o=>o.id),energy:s.combat.player.energy,magazine:s.combat.player.magazine,reserve:s.combat.player.reserve}:{...base,version:1}));
     const p=s.combat.player,u={...s.universe,selected:s.world,gear:{inventory:{...s.inventory},owned:[...p.owned],energy:p.energy,magazine:p.magazine,reserve:p.reserve,shield:s.mode==='combat'?p.shield:s.shield},snapshots:{...s.universe.snapshots,[s.world]:{collected:[...s.collected],position:[...s.position] as V3,health:s.health,killed:s.combat.enemies.filter(e=>e.state==='dead').map(e=>e.id)}}};

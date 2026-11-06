@@ -36,9 +36,9 @@ function CityBuilding({b}:{b:Building}){
     {b.id==='join-tower'&&<Sign text="JOIN TOWER" position={[b.x,18,b.z+b.d/2+.15]} color="#bdabff" scale={1.5}/>}
   </group>;
 }
-function Windows(){
+function Windows({adventure=false}:{adventure?:boolean}){
   const ref=useRef<InstancedMesh>(null);
-  const positions=useMemo(()=>BUILDINGS.flatMap(b=>Array.from({length:Math.floor(b.h/1.7)},(_,row)=>Array.from({length:Math.floor(b.w/1.8)},(_,col)=>new Vector3(b.x-b.w/2+1+col*1.8,1.3+row*1.7,b.z+b.d/2+.025))).flat().filter(p=>b.id!=='archive-west'||Math.abs(p.x-b.x)>1.6||p.y>4.5)),[]);
+  const positions=useMemo(()=>BUILDINGS.flatMap(b=>Array.from({length:Math.floor(b.h/1.7)},(_,row)=>Array.from({length:Math.floor(b.w/1.8)},(_,col)=>new Vector3(b.x-b.w/2+1+col*1.8,1.3+row*1.7,b.z+b.d/2+.025))).flat().filter(p=>(b.id!=='archive-west'||Math.abs(p.x-b.x)>1.6||p.y>4.5)&&(!adventure||b.id!=='join-tower'||p.y>=6))),[]);
   useEffect(()=>{if(!ref.current)return;const dummy=new Object3D();positions.forEach((p,i)=>{dummy.position.copy(p);dummy.updateMatrix();ref.current!.setMatrixAt(i,dummy.matrix);});ref.current.instanceMatrix.needsUpdate=true;},[positions]);
   return <instancedMesh ref={ref} args={[undefined,undefined,positions.length]} frustumCulled={false}><boxGeometry args={[.65,.60,.035]}/><meshBasicMaterial color="#8caba5" transparent opacity={.45}/></instancedMesh>;
 }
@@ -108,7 +108,7 @@ export function Skyline({lobby=false}:{lobby?:boolean}){
     <Box p={[b.x-1.5,b.h/2,b.z+2.05]} s={[.05,b.h,.05]} color="#477b7a" emissive/>
   </group>)}</group>;
 }
-export function City(){
+export function City({adventure=false}:{adventure?:boolean}){
   const mode=useGame(s=>s.mode);
   const extractionReady=useGame(s=>s.mode==='combat'?['active','complete'].includes(s.combat.operations[2].status):['primary','index','join'].every(id=>s.solved.includes(id as MissionId)));
   return <group>
@@ -117,7 +117,7 @@ export function City(){
     <Box p={[0,.016,-4]} s={[9,.02,53]} color="#28363c"/>
     <Box p={[0,.028,-10]} s={[53,.02,5]} color="#29383d"/>
     {Array.from({length:12},(_,i)=><Box key={i} p={[0,.04,20-i*4]} s={[.10,.02,1.6]} color="#647d73" emissive/>)}
-    {BUILDINGS.map(b=><CityBuilding key={b.id} b={b}/>)}<Windows/><Gate/><Gardens/>
+    {BUILDINGS.filter(b=>!adventure||b.id!=='join-tower').map(b=><CityBuilding key={b.id} b={b}/>)}<Windows adventure={adventure}/><Gate/><Gardens/>
     {challengesForMode(mode).map(c=><Terminal key={c.id} id={c.id} position={c.position} color={c.color}/>)}
     {mode==='combat'&&<Sign text="NORMALIZATION VAULT  /  OPTIONAL SHIELD" position={[-3,4,-20]} color="#ffbd88" scale={.85}/>}
     <LootCaches/><Skyline/>

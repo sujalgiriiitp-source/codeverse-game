@@ -4,7 +4,7 @@ export function distance(a:V3,b:V3){return Math.hypot(a[0]-b[0],a[2]-b[2]);}
 /** Earliest segment parameter in [0,1]. Full swept collision prevents fast bolts tunnelling. */
 export function segmentBox(a:V3,b:V3,c:Collider,padding=0):number|null{
   let low=0,high=1;
-  const min=[c.x-c.w/2-padding,-padding,c.z-c.d/2-padding],max=[c.x+c.w/2+padding,c.h+padding,c.z+c.d/2+padding];
+  const min=[c.x-c.w/2-padding,(c.minY??0)-padding,c.z-c.d/2-padding],max=[c.x+c.w/2+padding,(c.minY??0)+c.h+padding,c.z+c.d/2+padding];
   for(let i=0;i<3;i++){
     const d=b[i]-a[i];if(Math.abs(d)<1e-8){if(a[i]<min[i]||a[i]>max[i])return null;continue;}
     let t0=(min[i]-a[i])/d,t1=(max[i]-a[i])/d;if(t0>t1)[t0,t1]=[t1,t0];

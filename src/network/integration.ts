@@ -31,7 +31,7 @@ export function installOnlineBridge(){if(installed)return;installed=true;
  realtime.on((type,payload)=>{
   if(type==='roomJoined'){
    const room=payload as RoomInfo;if(!offline)offline=useGame.getState();const c=createCombat('easy',room.world);c.operations.forEach(o=>o.status='locked');
-   useGame.setState({world:room.world,screen:'playing',mode:room.mode==='learning'||room.mode==='practice'?'learning':'combat',combat:c,universe:newUniverse(),solved:[],collected:[],inventory:{shield:0,health:0,boost:0,hint:0,blaster:0,plasma:0,ammo:0,logicBoost:0,revive:0},panel:null,activePuzzle:null,activeChallenge:null,paused:false,position:[0,0,17],session:useGame.getState().session+1});input.reset();
+   useGame.setState({adventureSession:room.mode==='adventure',world:room.world,screen:'playing',mode:room.mode==='learning'||room.mode==='practice'?'learning':'combat',combat:c,universe:newUniverse(),solved:[],collected:[],inventory:{shield:0,health:0,boost:0,hint:0,blaster:0,plasma:0,ammo:0,logicBoost:0,revive:0},panel:null,activePuzzle:null,activeChallenge:null,paused:false,position:[0,0,17],session:useGame.getState().session+1});input.reset();
   }
   if(type==='leftRoom')useArenaView.setState({terminal:null,map:false});
   if(type==='leftRoom'&&offline){const restore=offline;offline=null;useGame.setState({...restore,screen:'lobby',paused:false,panel:null,activePuzzle:null,activeChallenge:null},true);input.reset();}

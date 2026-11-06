@@ -1,3 +1,6 @@
+import {adventureBridge} from '../game/adventure/bridge';
+import {useAdventure} from '../network/adventure-state';
+import {useLearning} from '../network/learning-state';
 import {useMemo,useRef} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
 import {Color,Group,InstancedMesh,Mesh,MeshBasicMaterial,Object3D,Vector3} from 'three';
@@ -15,7 +18,7 @@ export function Sentinel({enemy}:{enemy:Enemy}){
   const root=useRef<Group>(null),hull=useRef<Group>(null),bar=useRef<Group>(null),health=useRef<Mesh>(null),glow=useRef<MeshBasicMaterial>(null);
   useFrame(({camera})=>{
     if(!root.current)return;const s=useGame.getState().combat,e=enemy;
-    root.current.visible=e.active&&e.state!=='dead';root.current.position.set(e.position[0],1.15+Math.sin(s.time*3+e.home[0])*.12,e.position[2]);
+    root.current.visible=e.active&&e.state!=='dead';root.current.position.set(e.position[0],e.position[1]+1.15+Math.sin(s.time*3+e.home[0])*.12,e.position[2]);
     if(hull.current){hull.current.rotation.y=e.heading;hull.current.rotation.z=e.state==='disabled'?Math.sin(s.time*8)*.15:0;}
     if(bar.current)bar.current.quaternion.copy(camera.quaternion);
     if(health.current){const ratio=e.health/e.maxHealth;health.current.scale.x=ratio;health.current.position.x=(ratio-1)*.5;}
@@ -68,16 +71,16 @@ export function AbilityEffects(){
 function CombatRuntime(){
   const {camera,gl}=useThree();const direction=useMemo(()=>new Vector3(),[]),publish=useRef(0),savedAt=useRef(0),audio=useRef(useGame.getState().combat.eventId);
   const world=useGame(s=>s.world),solved=useGame(s=>Object.values(s.universe.puzzles).filter(p=>p?.done).map(p=>p!.id).join(','));
-  const colliders=useMemo(()=>worldColliders(world,solved.split(','),true),[world,solved]),enemies=useGame.getState().combat.enemies;
+  const legacyColliders=useMemo(()=>worldColliders(world,solved.split(','),true),[world,solved]);useGame(s=>s.adventureSession?s.combat.enemies.map(e=>e.id).join(','):'');const enemies=useGame.getState().combat.enemies;
   useFrame((_,dt)=>{
-    const s=useGame.getState();if(s.screen!=='playing'||s.paused||s.panel||s.activeChallenge||s.activePuzzle)return;
-    const c=s.combat;
+    const s=useGame.getState();if(s.screen!=='playing'||s.paused||s.panel||s.activeChallenge||s.activePuzzle||useLearning.getState().open||useAdventure.getState().board||useAdventure.getState().terminal)return;
+    const c=s.combat,colliders=adventureBridge.walls()??legacyColliders;
     if(input.fire){camera.getWorldDirection(direction);firePlayer(c,aimDirection(c,camera.position.toArray(),direction.toArray(),colliders));}
-    stepCombat(c,dt,colliders);if(c.time-savedAt.current>8){savedAt.current=c.time;s.save();}
+    stepCombat(c,dt,colliders);if(adventureBridge.active())adventureBridge.tick(c,dt);if(c.time-savedAt.current>8){savedAt.current=c.time;s.save();}
     for(const ev of c.events)if(ev.id>audio.current){if(ev.type!=='notice')playTone(ev.type,s.muted);audio.current=ev.id;}
     publish.current+=dt;if(publish.current>=.1){publish.current=0;s.publishCombat();}
     gl.domElement.dataset.combat=JSON.stringify({time:Math.round(c.time*10)/10,life:c.player.status,health:c.player.health,shield:c.player.shield,kills:c.kills,activeBolts:c.projectiles.filter(p=>p.active).length,operations:c.operations.map(o=>({id:o.id,status:o.status}))});
   });
-  return <>{enemies.map(e=><Sentinel key={e.id} enemy={e}/>)}<ProjectilePool/><AbilityEffects/></>;
+  return <>{enemies.filter(e=>!e.boss).map(e=><Sentinel key={e.id} enemy={e}/>)}<ProjectilePool/><AbilityEffects/></>;
 }
 export function CombatWorld(){const mode=useGame(s=>s.mode),session=useGame(s=>s.session);return mode==='combat'&&!onlineBridge.isActive()?<CombatRuntime key={session}/>:null;}

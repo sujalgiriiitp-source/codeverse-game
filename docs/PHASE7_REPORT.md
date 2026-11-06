@@ -1,0 +1,13 @@
+# CodeVerse Phase 7 delivery report
+
+6 November 2026. Phase 7 extends the verified Phase 6 source; it does not rebuild CodeVerse. All three worlds, original learning/combat/social modes, 49 exercises, Phase 6 learning engine and Phase 5 AlgoArena remain available.
+
+Implemented ten connected story missions, three original procedural bosses, real route/door/bridge interactions, upper-floor JOIN records, bounded SQL, physical algorithm/OS mechanisms, event-driven checkpoints/replay, own-role cooperative learning, server-validated combat/rewards, guarded reconnect/resume and isolated device campaign gear/saves. New crouch/slide/aim controls, 18 resolved animation states and collision-aware adjustable camera are integrated with existing keyboard/touch controls. Eighteen states use one licensed animation clip plus procedural poses, not 18 newly authored clips.
+
+Verification: **210/210 automated tests passed** (179 preserved + 31 new), frontend/backend production builds passed, all 19 compiled frontend HTTP hashes matched, and compiled backend authentication smoke checks passed. Two independent real TCP HTTP/WebSocket clients walked, reconnected, restored owned learning mechanisms, shot shared enemies and received exactly one fair first-clear reward. A third client was denied an unassigned late join. Runtime fixture tests cover all ten chains and three bosses; these are not rendered human playthroughs.
+
+Source branch: phase-7-adventure in the existing private GitHub repository. Final remote commit, protected frontend preview and reviewed Render plan are recorded in PHASE7_DEPLOYMENT_RESULT.md and the release manifest. The complete archive includes source, migrations, build output, reports and a verified history bundle; credentials, account fixtures, databases and node_modules are excluded.
+
+The persistent Phase 7 backend is not yet deployed. The plan uses a new free Singapore process and codeverse_phase7 schema, existing private PostgreSQL and manual deployment. Production, prior previews and Phase 4/5 backend services are preserved. The Phase 6 backend plan also remains unapplied. A frontend preview alone does not activate multiplayer APIs. Applying the latest reviewed backend plan requires a separate reviewed-plan authorization.
+
+Rendered full story/boss gameplay, two rendered devices, actual Android controls and sustained FPS remain pending. Hosted external PostgreSQL migration, account seeding, backup and restore are not performed. The free database expires 5 December 2026. No arbitrary Python/JavaScript, live AI, voice or new external coding-profile integration is claimed. See PHASE7_KNOWN_LIMITATIONS.md for exact scope and PHASE7_TEST_REPORT.md for evidence.
