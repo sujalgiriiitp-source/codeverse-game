@@ -24,33 +24,27 @@ Earlier Phase 7 preview: https://codeverse-game-pggr3y83r-sujalgiriiitp-sources-
 
 The phone viewport check exposed overlapping navigation/control groups; the final runtime includes a UI-only fix and a fresh successful local production build/HTTP check. The connected Chrome session subsequently stopped responding, including its troubleshooting request. The fallback cloud browser opened the final preview and reached Vercel Login. Authentication was preserved. Consequently the final responsive fix has not received a rendered recheck, and full story, two rendered devices, Android and sustained FPS remain pending. No login or protection bypass was attempted.
 
-## Reviewed persistent backend plan — not applied
+## Approved and deployed persistent backend
 
-Blueprint: exs-dbmntau7bikc73biemtg, automatic sync false, resources empty, status created.
-Latest successful plan: exe-dbmo3qmgekts73e24k2g at runtime commit 089854e, no notices.
-Review: https://dashboard.render.com/blueprint/exs-dbmntau7bikc73biemtg/sync/exe-dbmo3qmgekts73e24k2g
+The user explicitly approved the reviewed plan on 6 November 2026. Blueprint exs-dbmntau7bikc73biemtg applied sync exe-dbmo3qmgekts73e24k2g. Automatic sync remains false. The one new free Singapore Node service is **live**:
+https://codeverse-adventure-staging.onrender.com
+Service: srv-dbmp8lajnfac73b4910g. Dashboard: https://dashboard.render.com/web/srv-dbmp8lajnfac73b4910g
 
-The complete plan contains exactly **one CreateService**:
+Initial live deploy: dep-dbmp8lqjnfac73b4926g (6 November 2026, 08:49:11 UTC). The service actually built remote report commit 5f7ca5a615e42c93c13e70657f16c59cbf2412ed; runtime is identical to 089854e. It binds port 10000 and health reports PostgreSQL, privatePreview=true and protocol 1. It uses codeverse_phase7 and the existing PostgreSQL private connection. A new independent invitation key was generated outside source; only its digest is in backend configuration. ALLOWED_ORIGINS is the exact protected Phase 7 frontend origin. The owner receives the key in a separate private access file; it is not in a URL, source or this report.
 
-| Setting | Planned value |
-| --- | --- |
-| Name | codeverse-adventure-staging |
-| Runtime / region | Node 24.22.1 / Singapore |
-| Compute / instances | free / 1 |
-| Git branch / automatic deployment | phase-7-adventure / off |
-| Build | npm ci --include=dev && npm run build:server && npm prune --omit=dev |
-| Start / health | npm run start:server / /health |
-| Schema | codeverse_phase7 |
-| Database | Existing codeverse-multiplayer-staging-db through its private connection |
-| Access | PRIVATE_PREVIEW=true; fresh independent backend-only PREVIEW_ACCESS_HASH |
-| Allowed frontend | Exact final preview origin above, supplied privately as ALLOWED_ORIGINS |
-| One-time seed | Proposed SEED_ACCOUNT_SCHEMA=codeverse_phase5; disable after verification |
+The initial codeverse_phase5 snapshot completed. Two existing QA account logins retained their original IDs, XP, learning/achievement and reward counts; these sampled accounts had zero existing learning/reward records, so this is not a full table audit. Direct database inspection was blocked by its existing empty external allowlist. That allowlist was preserved. Verification instead used the authenticated application and actual PostgreSQL-backed mission state.
 
-There is no update/delete/database-resource action. The existing database resource is referenced, not adopted/managed/resized. Its external allowlist remains empty. No paid resource is proposed. The prior Phase 6 Blueprint exs-dbmcd4nf3r2c73a2ke1g also remains unapplied. Deploying the latest reviewed Phase 7 process would include preserved Phase 6 code without requiring a separate Phase 6 server.
+After verification, SEED_ACCOUNT_SCHEMA was set to the empty string with other variables preserved. The environment update started a deploy, and a subsequent accepted manual deploy ran sequentially; final live deploy is **dep-dbmpd7nbf4ts73873h70**, 6 November 2026 08:59:26 UTC, at the same 5f7ca5a source. No further account snapshots run on boot. Do not re-enable seeding for routine deploys.
 
-Render requires authorization after the user reviews this concrete plan before it can be applied. No permission is inferred from Continue, test success or the presence of manual configuration fields. No Phase 7 backend host exists yet, no hosted migration/seed has run, and the frontend's proposed backend URL is not an operational deployment. Multiplayer APIs require that approved persistent process; Vercel hosts the frontend only.
+Hosted verification passed:
 
-After approval, generate a new independent invitation key outside source, supply its hash and exact origin to the reviewed plan, verify private PostgreSQL migration/account snapshot, remove the seed, test actual hosted accounts/sockets and repeat rendered/device acceptance. Free compute can sleep; no production SLA is claimed.
+- Ten actual HTTPS/WSS regression checks: private gate, origin rejection, two independent SDK clients, friends/party/ready matchmaking, prediction/reconciliation/interpolation, chat/pings, forged-coordinate rejection, restricted practice with duplicate-safe XP, reconnect and logout.
+- Two additional independent actual adventure clients physically walked into Citizen Archives, collected/solved their owned key tasks, reconnected without completing the other player's role, restored the route, fired real server-validated projectiles at shared defenders, retrieved the core and each received exactly 250 XP. No server position or enemy-health fixtures were used.
+- After the verified seed-disabled redeploy, four QA accounts retained earned XP (200/0 practice and 250/250 adventure), existing friendship, one adventure clear/reward each and all nine Phase 6 mastery entries. Completed checkpoints remained readable. This is actual service-restart persistence, not a backup/restore result.
+
+Raw evidence is in phase7-hosted-regression.json, phase7-hosted-adventure.json, phase7-seed-verification.json and phase7-hosted-persistence.json. The fresh pre-Phase-8 baseline also passed 210/210 in phase7-pre-phase8-regression.txt. These network clients are automated real network sessions, not rendered human/device clients. Full boss playthrough, final responsive recheck and actual Android acceptance remain pending. The prior Phase 6 Blueprint remains unapplied; the Phase 7 service already includes the preserved Phase 6 implementation.
+
+No new paid resource, database-resource update, production promotion, protection bypass or old-service replacement occurred. Database backup and restore remain unperformed. Free compute can sleep, and the existing free database expires 5 December 2026.
 
 ## Preserved resources
 

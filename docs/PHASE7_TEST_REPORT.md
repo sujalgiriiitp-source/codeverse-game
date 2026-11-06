@@ -23,3 +23,5 @@ A first final-suite run passed 209/210 and exposed a test helper ordering error:
 The build has the existing large Three.js chunk (about 704 kB before gzip). Chunk size and a successful build are not device performance measurements. No additional dependency was installed. No real Android, sustained FPS, human two-device playthrough, load beyond the existing bounded checks or production-readiness result is claimed.
 
 The complete 210-test run preceded a final UI-only patch (adventure root class, navigation attributes and responsive CSS). The gameplay/backend implementation was unchanged. The patched source passed fresh TypeScript/frontend/backend builds and compiled HTTP checks; rendered acceptance is reported separately.
+
+After reviewed deployment approval, the live external-PostgreSQL backend passed ten hosted social/network checks and the actual two-client first adventure, plus sampled seed verification and four-account progression persistence after a live redeploy. The complete original suite was rerun before Phase 8: 210/210 pass, 0 fail. This extends network/persistence evidence and does not close the stated rendered/device gaps.

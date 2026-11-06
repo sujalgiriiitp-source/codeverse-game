@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-06T08:54:27.548Z",
+  "backend": "https://codeverse-adventure-staging.onrender.com",
+  "frontendOrigin": "https://codeverse-game-ag9qmbcg0-sujalgiriiitp-sources-projects.vercel.app",
+  "checks": [
+    {
+      "name": "Two independent real hosted adventure participants",
+      "result": "PASS"
+    },
+    {
+      "name": "Actual authoritative walking to Archive entrance",
+      "result": "PASS"
+    },
+    {
+      "name": "Actual transport interruption and assigned-role reconnect",
+      "result": "PASS"
+    },
+    {
+      "name": "Owned key mechanisms unlock the synchronized physical route",
+      "result": "PASS"
+    },
+    {
+      "name": "Shared authoritative projectile combat, core completion and 250 XP each",
+      "result": "PASS"
+    }
+  ],
+  "scope": "Two actual independent HTTPS/WSS frontend network clients with external PostgreSQL; no server position/health fixtures, no rendered browser/device claim."
+}
