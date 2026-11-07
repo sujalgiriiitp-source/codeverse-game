@@ -11,6 +11,7 @@ import {createServer,type IncomingMessage,type ServerResponse} from 'node:http';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {WebSocketServer,WebSocket} from 'ws';
 import {openDatabase,DomainError,requireCondition,uuid} from './db';
+import {PHASE9_SCHEMA} from './phase9-schema';
 import {authenticate,digest,Limiter,login,profile,previewKeyMatches,refreshSession,register,type Identity} from './auth';
 import {Social,blocked,friends,inviteCode,roomFromRow} from './social';
 import {RoomSimulation} from './simulation';
@@ -24,6 +25,7 @@ export interface ServerConfig {databaseUrl?:string;dataDir?:string;origins:strin
 export async function createGameServer(config:ServerConfig){
  if(config.production&&!config.databaseUrl)throw Error('Production requires DATABASE_URL for PostgreSQL.');
  const privatePreview=!!config.privatePreview||!!config.previewAccessHash;
+ if(config.databaseSchema===PHASE9_SCHEMA&&!privatePreview)throw Error('Phase 9 staging requires private preview protection.');
  if(privatePreview&&!/^[a-f0-9]{64}$/i.test(config.previewAccessHash??''))throw Error('Private preview requires a valid PREVIEW_ACCESS_HASH SHA-256 digest.');
  requireCondition(config.origins.length>0&&!config.origins.includes('*'),'Configure explicit allowed frontend origins.');
  const extensionOrigins=config.extensionOrigins??[];

@@ -1,0 +1,31 @@
+# Approved Phase 9 staging. Set the preview verifier on Render after provisioning.
+# Until then, the server fails closed before opening PostgreSQL.
+services:
+  - type: web
+    name: codeverse-browser-bridge-staging
+    runtime: node
+    region: singapore
+    plan: free
+    branch: phase-9-browser-bridge
+    autoDeployTrigger: "off"
+    numInstances: 1
+    buildCommand: npm ci --include=dev && npm run build:server && npm prune --omit=dev
+    startCommand: npm run start:server
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_SCHEMA
+        value: codeverse_phase9
+      - key: PRIVATE_PREVIEW
+        value: "true"
+      - key: ALLOWED_ORIGINS
+        value: https://codeverse-game-dnaieukqd-sujalgiriiitp-sources-projects.vercel.app
+      - key: BRIDGE_EXTENSION_ORIGINS
+        value: chrome-extension://hmbfoipnofbfomoehicjmmkfhjnigogh
+      - key: DATABASE_URL
+        fromDatabase:
+          name: codeverse-multiplayer-staging-db
+          property: connectionString
