@@ -111,3 +111,8 @@
 .practice-mission,.practice-record{display:grid;gap:7px;margin:10px 0;padding:12px;border:1px solid #365965;border-radius:6px;overflow-wrap:anywhere}
 .practice-entry{overflow-wrap:anywhere}
 @media(max-width:600px){.external-practice{padding:12px}.practice-fields input,.practice-fields select{font-size:16px}}
+
+.voice-audio{display:none}
+.voice-speaking{display:inline-block;margin-top:6px;color:#b9ffa6;font-size:11px}
+.voice-panel input[type="range"]{accent-color:#d7ff7f;min-width:105px;padding:0}
+.voice-panel .online-row label{margin:0}

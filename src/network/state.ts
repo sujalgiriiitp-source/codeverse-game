@@ -3,19 +3,21 @@ import {create} from 'zustand';
 import {realtime,type LinkStatus} from './client';
 import type {ChatEntry,PartyInfo,Ping,PublicProfile,RoomInfo,RoomSnapshot} from './protocol';
 import type {PuzzleState} from '../game/universe/puzzles';
-export type OnlineTab='profile'|'friends'|'squad'|'community'|'rooms'|'chat'|'mission'|'practice';
+import type {WorldId} from '../game/universe/worlds';
+export type OnlineTab='profile'|'friends'|'squad'|'community'|'rooms'|'chat'|'mission'|'practice'|'nexus'|'study'|'voice';
 export interface PlayerProfile extends PublicProfile {allowRequests:boolean;showOnline:boolean}
 export interface Bootstrap {profile:PlayerProfile;learning:{topic:string;state:PuzzleState|{correct:boolean};completed:boolean}[];history:{reward_key:string;xp:number;detail:Record<string,unknown>}[];achievements:{badge:string}[]}
 interface MPState {
  panel:OnlineTab|null;endpoint:string;status:LinkStatus;profile:PlayerProfile|null;error:string;notice:string;party:PartyInfo|null;
  room:RoomInfo|null;snapshot:RoomSnapshot|null;revision:number;socialRevision:number;chat:ChatEntry[];pings:Ping[];muted:string[];rooms:RoomInfo[];
  arenaCatalog:ArenaChallenge[];bootstrap:Bootstrap|null;codeResult:{output:string;correct:boolean;explanation:string}|null;
+ studyWorld:WorldId|null;
  open:(panel:OnlineTab|null)=>void;setEndpoint:(endpoint:string)=>void;setError:(text:string)=>void;
  refreshSocial:()=>Promise<void>;refreshRooms:()=>Promise<void>;signIn:(username:string,password:string,signup:boolean)=>Promise<void>;logout:()=>Promise<void>;request:<T=unknown>(path:string,payload?:unknown,method?:string)=>Promise<T>;
 }
 function savedEndpoint(){try{return typeof localStorage!=='undefined'?localStorage.getItem('codeverse-realtime-origin')??'':'';}catch{return '';}}
 const configured=(import.meta as ImportMeta&{env?:Record<string,string|boolean>}).env?.VITE_REALTIME_URL;
-export const useMultiplayer=create<MPState>((set,get)=>({panel:null,endpoint:typeof configured==='string'?configured:savedEndpoint(),status:'offline',profile:null,error:'',notice:'',party:null,room:null,snapshot:null,revision:0,socialRevision:0,chat:[],pings:[],muted:[],rooms:[],arenaCatalog:[],bootstrap:null,codeResult:null,
+export const useMultiplayer=create<MPState>((set,get)=>({panel:null,endpoint:typeof configured==='string'?configured:savedEndpoint(),status:'offline',profile:null,error:'',notice:'',party:null,room:null,snapshot:null,revision:0,socialRevision:0,chat:[],pings:[],muted:[],rooms:[],arenaCatalog:[],bootstrap:null,codeResult:null,studyWorld:null,
  open:panel=>set({panel,error:''}),setError:error=>set({error}),setEndpoint:endpoint=>{realtime.setEndpoint(endpoint);set({endpoint:realtime.endpoint});try{localStorage.setItem('codeverse-realtime-origin',realtime.endpoint);}catch{}},
  request:async<T,>(path:string,payload?:unknown,method?:string)=>{try{return await realtime.api<T>(path,payload,method);}catch(e){set({error:e instanceof Error?e.message:'Request failed.'});throw e;}},
  refreshSocial:async()=>{if(!get().profile)return;const result=await get().request<{party:PartyInfo|null}>('/api/party');set({party:result.party});},

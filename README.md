@@ -1,4 +1,10 @@
-# CodeVerse — Phase 9 Practice Bridge
+# CodeVerse
+
+Phase 10 adds the **Nexus** shared 3D hub, **Study Together** rooms, and opt-in
+group voice controls. See the [Phase 10 runbook](docs/PHASE10_SOCIAL_UNIVERSE.md)
+for local setup, verification, and private staging requirements.
+
+## Phase 9 Practice Bridge
 
 Phase 9 adds a desktop Manifest V3 companion and an authenticated **Profile → External Practice** form for mobile and desktop. Use the [installation and release notes](docs/PHASE9_BROWSER_BRIDGE.md) to build, pair and test the local release. The championship baseline is described below.
 

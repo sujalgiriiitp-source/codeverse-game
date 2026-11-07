@@ -29,6 +29,8 @@ import {useMultiplayer} from '../network/state';
 import {realtime} from '../network/client';
 import {NetworkWorld,LobbyTeammates} from './multiplayer/NetworkWorld';
 import {SelectedPreview} from './universe/WorldElements';
+import {NEXUS_WALLS,nexusRoom} from '../game/nexus';
+import {NexusWorld} from './social/NexusWorld';
 const DSAForest=lazy(()=>import('./universe/DSAForest'));
 const OSStation=lazy(()=>import('./universe/OSStation'));
 
@@ -52,7 +54,7 @@ function Player(){
   const clock=useRef(0);
   const target=useMemo(()=>new Vector3(),[]),desired=useMemo(()=>new Vector3(),[]);
   useLayoutEffect(()=>{
-    const spawn=mode==='combat'||world!=='dbms'?useGame.getState().position:SPAWN;
+    const spawn=mode==='combat'||world!=='dbms'||nexusRoom(realtime.room)?useGame.getState().position:SPAWN;
     body.current={position:[...spawn],velocityY:0,grounded:true,heading:Math.PI,moving:false,running:false};input.reset();input.yaw=0;input.pitch=mode==='combat'?.08:.25;input.zoom=useCameraPreferences.getState().distance;
     camera.position.set(spawn[0],4,spawn[2]+6);
   },[session,camera,mode,world]);
@@ -83,7 +85,7 @@ function Player(){
     const spectator=realtime.snapshot?.arena?.spectating,p=spectator?(realtime.snapshot?.players.find(p=>p.id===spectator)?.body.position??body.current.position):body.current.position;target.set(p[0],p[1]+(body.current.crouched?1:1.45),p[2]);
     const prefs=useCameraPreferences.getState(),zoom=input.aim&&prefs.aimCamera?3:input.zoom;
     desired.set(p[0]+Math.sin(input.yaw)*zoom*Math.cos(input.pitch)+(s.mode==='combat'?Math.cos(input.yaw)*.75:0),p[1]+(body.current.crouched?1.7:2.35)+Math.sin(input.pitch)*zoom,p[2]+Math.cos(input.yaw)*zoom*Math.cos(input.pitch)-(s.mode==='combat'?Math.sin(input.yaw)*.75:0));
-    const walls=realtime.snapshot?.championship?.mode==='coding'?championshipColliders(realtime.snapshot.championship.routeOpen):adventureBridge.walls()??(arena?arenaWalls():worldColliders(s.world,realtime.room?['primary','array','linked']:complete.split(','),mode==='combat'));
+    const walls=nexusRoom(realtime.room)?NEXUS_WALLS:realtime.snapshot?.championship?.mode==='coding'?championshipColliders(realtime.snapshot.championship.routeOpen):adventureBridge.walls()??(arena?arenaWalls():worldColliders(s.world,realtime.room?['primary','array','linked']:complete.split(','),mode==='combat'));
     desired.fromArray(safeCamera(target.toArray(),desired.toArray(),walls));camera.position.lerp(desired,1-Math.exp(-delta*12));
     camera.position.fromArray(safeCamera(target.toArray(),camera.position.toArray(),walls));camera.position.y=Math.max(terrainHeight(s.world,camera.position.x,camera.position.z)+.5,camera.position.y);
     if(!prefs.reducedMotion&&s.mode==='combat'&&s.combat.time-s.combat.player.hurtAt>=0&&s.combat.time-s.combat.player.hurtAt<.2){camera.position.x+=Math.sin(s.combat.time*65)*.045;camera.position.fromArray(safeCamera(target.toArray(),camera.position.toArray(),walls));}
@@ -128,6 +130,7 @@ function AdaptiveQuality(){
 }
 export function GameScene(){
   const arena=useMultiplayer(s=>s.room?.mode==='arena');
+  const nexus=useMultiplayer(s=>nexusRoom(s.room));
   const story=useGame(s=>s.adventureSession);const screen=useGame(s=>s.screen),quality=useGame(s=>s.quality),world=useGame(s=>s.world);
   const [lost,setLost]=useState(false);
   useEffect(()=>{
@@ -154,11 +157,11 @@ export function GameScene(){
   },[]);
   return <div className={`scene ${screen==='lobby'?'lobby-scene':''}`}>
     <SceneBoundary><Canvas shadows={quality==='high'} dpr={quality==='high'?[1,1.5]:quality==='medium'?1.25:1} camera={{position:[4.4,2.8,7.8],fov:48,near:.1,far:160}} gl={{antialias:quality==='high',powerPreference:'high-performance'}} onCreated={({gl})=>{gl.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();input.reset();useGame.getState().setPaused(true);});gl.domElement.setAttribute('aria-label','CodeVerse interactive 3D world');gl.domElement.addEventListener('webglcontextlost',()=>setLost(true));gl.domElement.addEventListener('webglcontextrestored',()=>setLost(false));}}>
-      <color attach="background" args={[world==='os'?'#070d21':world==='dsa'?'#102723':'#15252d']}/><fog attach="fog" args={[world==='os'?'#070d21':world==='dsa'?'#102723':'#15252d',35,110]}/>
+      <color attach="background" args={[nexus?'#0c1427':world==='os'?'#070d21':world==='dsa'?'#102723':'#15252d']}/><fog attach="fog" args={[nexus?'#0c1427':world==='os'?'#070d21':world==='dsa'?'#102723':'#15252d',35,110]}/>
       <AdaptiveQuality/><hemisphereLight args={['#c3e2ed','#23352e',1.7]}/>
       <directionalLight position={[15,24,14]} intensity={2.9} color="#e8edcf" castShadow={quality==='high'} shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-32} shadow-camera-right={32} shadow-camera-top={32} shadow-camera-bottom={-32} shadow-bias={-.0008}/>
       <directionalLight position={[-12,8,-15]} intensity={2.3} color="#78bfc4"/>
-      <Suspense fallback={null}>{screen==='lobby'?<LobbyWorld/>:<>{arena?<ArenaWorld/>:world==='dbms'?<City adventure={story}/>:world==='dsa'?<DSAForest/>:<OSStation/>}{!realtime.snapshot?.championship&&<LearningWorld/>}<ChampionshipWorld/><AdventureWorld/><Player/><CombatWorld/><NetworkWorld/></>}</Suspense>
+      <Suspense fallback={null}>{screen==='lobby'?<LobbyWorld/>:<>{nexus?<NexusWorld/>:arena?<ArenaWorld/>:world==='dbms'?<City adventure={story}/>:world==='dsa'?<DSAForest/>:<OSStation/>}{!nexus&&<>{!realtime.snapshot?.championship&&<LearningWorld/>}<ChampionshipWorld/><AdventureWorld/><CombatWorld/></>}<Player/><NetworkWorld/></>}</Suspense>
     </Canvas></SceneBoundary><Loading/>
     {lost&&<div className="graphics-error"><h2>Graphics paused</h2><p>Your browser lost its 3D context. Reload to continue from your saved progress.</p><button className="primary-button" onClick={()=>location.reload()}>Reload game</button></div>}
   </div>;
