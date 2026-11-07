@@ -1,6 +1,6 @@
 {
   "name": "codeverse",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,7 +17,8 @@
     "test:arena-load": "node --import tsx scripts/arena-load.ts",
     "test:learning": "node --import tsx --test tests/learning*.test.ts",
     "test:adventure": "node --import tsx --test --test-concurrency=3 tests/adventure*.test.ts",
-    "test:championships": "node --import tsx --test --test-concurrency=1 tests/championships*.test.ts"
+    "test:championships": "node --import tsx --test --test-concurrency=1 tests/championships*.test.ts",
+    "build:extension": "tsc -p extension/tsconfig.json && node scripts/build-extension.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.15",
@@ -32,6 +33,7 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
+    "@types/chrome": "^0.3.7",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

@@ -1,3 +1,5 @@
+import {PracticeBridge} from './practice/bridge';
+import {BRIDGE, EXTENSION_ORIGIN} from '../src/game/practice/protocol';
 import {ChampionshipEngine} from './championships/engine';
 import {ChampionshipRoom} from './championships/room';
 import {AdventureRoom} from './adventure/room';
@@ -18,13 +20,20 @@ import {SITES,WORLDS} from '../src/game/universe/worlds';
 import type {MissionId} from '../src/game/world';
 import type {TopicId} from '../src/game/universe/worlds';
 interface Peer {ws:WebSocket;identity:Identity;expires:number;room:string|null;alive:boolean;chain:Promise<unknown>}
-export interface ServerConfig {databaseUrl?:string;dataDir?:string;origins:string[];production?:boolean;privatePreview?:boolean;previewAccessHash?:string;now?:()=>number;reconnectGraceMs?:number;tick?:boolean;databaseSchema?:string;seedAccountSchema?:string;arenaTiming?:ArenaTestTiming;championshipOrganizers?:string[]}
+export interface ServerConfig {databaseUrl?:string;dataDir?:string;origins:string[];production?:boolean;privatePreview?:boolean;previewAccessHash?:string;now?:()=>number;reconnectGraceMs?:number;tick?:boolean;databaseSchema?:string;seedAccountSchema?:string;arenaTiming?:ArenaTestTiming;championshipOrganizers?:string[];extensionOrigins?:string[]}
 export async function createGameServer(config:ServerConfig){
  if(config.production&&!config.databaseUrl)throw Error('Production requires DATABASE_URL for PostgreSQL.');
  const privatePreview=!!config.privatePreview||!!config.previewAccessHash;
  if(privatePreview&&!/^[a-f0-9]{64}$/i.test(config.previewAccessHash??''))throw Error('Private preview requires a valid PREVIEW_ACCESS_HASH SHA-256 digest.');
  requireCondition(config.origins.length>0&&!config.origins.includes('*'),'Configure explicit allowed frontend origins.');
+ const extensionOrigins=config.extensionOrigins??[];
+ requireCondition(extensionOrigins.every(origin=>EXTENSION_ORIGIN.test(origin)), 'Configure exact Chrome extension origins.');
  const db=await openDatabase(config.databaseUrl,config.dataDir,{schema:config.databaseSchema,seedAccountSchema:config.seedAccountSchema}),peers=new Map<string,Peer>(),rooms=new Map<string,RoomSimulation>(),limiter=new Limiter();
+ const practice=new PracticeBridge(db,extensionOrigins);
+ function checkPracticeRoom(id:string){
+   const mode=rooms.get(peers.get(id)?.room??'')?.info.mode;
+   requireCondition(mode!=='arena'&&mode!=='championship', 'External practice is available outside competitions.', 409);
+ }
  let closing=false;const disconnectedUsers=new Map<string,number>(),revokedSessions=new Map<string,number>();
  const tickets=new Map<string,{identity:Identity;expires:number;accessExpires:number}>(),social=new Social(db,id=>peers.has(id)),now=config.now??Date.now;
  // Rooms are bounded process instances. A process restart closes ephemeral encounters, not account progress.
@@ -69,15 +78,59 @@ export async function createGameServer(config:ServerConfig){
  const championships=new ChampionshipEngine(db,social,rooms,{online:id=>peers.has(id),room:id=>peers.get(id)?.room??null,join:joinRoom,broadcast:roomBroadcast,refresh:async ids=>{for(const id of ids){const peer=peers.get(id);if(peer)send(peer,'bootstrap',await bootstrap(id));}}},new Set(config.championshipOrganizers??[]),now);await championships.initialize();
  async function chatHistory(id:string,roomId:string|null){const party=await social.party(id);if(!roomId&&!party)return [];const rows=(await db.query(`SELECT m.id,m.user_id,u.username,m.room_id,m.text,m.created_at FROM chat_messages m JOIN users u ON u.id=m.user_id WHERE (m.room_id=$1 OR m.party_id=$2) AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.owner=$3 AND b.target=m.user_id) OR (b.target=$3 AND b.owner=m.user_id)) ORDER BY m.created_at DESC LIMIT 50`,[roomId,party?.id??null,id])).rows;return rows.reverse().map(m=>({id:m.id,userId:m.user_id,username:m.username,channel:m.room_id?'room':'party',text:m.text,at:new Date(String(m.created_at)).getTime()}));}
  async function bootstrap(me:string){return {profile:await profile(db,me),learning:(await db.query('SELECT topic,state,completed FROM learning_progress WHERE user_id=$1',[me])).rows,achievements:(await db.query('SELECT badge FROM achievements WHERE user_id=$1',[me])).rows,history:(await db.query('SELECT reward_key,xp,detail,created_at FROM mission_results WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50',[me])).rows};}
- const server=createServer(async(req,res)=>{const origin=req.headers.origin;if(origin&&config.origins.includes(origin)){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Access-Control-Allow-Credentials','true');res.setHeader('Vary','Origin');}res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');
+ const server=createServer(async(req,res)=>{
+  const origin=req.headers.origin;
   const reply=(status:number,value:unknown)=>{res.statusCode=status;res.end(JSON.stringify(value));};
-  try{requireCondition(!origin||config.origins.includes(origin),'Origin not allowed.',403);if(req.method==='OPTIONS'){res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization, X-CodeVerse-Preview-Key');res.setHeader('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, OPTIONS');res.writeHead(204);res.end();return;}
-   const url=new URL(req.url??'/','http://server'),path=url.pathname,ip=req.socket.remoteAddress??'unknown';limiter.take('http:'+ip,240);if(path==='/health'&&req.method==='GET'){reply(200,{ok:true,service:'codeverse-realtime',protocol:PROTOCOL_VERSION,privatePreview,database:config.databaseUrl?'postgresql':'pglite-development',players:peers.size,rooms:rooms.size});return;}
+  res.setHeader('Content-Type','application/json');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('Cache-Control','no-store');
+  try{
+   const url=new URL(req.url??'/','http://server'),path=url.pathname;
+   const extensionRoute=path.startsWith(BRIDGE+'/extension/');
+   const allowedOrigin=origin&&(extensionRoute?extensionOrigins.includes(origin):config.origins.includes(origin));
+   if(allowedOrigin&&origin){
+    res.setHeader('Access-Control-Allow-Origin',origin);
+    res.setHeader('Access-Control-Allow-Credentials','true');
+    res.setHeader('Vary','Origin');
+   }
+   requireCondition(extensionRoute?allowedOrigin:!origin||allowedOrigin,'Origin not allowed.',403);if(req.method==='OPTIONS'){res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization, X-CodeVerse-Preview-Key');res.setHeader('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, OPTIONS');res.writeHead(204);res.end();return;}
+   const ip=req.socket.remoteAddress??'unknown';limiter.take('http:'+ip,240);if(path==='/health'&&req.method==='GET'){reply(200,{ok:true,service:'codeverse-realtime',protocol:PROTOCOL_VERSION,privatePreview,database:config.databaseUrl?'postgresql':'pglite-development',players:peers.size,rooms:rooms.size});return;}
    requireCondition(!privatePreview||previewKeyMatches(req.headers['x-codeverse-preview-key'],config.previewAccessHash!), 'Private preview access key required.',401);
    if(path==='/api/register'||path==='/api/login'){requireCondition(req.method==='POST','Use POST.',405);limiter.take('auth:'+ip,8);const data=await body(req),result=path==='/api/register'?await register(db,data.username,data.password):await login(db,data.username,data.password);setRefresh(res,result.refresh,!!config.production);reply(200,{access:result.access,profile:result.profile});return;}
    if(path==='/api/refresh'){requireCondition(req.method==='POST'&&origin&&config.origins.includes(origin),'Valid frontend origin required.',403);limiter.take('refresh:'+ip,12);const cookie=req.headers.cookie?.split(';').map(s=>s.trim()).find(s=>s.startsWith('cv_refresh='))?.slice(11)??'',result=await refreshSession(db,cookie);setRefresh(res,result.refresh,!!config.production);reply(200,{access:result.access,profile:result.profile});return;}
+   if(extensionRoute){
+    requireCondition(req.method==='POST', 'Use POST for extension requests.', 405);
+    const data=await body(req);
+    if(path===BRIDGE+'/extension/exchange'){
+      limiter.take('bridge-exchange:'+ip,8);
+      reply(200,await practice.exchange(data.code,data.verifier,origin!));return;
+    }
+    const session=await practice.extensionIdentity(req.headers.authorization,origin!);
+    limiter.take('bridge-extension:'+session.userId,40);
+    if(path===BRIDGE+'/extension/disconnect'){reply(200,await practice.disconnect(session.userId,session.hash));return;}
+    checkPracticeRoom(session.userId);
+    if(path===BRIDGE+'/extension/sync'){reply(200,await practice.summary(session.userId));return;}
+    if(path===BRIDGE+'/extension/record'){reply(200,await practice.record(session.userId,data,'extension',{hash:session.hash,origin:origin!}));return;}
+    throw new DomainError(404,'Unknown extension action.');
+   }
    const who=await identity(req),me=who.userId;limiter.take('api:'+me,150);const data=['POST','PATCH'].includes(req.method??'')?await body(req):{};let result:unknown={ok:true};
-   if(path==='/api/championships'||path.startsWith('/api/championships/')){if(req.method==='POST')limiter.take('champ-actions:'+me,12,1000);result=await championships.run(me,path,data,req.method??'GET');}
+   if(path.startsWith(BRIDGE+'/web/')){
+    limiter.take('bridge-web:'+me,40);
+    if(path===BRIDGE+'/web/disconnect'&&req.method==='POST')result=await practice.disconnect(me);
+    else if(path===BRIDGE+'/web/delete'&&req.method==='POST')result=await practice.remove(me,data.id);
+    else{
+      checkPracticeRoom(me);
+      if(path===BRIDGE+'/web/summary'&&req.method==='GET')result=await practice.summary(me);
+      else if(path===BRIDGE+'/web/record'&&req.method==='POST')result=await practice.record(me,data,'web');
+      else if(path===BRIDGE+'/web/topic'&&req.method==='PATCH')result=await practice.edit(me,data.id,data.topic);
+      else if(path===BRIDGE+'/web/pair'&&req.method==='POST'){
+        requireCondition(origin&&config.origins.includes(origin), 'Pair from the configured CodeVerse website.', 403);
+        limiter.take('bridge-pair:'+me,5);
+        result=await practice.issue(who,data.challenge,data.extensionOrigin);
+      }else throw new DomainError(404,'Unknown practice action.');
+    }
+   }
+   else if(path==='/api/championships'||path.startsWith('/api/championships/')){if(req.method==='POST')limiter.take('champ-actions:'+me,12,1000);result=await championships.run(me,path,data,req.method??'GET');}
    else if(path==='/api/learning'||path.startsWith('/api/learning/')){if(req.method==='POST')limiter.take('lab-actions:'+me,15,1000);result=await learning.run(me,path,data,req.method??'GET');if(path==='/api/learning/submit'&&(result as {status?:string}).status==='Accepted'){const roomId=peers.get(me)?.room;for(const peer of peers.values())if(roomId&&peer.room===roomId)send(peer,'bootstrap',await bootstrap(peer.identity.userId));}}
    else if(path==='/api/adventure'||path.startsWith('/api/adventure/')){
     if(path==='/api/adventure'&&req.method==='GET')result={progress:(await db.query('SELECT mission,count(*) AS clears,sum(xp) AS xp FROM adventure_clears WHERE user_id=$1 GROUP BY mission',[me])).rows,checkpoints:(await db.query("SELECT id,mission,status,updated_at FROM adventure_runs WHERE owner=$1 OR state->'roster' @> $2::jsonb ORDER BY updated_at DESC LIMIT 8",[me,JSON.stringify([{id:me}])])).rows};

@@ -1,0 +1,135 @@
+{
+  "frontend": {
+    "files": 19,
+    "all_status_200": true,
+    "all_hashes_match": true,
+    "assets": [
+      {
+        "path": "assets/CHARACTER-LICENSE.md",
+        "status": 200,
+        "bytes": 858,
+        "sha256": "709e02749c7c904c480d98f883cae63046f589031b5f22249544b13c159eedf6"
+      },
+      {
+        "path": "assets/DSAForest-4TPxgfni.js",
+        "status": 200,
+        "bytes": 2527,
+        "sha256": "1daa982bbb13a7c7073746798e57496637869766861265984325f3f9c0e04c41"
+      },
+      {
+        "path": "assets/OSStation-DHEziQLf.js",
+        "status": 200,
+        "bytes": 1420,
+        "sha256": "9ceadf2db65711a661cc1a8e14e9240423be7b9af91c0a15a91893d20ae87296"
+      },
+      {
+        "path": "assets/barlow-OFL.txt",
+        "status": 200,
+        "bytes": 4377,
+        "sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f"
+      },
+      {
+        "path": "assets/barlowcondensed-OFL.txt",
+        "status": 200,
+        "bytes": 4377,
+        "sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f"
+      },
+      {
+        "path": "assets/explorer.glb",
+        "status": 200,
+        "bytes": 280740,
+        "sha256": "61e5dfdff2c160038f8b43ce42a0cd10e46ee163c39bf237214d46d68507ddb1"
+      },
+      {
+        "path": "assets/fiber-bU0H253E.js",
+        "status": 200,
+        "bytes": 486451,
+        "sha256": "b8a1e7e041e4d5d7dd9b51d984bf57f6c181ca394c109e21433bf73a1bbebf26"
+      },
+      {
+        "path": "assets/font-0.ttf",
+        "status": 200,
+        "bytes": 82624,
+        "sha256": "a35caa4687f434d66453c1fe423d7074cfa9fd7ab80c19b0780f3862887d2fc9"
+      },
+      {
+        "path": "assets/font-1.ttf",
+        "status": 200,
+        "bytes": 81924,
+        "sha256": "91c841fdfa8e7b94ffedbb983a363947ba6ed720f3bbf0c71d48b618053655bc"
+      },
+      {
+        "path": "assets/font-2.ttf",
+        "status": 200,
+        "bytes": 85876,
+        "sha256": "c15439e7a03af5714282ec1780ff7b0214ec6a7db96300b54928dbcd2569ca0c"
+      },
+      {
+        "path": "assets/font-3.ttf",
+        "status": 200,
+        "bytes": 85776,
+        "sha256": "74103fd6d41bc32c63aa2e6eb3db619ddb80ce9ca1b1420d5548a23b8ee5d154"
+      },
+      {
+        "path": "assets/font-4.ttf",
+        "status": 200,
+        "bytes": 87600,
+        "sha256": "3f25dda39ecf9f2519a703b217629fbdfc54fb5e5725bf4aa2b9234e78a2fc04"
+      },
+      {
+        "path": "assets/font-5.ttf",
+        "status": 200,
+        "bytes": 81448,
+        "sha256": "cc9fb2539cf27df48255982e896d28f544483537cdb41f9fabd741af8992d719"
+      },
+      {
+        "path": "assets/font-6.ttf",
+        "status": 200,
+        "bytes": 86636,
+        "sha256": "0d85af813fc3ed87db0c6265515689b2eef5cbaf7aab17922528dfc95a2cd73f"
+      },
+      {
+        "path": "assets/font-7.ttf",
+        "status": 200,
+        "bytes": 87120,
+        "sha256": "7dde307fa887fc65ff5830cfada77a7decc5dae8d3c816c9d39ba3f1af1c4ed7"
+      },
+      {
+        "path": "assets/index-D9wnNwwK.css",
+        "status": 200,
+        "bytes": 85525,
+        "sha256": "c317b3976d24dd6c13642273b514f59873c64fef05abdf104a436c8ba1027edf"
+      },
+      {
+        "path": "assets/index-Mcw8Gkz_.js",
+        "status": 200,
+        "bytes": 356704,
+        "sha256": "99520e14a40fc13a04b81a0b3b060404279a3db3aa755a0a5f0601730bb95132"
+      },
+      {
+        "path": "assets/three-DO58boVi.js",
+        "status": 200,
+        "bytes": 704300,
+        "sha256": "eebc169de2adeb3b52463c5f9909a19474e774e6937aee0a39b83ab9728c24ae"
+      },
+      {
+        "path": "index.html",
+        "status": 200,
+        "bytes": 714,
+        "sha256": "297811f6c233290c806f81484aeb64ec2f77c741cb139ac3d3ebcd44e02c8dd2"
+      }
+    ]
+  },
+  "compiled_backend": {
+    "health_ok": true,
+    "database": "pglite-development",
+    "register": 200,
+    "authenticated_profile": 200,
+    "unauthenticated_profile": 401,
+    "championship_hub": 200,
+    "empty_real_roster": true,
+    "private_draft": 200,
+    "unauthorized_ranked": 403
+  },
+  "scope": "Loopback HTTP and actual compiled Node backend using temporary development PostgreSQL storage; excludes rendered browser and external hosted PostgreSQL."
+}

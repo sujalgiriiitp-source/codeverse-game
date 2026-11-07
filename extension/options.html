@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CodeVerse Bridge Settings</title><link rel="stylesheet" href="bridge.css"><script type="module" src="options.js" defer></script></head>
+<body class="options">
+<header><span class="eyebrow">CODEVERSE / PRIVACY CONTROLS</span><h1>Bridge settings</h1><p id="account">Checking account…</p></header>
+<main>
+  <section><h2>CodeVerse connection</h2><p id="endpoints"></p><p>The bridge requests access to its configured CodeVerse backend when you connect or sync.</p>
+    <form id="preview"><label>Private CodeVerse preview key (optional)<input id="preview-key" type="password" autocomplete="off" maxlength="256"></label><button>Save for this browser session</button></form>
+    <button id="clear-preview">Clear preview key</button><button id="disconnect">Disconnect account</button>
+  </section>
+  <section><h2>Practice and privacy</h2><p>CodeVerse reads the active tab URL when the popup opens. Recording sends the cleaned practice URL, your topic, difficulty and outcome. Activity stays user-reported and earns zero XP.</p><p>CodeVerse Profile lets you edit topics, delete records and revoke extension sessions. Use this companion for ordinary practice.</p><button id="history">Manage practice in CodeVerse</button></section>
+  <p role="status" id="status"></p>
+</main></body></html>

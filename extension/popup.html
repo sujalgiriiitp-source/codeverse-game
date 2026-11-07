@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CodeVerse Practice Bridge</title><link rel="stylesheet" href="bridge.css"><script type="module" src="popup.js" defer></script></head>
+<body class="popup">
+<header><span class="eyebrow">CODEVERSE / LEARNING LINK</span><h1>Practice Bridge</h1><p id="account">Checking account…</p></header>
+<main>
+  <section id="pair"><h2>Connect account</h2><p>Approve pairing inside CodeVerse. Compare the fingerprint, then paste the one-time code here.</p>
+    <button id="begin">Connect CodeVerse</button><p id="fingerprint"></p>
+    <form id="exchange"><label>One-time code<input id="code" type="password" autocomplete="off" maxlength="43" required></label><button>Finish pairing</button></form>
+  </section>
+  <section><span class="eyebrow" id="platform">ACTIVE TAB</span><h2 id="problem">Checking tab…</h2>
+    <p id="route"></p><button id="view-problem" hidden>View problem</button>
+    <form id="practice" hidden>
+      <label>Topic<select id="topic" aria-label="Practice topic"></select></label>
+      <label>Difficulty<select id="difficulty"><option value="">Unknown</option><option>easy</option><option>medium</option><option>hard</option></select></label>
+      <label>Outcome<select id="outcome"><option value="practiced">Practiced</option><option value="review">Mark for review</option></select></label>
+      <label class="check"><input id="consent" type="checkbox" required> Save this ordinary practice URL and my selections to my CodeVerse account.</label>
+      <button id="record">Record practice</button>
+    </form>
+    <button id="mission" hidden>Open related mission</button>
+  </section>
+  <section id="progress" hidden><h2>Learning progress</h2><p id="progress-text">Use Sync to load your history.</p><button id="sync">Sync progress</button></section>
+  <p role="status" id="status"></p>
+  <nav><button id="history">My learning progress</button><button id="options">Settings</button><button id="disconnect" hidden>Disconnect</button></nav>
+</main></body></html>

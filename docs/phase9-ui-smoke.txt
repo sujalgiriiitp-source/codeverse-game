@@ -1,0 +1,5 @@
+PASS bundled popup and worker DOM flow: exact LeetCode URL, consent, pairing, record, deep link
+PASS bundled CodeChef popup: explicit topic and sync to actual backend
+PASS unsupported contest and settings disconnect; records retained
+PASS React mobile-alternative form at simulated 390px viewport saves an authenticated web record
+Scope: real bundled JS and React DOM, DOM emulator and mocked Chrome APIs. Actual Chrome installation and visual rendering were not exercised.

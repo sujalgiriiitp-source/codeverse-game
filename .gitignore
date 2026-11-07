@@ -9,3 +9,5 @@ dist/
 build-server/
 .codeverse-data/
 .local-data/
+
+build-extension/

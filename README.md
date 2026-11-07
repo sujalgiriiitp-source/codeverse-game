@@ -1,4 +1,6 @@
-# CodeVerse — Phase 8 Championships
+# CodeVerse — Phase 9 Practice Bridge
+
+Phase 9 adds a desktop Manifest V3 companion and an authenticated **Profile → External Practice** form for mobile and desktop. Use the [installation and release notes](docs/PHASE9_BROWSER_BRIDGE.md) to build, pair and test the local release. The championship baseline is described below.
 
 A championship milestone inside the existing 3D game. Real accounts register, form complete squads, enter a bounded arena, move through physical terminals, validate their own learning work and advance through server-controlled tournament rounds. Coding Arena and the existing AlgoArena survival engine keep separate results and Elo. All three original worlds, 49 exercises, social features, inventory, Phase 6 labs and Phase 7 adventures remain available.
 
