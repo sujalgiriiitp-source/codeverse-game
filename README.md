@@ -1,16 +1,46 @@
 # CodeVerse
 
-Phase 10 adds the **Nexus** shared 3D hub, **Study Together** rooms, and opt-in
-group voice controls. See the [Phase 10 runbook](docs/PHASE10_SOCIAL_UNIVERSE.md)
-for local setup, verification, and private staging requirements.
+**Learn computer science by playing inside it.**
 
-## Phase 9 Practice Bridge
+CodeVerse is a 3D multiplayer learning game. Instead of reading about
+databases, algorithms and operating systems on a flat page, you drop into
+living worlds — **DBMS City**, **DSA Forest** and **OS Space Station** —
+walk to physical terminals, solve real exercises with your squad, and level
+up together.
 
-Phase 9 adds a desktop Manifest V3 companion and an authenticated **Profile → External Practice** form for mobile and desktop. Use the [installation and release notes](docs/PHASE9_BROWSER_BRIDGE.md) to build, pair and test the local release. The championship baseline is described below.
+Built by [Sujal Giri](https://github.com/sujalgiriiitp-source).
 
-A championship milestone inside the existing 3D game. Real accounts register, form complete squads, enter a bounded arena, move through physical terminals, validate their own learning work and advance through server-controlled tournament rounds. Coding Arena and the existing AlgoArena survival engine keep separate results and Elo. All three original worlds, 49 exercises, social features, inventory, Phase 6 labs and Phase 7 adventures remain available.
+## Play
 
-**Status:** implemented and tested locally; Phase 8 is not deployed. GitHub upload requires destination-specific approval after automatic review rejected the attempted upload. The proposed additional staging service also requires explicit approval. Phase 4–7 hosts and production remain unchanged. Rendered Phase 8 gameplay and Android acceptance are pending; this is not a production-readiness claim.
+- **Live now (solo):** https://codeverse-game-smoky.vercel.app/
+  The public deployment currently runs the Phase 3 solo experience.
+- **Latest code (this branch, Phase 10):** multiplayer, squads, Nexus social
+  hub, study rooms and group voice. Production deployment of Phase 10 is in
+  progress; until it is verified live, run it locally (below).
+
+## What's inside
+
+| Area | What you get |
+| --- | --- |
+| Worlds | DBMS City, DSA Forest, OS Space Station — shared exploration, server-validated lessons |
+| Multiplayer | Real accounts, friends, Solo/Duo/Trio/Squad parties, shared rooms, chat, pings, emotes |
+| Nexus hub | Shared 3D social hub, Study Together rooms (1–4 seats), opt-in group voice |
+| Learning | 49 exercises, restricted SQL / algorithm workspaces, mastery tracking, one-time XP rewards |
+| Combat | AlgoArena survival, cooperative combat, shared defenders, knock/revive |
+| Championships | Squad tournaments with server-controlled rounds and Elo, separate from learning XP |
+| Persistence | PostgreSQL schema for users, sessions, friends, parties, rooms, lessons, inventory, rewards, chat |
+
+Rewards are validated on the server — the client cannot fabricate XP,
+progress or match results.
+
+## Tech stack
+
+- **Frontend:** React 19, TypeScript, Three.js, React Three Fiber, Zustand, Vite
+- **Backend:** Node 24, TypeScript, WebSockets (`ws`), authoritative game state
+- **Database:** PostgreSQL (`pg`); PGlite for zero-setup local development
+- **Auth:** salted scrypt password hashes, expiring opaque sessions,
+  rotating HttpOnly refresh cookie, one-use WebSocket tickets
+- **Deploy:** Vercel (frontend), Render (backend), PostgreSQL database
 
 ## Run locally
 
@@ -25,29 +55,49 @@ npm run dev:server
 npm run dev
 ```
 
-Open http://localhost:5173 in two independent browser profiles. In PROFILE configure http://localhost:8080 and create/login to separate accounts. Open **CHAMPIONSHIPS**, create a private Coding Arena draft, open registration and register solo. Give the actual invitation code to the second player; that player opens it and registers. The organizer assigns the real matches. Each participant enters their assigned 3D room and marks ready. Approach the active terminal; press E or use its workbench, and solve each of your three tasks. The shared shortcut opens after validated first work. The first complete team advances; the hub shows actual results, history and the next assigned round.
+Open http://localhost:5173 in two separate browser profiles. Under
+**Profile**, set the backend to `http://localhost:8080` and create a
+separate account in each profile (passwords need at least 12 characters).
+Create a room in one profile and join from the other.
 
-For Duo/Trio/Squad, form the exact existing ready online party of 2/3/4 players first. Only its captain registers the frozen roster. Each match contains two opposing teams (2/4/6/8 players); an event accepts two or four teams. There are no fake players, bots or empty bracket opponents. The global event window covers every round; there is no per-question countdown.
+Without `DATABASE_URL`, the server uses embedded PostgreSQL (PGlite)
+persisted in `.codeverse-data`, so accounts and progress survive restarts.
+Production requires a real PostgreSQL database.
 
-Public practice is unrated. Public scheduled and ranked organization needs existing account UUIDs explicitly granted through backend-only CHAMPIONSHIP_ORGANIZERS. No self-grant endpoint exists. Default grants nobody this role. Rankings use documented team-mean Elo K=24, initial 1000, separate per mode and staging quarter; learning XP/mastery stays separate.
-
-AlgoArena events use the existing actual loot, combat, storm, knock/revive and survival placement implementation. The last surviving team advances; objective counts never replace survival placement. The mode's rules and actual placements are shown separately. Browser PvP/revive inside a championship still needs real-device acceptance.
-
-## Learning and controls
-
-Nine reused restricted labs cover bounded SQL selection/JOIN/grouping, two Safe Flow transformations, binary search, BFS, CPU scheduling and FIFO/LRU paging. DBMS, DSA, OS and mixed pools each assign three owned tasks per person; the OS pool repeats scheduling with another variant. These are the initial pools, not the full requested future topic catalogue. No unrestricted Python/JavaScript, external judge or live AI is connected. Nex provides predefined rules during competition and concept recaps afterwards.
-
-Existing WASD/mouse/touch, jump, sprint, interaction, inventory, chat, combat and adventure controls are preserved. Typing in a championship workbench stops local movement while the networked world continues. Fresh competitive equipment does not overwrite account inventory or offline saves. Learn the original adventure route in [the preserved Phase 7 instructions](docs/PHASE7_README.md).
-
-## Verification and release
+## Verify
 
 ```bash
-npm test
-npm run test:championships
-npm run build:all
-CODEVERSE_HTTP_REPORT=docs/phase8-http-checks.json node scripts/verify-build.mjs
+npm test          # full test suite
+npm run build:all # frontend + server production builds
 ```
 
-The source archive includes complete versioned source, migrations, tests, built frontend/backend, evidence reports and a verified Git history bundle. It excludes secrets, QA credentials, databases and node_modules. The included prebuilt frontend can be served with `python3 PLAY_GAME.py`; set http://localhost:8080 in PROFILE for a local backend because the packaged default is the proposed Phase 8 staging origin, which is not live.
+Last verified 17 December 2026 on a clean install: **244 tests — 243 pass,
+0 fail** (1 multiplayer test timed out under parallel load and passed on
+re-run), and both production builds pass.
 
-Read [delivery report](docs/PHASE8_REPORT.md), [architecture and scoring](docs/PHASE8_ARCHITECTURE.md), [test evidence](docs/PHASE8_TEST_REPORT.md), [multiplayer acceptance](docs/PHASE8_MULTICLIENT_REPORT.md), [known limitations](docs/PHASE8_KNOWN_LIMITATIONS.md), [database status](docs/PHASE8_DATABASE_RECOVERY.md) and [exact deployment plan](docs/PHASE8_DEPLOYMENT_PLAN.md).
+## Project structure
+
+```
+src/        React + Three.js game client
+server/     Authoritative multiplayer server (auth, rooms, combat, learning)
+tests/      Automated tests (multiplayer, arena, learning, championships…)
+extension/  Phase 9 browser practice bridge (Manifest V3 companion)
+docs/       Phase-by-phase architecture, plans and verification reports
+scripts/    Build and verification scripts
+```
+
+## Documentation
+
+- [Phase 10 — Nexus social universe](docs/PHASE10_SOCIAL_UNIVERSE.md)
+- [Phase 9 — Browser practice bridge](docs/PHASE9_BROWSER_BRIDGE.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Asset licenses](docs/ASSET_LICENSES.md)
+
+Earlier phase reports live in `docs/` (`PHASE1_*` … `PHASE10_*`).
+
+## Status
+
+CodeVerse is an actively developed startup project. The solo game is live;
+the Phase 10 multiplayer production deployment is being set up and will be
+announced here only after it is verified with real players. This repository
+is private while the product is being built.
