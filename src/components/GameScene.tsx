@@ -15,8 +15,9 @@ import type {ReactNode} from 'react';
 import {Canvas,useFrame,useThree} from '@react-three/fiber';
 import {Sparkles, useProgress} from '@react-three/drei';
 import {Vector3} from 'three';
-import {input,mouseActions} from '../game/input';
-import {stepBody,type Body} from '../game/physics';
+import {input,mouseActions,movementInput} from '../game/input';
+import {haltMovement} from '../game/locomotion';
+import {spawnBody,stepBody,type Body} from '../game/physics';
 import {useGame} from '../game/store';
 import {AdaptiveQuality, renderDpr} from '../game/adaptiveQuality';
 import {useGraphics} from '../game/graphicsSettings';
@@ -88,13 +89,13 @@ function Player(){
   const session=useGame(s=>s.session),mode=useGame(s=>s.mode),world=useGame(s=>s.world);
   const complete=useGame(s=>s.world==='dbms'?s.solved.join(','):Object.values(s.universe.puzzles).filter(p=>p?.done).map(p=>p!.id).join(','));
   const localWalls=useMemo(()=>worldColliders(world,complete.split(','),mode==='combat'),[world,complete,mode]);
-  const body=useRef<Body>({position:[...SPAWN],velocityY:0,grounded:true,heading:Math.PI,moving:false,running:false});
+  const body=useRef<Body>(spawnBody(SPAWN));
   const {camera,gl}=useThree();
   const clock=useRef(0);
   const target=useMemo(()=>new Vector3(),[]),desired=useMemo(()=>new Vector3(),[]);
   useLayoutEffect(()=>{
     const spawn=useGame.getState().position;
-    body.current={position:[...spawn],velocityY:0,grounded:true,heading:Math.PI,moving:false,running:false};input.reset();input.yaw=0;input.pitch=mode==='combat'?.08:.25;input.zoom=useCameraPreferences.getState().distance;
+    body.current=spawnBody(spawn);input.reset();input.yaw=0;input.pitch=mode==='combat'?.08:.25;input.zoom=useCameraPreferences.getState().distance;
     camera.position.set(spawn[0],spawn[1]+4,spawn[2]+6);
   },[session,camera,mode,world]);
   useEffect(()=>{
@@ -133,13 +134,27 @@ function Player(){
   useFrame((frame,delta)=>{
     const s=useGame.getState(),online=!!realtime.room,stopped=gameplayBlocked(s);
     if(stopped){input.reset();}
-    if(stopped&&!online){body.current.moving=false;body.current.running=false;input.jump=false;return;}
+    if(stopped&&!online){haltMovement(body.current);return;}
     const arenaPhase=realtime.snapshot?.arena?.phase,alive=!stopped&&(s.mode!=='combat'||s.combat.player.status==='alive')&&(!arenaPhase||arenaPhase==='active'||arenaPhase==='final');
-    const x=alive?((Number(input.keys.has('KeyD')||input.keys.has('ArrowRight'))-Number(input.keys.has('KeyA')||input.keys.has('ArrowLeft')))+input.stick.x):0;
-    const z=alive?((Number(input.keys.has('KeyS')||input.keys.has('ArrowDown'))-Number(input.keys.has('KeyW')||input.keys.has('ArrowUp')))+input.stick.z):0;
-    if(online){const predicted=realtime.predict(delta,{x,z,yaw:input.yaw,run:input.run||input.keys.has('ShiftLeft')||input.keys.has('ShiftRight'),jump:alive&&input.jump,aim:input.aim,crouch:alive&&(input.crouch||input.keys.has('KeyC')),slide:alive&&input.slide,boost:false});if(predicted)body.current=predicted;}
-    else body.current=stepBody(body.current,{x,z,yaw:input.yaw,run:input.run||input.keys.has('ShiftLeft')||input.keys.has('ShiftRight'),jump:alive&&input.jump,aim:input.aim,crouch:alive&&(input.crouch||input.keys.has('KeyC')),slide:alive&&input.slide,boost:s.mode==='combat'?s.combat.player.speedUntil>s.combat.time:s.boostUntil>Date.now()},delta,(realtime.snapshot?.championship?.mode==='coding'?championshipColliders(realtime.snapshot.championship.routeOpen):adventureBridge.walls())??localWalls,(x,z)=>{const story=adventureBridge.surface(x,z,body.current.position[1]);if(story!==null)return story;if(s.world==='dsa'&&s.universe.puzzles.stack?.done&&Math.abs(x+11)<1.3&&Math.abs(z)<1.3){const top=towerLiftHeight(frame.clock.elapsedTime);if(body.current.position[1]>=top-.35)return top;}return terrainHeight(s.world,x,z);});
-    if(s.mode==='combat'&&s.combat.player.owned.length&&alive)body.current.heading=input.yaw+Math.PI;
+    const control=movementInput(alive);
+    if(online){
+      const predicted=realtime.predict(delta,control);
+      if(predicted)body.current=predicted;
+    }else{
+      control.boost=s.mode==='combat'?s.combat.player.speedUntil>s.combat.time:s.boostUntil>Date.now();
+      const armed=s.mode==='combat'&&s.combat.player.owned.length>0;
+      const walls=realtime.snapshot?.championship?.mode==='coding'
+        ?championshipColliders(realtime.snapshot.championship.routeOpen):adventureBridge.walls()??localWalls;
+      body.current=stepBody(body.current,control,delta,walls,(x,z)=>{
+        const story=adventureBridge.surface(x,z,body.current.position[1]);
+        if(story!==null)return story;
+        if(s.world==='dsa'&&s.universe.puzzles.stack?.done&&Math.abs(x+11)<1.3&&Math.abs(z)<1.3){
+          const top=towerLiftHeight(frame.clock.elapsedTime);
+          if(body.current.position[1]>=top-.35)return top;
+        }
+        return terrainHeight(s.world,x,z);
+      },!alive?'disabled':armed?'armed':'free');
+    }
     input.jump=false;input.slide=false;
     const spectator=realtime.snapshot?.arena?.spectating,p=spectator?(realtime.snapshot?.players.find(p=>p.id===spectator)?.body.position??body.current.position):body.current.position;target.set(p[0],p[1]+(body.current.crouched?1:1.45),p[2]);
     const prefs=useCameraPreferences.getState(),zoom=input.aim&&prefs.aimCamera?3:input.zoom;
@@ -156,7 +171,7 @@ function Player(){
     }
     camera.lookAt(target);if(online&&input.fire&&alive&&s.mode==='combat'){const d=new Vector3();camera.getWorldDirection(d);realtime.fire(d.toArray());}
     clock.current+=delta;if(clock.current>.08){if(s.mode==='learning'||online)s.updatePosition([...p]);clock.current=0;}
-    gl.domElement.dataset.player=JSON.stringify({position:p,grounded:body.current.grounded,moving:body.current.moving,running:body.current.running,status:s.mode==='combat'?s.combat.player.status:'alive'});
+    gl.domElement.dataset.player=JSON.stringify({position:p,heading:body.current.heading,velocity:[body.current.velocityX??0,body.current.velocityZ??0],grounded:body.current.grounded,moving:body.current.moving,running:body.current.running,status:s.mode==='combat'?s.combat.player.status:'alive'});
   });
   return dead?null:<Character body={body} avatar={avatar}/>;
 }

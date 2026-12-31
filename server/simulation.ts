@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
-import {stepBody,type Body} from '../src/game/physics';
-import {SPAWN,distanceXZ,missionById,type ItemKind,type MissionId,type V3} from '../src/game/world';
+import {spawnBody,stepBody,type Body} from '../src/game/physics';
+import {SPAWN,distanceXZ,missionById,type Collider,type ItemKind,type MissionId,type V3} from '../src/game/world';
 import {worldColliders,worldLoot,getSite,type TopicId} from '../src/game/universe/worlds';
 import {terrainHeight,walkableHeight} from '../src/game/universe/surfaces';
 import {createPuzzle,applyPuzzleAction,type PuzzleState} from '../src/game/universe/puzzles';
@@ -15,7 +15,7 @@ import {requireCondition} from './db';
 import type {Profile} from './auth';
 import type {Social} from './social';
 const emptyInventory=():Record<ItemKind,number>=>({shield:0,health:0,boost:0,hint:0,blaster:0,plasma:0,ammo:0,logicBoost:0,revive:0});
-export interface RuntimePlayer {profile:Profile;body:Body;combat:CombatState;inventory:Record<ItemKind,number>;collected:string[];solved:MissionId[];puzzles:Partial<Record<TopicId,PuzzleState>>;inputs:InputCommand[];received:number;ack:number;ready:boolean;disconnectedAt:number|null;emote:string;emoteUntil:number}
+export interface RuntimePlayer {profile:Profile;body:Body;combat:CombatState;inventory:Record<ItemKind,number>;collected:string[];solved:MissionId[];puzzles:Partial<Record<TopicId,PuzzleState>>;inputs:InputCommand[];lastInputAt?:number;received:number;ack:number;ready:boolean;disconnectedAt:number|null;emote:string;emoteUntil:number}
 export class RoomSimulation {
  time=0;players=new Map<string,RuntimePlayer>();encounter:CombatState;revives=new Map<string,string>();
  mission:TeamMission={status:'waiting',tasks:[],kills:0,recap:''};round=randomUUID();dirty=new Set<string>();private completing=false;
@@ -28,7 +28,7 @@ export class RoomSimulation {
   c.solved=[...solved];c.shieldUnlocked=solved.includes('primary')||rows.some(r=>r.topic==='stack'&&r.completed);c.empUnlocked=this.info.world==='dbms'||rows.some(r=>r.topic==='deadlock'&&r.completed);c.precision=rows.some(r=>['binary','lab:binary-search'].includes(String(r.topic))&&r.completed);
   const owned=Array.isArray(saved.owned)?saved.owned.filter((w):w is WeaponId=>['blaster','plasma','logic'].includes(String(w))):[];for(const w of owned)unlockWeapon(c,w);if(solved.includes('join')||rows.some(r=>r.topic==='sorting'&&r.completed))unlockWeapon(c,'logic');
   for(const [key,max] of [['energy',100],['reserve',240],['magazine',12]] as const)if(typeof saved[key]==='number')c.player[key]=Math.max(0,Math.min(max,saved[key] as number));
-  const index=this.players.size,body:Body={position:[SPAWN[0]+index*.9,0,SPAWN[2]],velocityY:0,heading:Math.PI,grounded:true,moving:false,running:false};c.player.position=[...body.position];
+  const index=this.players.size,body=spawnBody([SPAWN[0]+index*.9,0,SPAWN[2]]);c.player.position=[...body.position];
   c.enemies=this.encounter.enemies;c.projectiles=this.encounter.projectiles;c.impacts=this.encounter.impacts;
   const r:RuntimePlayer={profile:p,body,combat:c,inventory,collected:Array.isArray(saved.collected)?saved.collected.filter((v):v is string=>typeof v==='string'):[],solved,puzzles:Object.fromEntries(rows.filter(r=>!solved.includes(r.topic as MissionId)).map(r=>[String(r.topic),r.state])),inputs:[],received:0,ack:0,ready:false,disconnectedAt:null,emote:'',emoteUntil:0};
   this.players.set(p.id,r);this.reassignMissingRoles();this.emit('notice',`${p.username} joined ${this.info.name}.`);return r;
@@ -42,12 +42,27 @@ export class RoomSimulation {
  colliders(){// Exploration remains accessible. Knowledge barriers are personal side routes offline.
   return worldColliders(this.info.world,['primary','array','linked'],true);
  }
+ // A gap between batches is not a release. Retain velocity for up to two
+ // 20 Hz ticks, without granting movement or repeating any jump/slide intent.
+ protected stepMovement(p:RuntimePlayer,dt:number,walls:Collider[],active=true){
+  const c=p.combat;
+  c.time=this.time;
+  const command=p.disconnectedAt===null?p.inputs.shift():undefined;
+  if(command){
+   p.ack=command.seq;
+   p.lastInputAt=this.time;
+  }
+  const enabled=active&&c.player.status==='alive'&&p.disconnectedAt===null;
+  const waiting=p.lastInputAt!==undefined&&this.time-p.lastInputAt<=.100001;
+  const mode=!enabled?'disabled':command?(c.player.owned.length?'armed':'free'):waiting?'waiting':'disabled';
+  const control=command?.input??{x:0,z:0,yaw:0,run:false,jump:false,boost:false};
+  p.body=stepBody(p.body,{...control,boost:c.player.speedUntil>this.time},dt,walls,
+   (x,z)=>this.surface(p,x,z),mode);
+  c.player.position=[...p.body.position];
+ }
  tick(dt=.05){const walls=this.colliders();for(let n=0;n<3;n++){const step=Math.min(dt,.05)/3;this.time+=step;this.encounter.time=this.time;
   for(const p of this.players.values()){
-   const c=p.combat;c.time=this.time;const command=p.disconnectedAt===null?p.inputs.shift():undefined;
-   const alive=c.player.status==='alive',control=command?.input??{x:0,z:0,yaw:p.body.heading-Math.PI,run:false,jump:false,boost:false};
-   p.body=stepBody(p.body,{...control,x:alive?control.x:0,z:alive?control.z:0,jump:alive&&control.jump,boost:c.player.speedUntil>this.time},step,walls,(x,z)=>this.surface(p,x,z));c.player.position=[...p.body.position];
-   if(command){p.ack=command.seq;if(c.player.owned.length)p.body.heading=control.yaw+Math.PI;}
+   this.stepMovement(p,step,walls);
    if(p.emoteUntil<this.time)p.emote='';
   }
   if(this.info.mode==='combat'||this.info.mode==='coop'||this.info.mode==='adventure'){
@@ -73,7 +88,7 @@ export class RoomSimulation {
  async persist(id:string){const p=this.players.get(id);if(!p)return;const c=p.combat.player;await this.db.query(`INSERT INTO player_inventory(user_id,state) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET state=$2,updated_at=now()`,[id,JSON.stringify({inventory:p.inventory,collected:p.collected,owned:c.owned,energy:c.energy,magazine:c.magazine,reserve:c.reserve})]);this.dirty.delete(id);}
  async action(id:string,type:string,value:Record<string,unknown>){const p=this.player(id),c=p.combat,actor=c.player;requireCondition(p.disconnectedAt===null,'Reconnect before acting.',409);
   if(type==='revive'){const target=this.player(String(value.target));requireCondition(actor.status==='alive'&&target.profile.id!==id&&target.combat.player.status==='knocked'&&distanceXZ(p.body.position,target.body.position)<2.8&&visible([p.body.position[0],p.body.position[1]+1,p.body.position[2]],[target.body.position[0],target.body.position[1]+1,target.body.position[2]],this.colliders()),'Approach a knocked teammate with a clear path.');requireCondition(beginRevive(target.combat,'teammate'),'Revival already in progress.');this.revives.set(target.profile.id,id);this.emit('notice',`${p.profile.username} is reviving ${target.profile.username}.`);return;}
-  if(type==='recover'){requireCondition(actor.status!=='alive','Checkpoint recovery is available after a knock.');p.body={...p.body,position:[...SPAWN],velocityY:0,grounded:true,moving:false,running:false};Object.assign(actor,{position:[...SPAWN],health:100,shield:0,status:'alive',reviving:false,invulnerableUntil:this.time+6});this.dirty.add(id);return;}
+  if(type==='recover'){requireCondition(actor.status!=='alive','Checkpoint recovery is available after a knock.');p.body=spawnBody(SPAWN,p.body.heading);Object.assign(actor,{position:[...SPAWN],health:100,shield:0,status:'alive',reviving:false,invulnerableUntil:this.time+6});this.dirty.add(id);return;}
   if(type==='item'&&value.kind==='revive'){requireCondition(p.inventory.revive>0&&beginRevive(c),'A token and knocked state are required.');p.inventory.revive--;await this.persist(id);return;}
   requireCondition(actor.status==='alive','Recover or ask a teammate for revival first.');
   if(type==='fire'){requireCondition(this.info.mode==='combat'||this.info.mode==='coop'||this.info.mode==='adventure','This is a peaceful room.');const d=value.direction;requireCondition(Array.isArray(d)&&d.length===3&&d.every(v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=1.01),'Invalid aim.');const prior=new Set(c.projectiles.filter(s=>s.active));if(firePlayer(c,d as V3))for(const shot of c.projectiles)if(shot.active&&!prior.has(shot)&&shot.owner==='player')shot.owner=`player:${id}`;this.dirty.add(id);return;}

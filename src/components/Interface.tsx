@@ -105,11 +105,54 @@ export function GameHUD(){
 
 function TouchControls(){
   const mode=useGame(s=>s.mode);
-  const ref=useRef<HTMLDivElement>(null);const [stick,setStick]=useState({x:0,y:0});
-  useEffect(()=>()=>{input.stick={x:0,z:0};input.run=false;input.fire=false;},[]);
-  function update(e:React.PointerEvent){const rect=ref.current!.getBoundingClientRect();let x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2;const length=Math.hypot(x,y);if(length>37){x=x/length*37;y=y/length*37;}setStick({x,y});input.stick={x:x/37,z:y/37};}
-  function release(){setStick({x:0,y:0});input.stick={x:0,z:0};}
-  return <div className="touch-controls"><div ref={ref} className="joystick" role="application" aria-label="Movement joystick" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);update(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))update(e);}} onPointerUp={release} onPointerCancel={release}><div className="joystick-cross"/><div className="joystick-knob" style={{transform:`translate(${stick.x}px,${stick.y}px)`}}/><span>MOVE</span></div><span className="swipe-hint">SWIPE THE WORLD TO LOOK</span><div className={`touch-actions ${mode==='combat'?'combat-touch-actions':''}`}><button aria-label="Toggle crouch" onClick={()=>{input.crouch=!input.crouch;}}>CROUCH</button><button aria-label="Slide while sprinting" onPointerDown={()=>{input.slide=true;}}>SLIDE</button><button aria-label="Toggle aim camera" onClick={()=>{input.aim=!input.aim;}}>AIM</button>{mode==='combat'&&<button className="attack-action" aria-label="Hold to attack" onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);input.fire=true;}} onPointerUp={()=>{input.fire=false;}} onPointerCancel={()=>{input.fire=false;}} onLostPointerCapture={()=>{input.fire=false;}}><Crosshair size={23}/>FIRE</button>}<button aria-label="Hold to run" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);input.run=true;}} onPointerUp={()=>{input.run=false;}} onPointerCancel={()=>{input.run=false;}} onLostPointerCapture={()=>{input.run=false;}}><Zap size={20}/>RUN</button><button aria-label="Jump" onPointerDown={()=>{input.jump=true;}}><ArrowUp size={21}/>JUMP</button><button className="touch-interact" aria-label="Interact with nearest object" onClick={()=>useGame.getState().interact()}><KeyRound size={22}/>INTERACT</button>{mode==='combat'&&<><button aria-label="Reload weapon" onClick={()=>useGame.getState().reload()}><Package size={20}/>RELOAD</button><button aria-label="Use EMP ability" onClick={()=>useGame.getState().special()}><Zap size={20}/>EMP</button><button aria-label="Use shield ability" onClick={()=>useGame.getState().defense()}><Shield size={20}/>SHIELD</button></>}</div></div>;
+  const knob=useRef<HTMLDivElement>(null);
+  const stickPointer=useRef<number|null>(null),runPointer=useRef<number|null>(null);
+  useEffect(()=>{
+    const clear=()=>{
+      stickPointer.current=runPointer.current=null;
+      if(knob.current)knob.current.style.transform='';
+      input.stick={x:0,z:0};input.run=false;input.fire=false;
+    };
+    window.addEventListener('blur',clear);
+    return()=>{window.removeEventListener('blur',clear);clear();};
+  },[]);
+  function update(e:React.PointerEvent<HTMLDivElement>){
+    if(stickPointer.current!==e.pointerId)return;
+    const rect=e.currentTarget.getBoundingClientRect();
+    const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2;
+    const radius=Math.min(37,rect.width*.34);
+    const scale=Math.max(radius,Math.hypot(x,y));
+    input.stick={x:x/scale,z:y/scale};
+    if(knob.current)knob.current.style.transform=`translate(${input.stick.x*radius}px,${input.stick.z*radius}px)`;
+  }
+  function release(e:React.PointerEvent){
+    if(stickPointer.current!==e.pointerId)return;
+    stickPointer.current=null;
+    if(knob.current)knob.current.style.transform='';
+    input.stick={x:0,z:0};
+  }
+  function stopRun(e:React.PointerEvent){
+    if(runPointer.current!==e.pointerId)return;
+    runPointer.current=null;input.run=false;
+  }
+  return <div className="touch-controls">
+    <div className="joystick" role="application" aria-label="Movement joystick"
+      onPointerDown={e=>{
+        if(stickPointer.current!==null)return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        stickPointer.current=e.pointerId;update(e);
+      }}
+      onPointerMove={update} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>
+      <div className="joystick-cross"/><div className="joystick-knob" ref={knob}/><span>MOVE</span>
+    </div>
+    <span className="swipe-hint">SWIPE THE WORLD TO LOOK</span><div className={`touch-actions ${mode==='combat'?'combat-touch-actions':''}`}><button aria-label="Toggle crouch" onClick={()=>{input.crouch=!input.crouch;}}>CROUCH</button><button aria-label="Slide while sprinting" onPointerDown={()=>{input.slide=true;}}>SLIDE</button><button aria-label="Toggle aim camera" onClick={()=>{input.aim=!input.aim;}}>AIM</button>{mode==='combat'&&<button className="attack-action" aria-label="Hold to attack" onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);input.fire=true;}} onPointerUp={()=>{input.fire=false;}} onPointerCancel={()=>{input.fire=false;}} onLostPointerCapture={()=>{input.fire=false;}}><Crosshair size={23}/>FIRE</button>}
+    <button aria-label="Hold to run" style={{touchAction:'none'}} onPointerDown={e=>{
+      if(runPointer.current!==null)return;
+      e.currentTarget.setPointerCapture(e.pointerId);runPointer.current=e.pointerId;input.run=true;
+    }} onPointerUp={stopRun} onPointerCancel={stopRun} onLostPointerCapture={stopRun}>
+      <Zap size={20}/>RUN
+    </button>
+    <button aria-label="Jump" onPointerDown={()=>{input.jump=true;}}><ArrowUp size={21}/>JUMP</button><button className="touch-interact" aria-label="Interact with nearest object" onClick={()=>useGame.getState().interact()}><KeyRound size={22}/>INTERACT</button>{mode==='combat'&&<><button aria-label="Reload weapon" onClick={()=>useGame.getState().reload()}><Package size={20}/>RELOAD</button><button aria-label="Use EMP ability" onClick={()=>useGame.getState().special()}><Zap size={20}/>EMP</button><button aria-label="Use shield ability" onClick={()=>useGame.getState().defense()}><Shield size={20}/>SHIELD</button></>}</div></div>;
 }
 
 export function ChallengeDialog(){

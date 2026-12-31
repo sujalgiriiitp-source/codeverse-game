@@ -1,10 +1,11 @@
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {useGLTF} from '@react-three/drei';
-import {AnimationMixer,Group,Mesh,MeshStandardMaterial,Quaternion,Vector3} from 'three';
+import {Group,Mesh,MeshStandardMaterial,Quaternion,Vector3} from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import type {Body} from '../game/physics';
 import {avatarPlacement} from '../game/avatar';
+import {createStride} from '../game/stride';
 import {CharacterMachine} from '../game/character-state';
 import {useCameraPreferences} from '../game/camera';
 import {useAdventure} from '../network/adventure-state';
@@ -64,26 +65,20 @@ export function Character({body,lobby=false,avatar:avatarId='explorer',network,n
     return {object,...avatarPlacement(object)};
   },[gltf.scene,tint]);
   const group=useRef<Group>(null),heldWeapon=useRef<Group>(null),machine=useRef(new CharacterMachine()),lastTint=useRef('');
-  const mixer=useMemo(()=>new AnimationMixer(avatar.object),[avatar.object]);
-  const action=useMemo(()=>gltf.animations[0]?mixer.clipAction(gltf.animations[0]):null,[gltf.animations,mixer]);
+  const stride=useMemo(()=>!lobby&&gltf.animations[0]?createStride(avatar.object,gltf.animations[0]):null,
+    [avatar.object,gltf.animations,lobby]);
   const arms=useMemo(()=>({right:avatar.object.getObjectByName('Skeleton_arm_joint_R'),left:avatar.object.getObjectByName('Skeleton_arm_joint_L__4_')}),[avatar.object]);
   const legs=useMemo(()=>({right:avatar.object.getObjectByName('leg_joint_R_2'),left:avatar.object.getObjectByName('leg_joint_L_2')}),[avatar.object]);
   const legBase=useMemo(()=>({right:legs.right?.quaternion.clone(),left:legs.left?.quaternion.clone()}),[legs]);
   const armBase=useMemo(()=>({right:arms.right?.quaternion.clone(),left:arms.left?.quaternion.clone()}),[arms]);
-  useEffect(()=>{action?.setEffectiveWeight(0).play();return()=>{mixer.stopAllAction();mixer.uncacheRoot(avatar.object);avatar.object.traverse(n=>{if(n instanceof Mesh)(n.material as MeshStandardMaterial).dispose();});};},[action,mixer,avatar.object]);
+  useEffect(()=>{stride?.start();return()=>{stride?.dispose();avatar.object.traverse(n=>{if(n instanceof Mesh)(n.material as MeshStandardMaterial).dispose();});};},[stride,avatar.object]);
   useFrame((state,dt)=>{
     const b=body?.current,s=useGame.getState(),c=s.combat,remote=network?.current,down=!lobby&&(remote?remote.status!=='alive':mode==='combat'&&c.player.status!=='alive');
     const p=remote?{...c.player,...remote.pose,status:remote.status,weapon:remote.weapon as typeof c.player.weapon}:c.player,pose=machine.current.update(b,p,c.time,dt,{aim:b?.aiming,interacting:!!p.reviving||!remote&&useAdventure.getState().terminal,victory:!remote&&(s.screen==='complete'||s.adventureSession&&useAdventure.getState().view?.status==='complete'),reducedMotion:useCameraPreferences.getState().reducedMotion});
-    if(action){
-      // Fade to the bind stance instead of freezing the walk cycle mid-stride.
-      const walking=!!b?.moving&&b.grounded;
-      action.timeScale=pose.speed;
-      action.setEffectiveWeight(lobby?0:action.weight+((walking?1:0)-action.weight)*(1-Math.exp(-dt*14)));
-    }
     if(arms.right&&armBase.right)arms.right.quaternion.copy(armBase.right);
     if(arms.left&&armBase.left)arms.left.quaternion.copy(armBase.left);
     if(legs.right&&legBase.right)legs.right.quaternion.copy(legBase.right);if(legs.left&&legBase.left)legs.left.quaternion.copy(legBase.left);
-    mixer.update(s.paused||s.panel||s.activeChallenge||s.activePuzzle||down?0:Math.min(dt,.05));
+    stride?.update(pose,s.paused||s.panel||s.activeChallenge||s.activePuzzle||down?0:Math.min(dt,.1));
     if(arms.right&&armBase.right)armBase.right.copy(arms.right.quaternion);
     if(arms.left&&armBase.left)armBase.left.copy(arms.left.quaternion);
     if(legs.right&&legBase.right)legBase.right.copy(legs.right.quaternion);if(legs.left&&legBase.left)legBase.left.copy(legs.left.quaternion);
@@ -95,9 +90,9 @@ export function Character({body,lobby=false,avatar:avatarId='explorer',network,n
     }
     else if(b){
       group.current.position.set(...b.position);
-      let diff=b.heading-group.current.rotation.y;diff=Math.atan2(Math.sin(diff),Math.cos(diff));
-      group.current.rotation.y+=diff*Math.min(1,dt*12);
-      group.current.rotation.x=pose.lean;group.current.rotation.z=pose.roll;group.current.position.y-=pose.lower;
+      // Simulation and remote interpolation already turn by the shortest arc.
+      group.current.rotation.set(pose.lean,b.heading,pose.roll,'YXZ');
+      group.current.position.y-=pose.lower;
       if(arms.right)arms.right.rotation.z+=pose.rightArm-.3;
       if(arms.left)arms.left.rotation.z+=pose.leftArm+.35;
       if(legs.right)legs.right.rotation.x+=pose.knee;if(legs.left)legs.left.rotation.x+=pose.knee;

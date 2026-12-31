@@ -1,12 +1,5 @@
-import {NEXUS_WALLS,nexusRoom} from '../game/nexus';
-import {championshipColliders} from '../game/championships/map';
-import {adventureColliders,adventureSurface} from '../game/adventure/geometry';
-import {arenaWalls} from '../game/arena/map';
 import type {Body,MoveInput} from '../game/physics';
-import {stepBody} from '../game/physics';
-import {walkableHeight} from '../game/universe/surfaces';
-import {worldColliders} from '../game/universe/worlds';
-import {interpolatePlayer,reconcile} from './prediction';
+import {interpolatePlayer,reconcile,predictionFor} from './prediction';
 import {PROTOCOL_VERSION,type InputCommand,type NetworkPlayer,type RoomInfo,type RoomSnapshot} from './protocol';
 export type LinkStatus='offline'|'connecting'|'connected'|'reconnecting'|'signed-out';
 export class RealtimeClient {
@@ -33,7 +26,9 @@ export class RealtimeClient {
   if(type==='roomJoined'){this.room=payload as RoomInfo;this.body=null;this.pending=[];this.sequence=0;this.sentSequence=0;this.accumulator=0;this.jumpPending=false;this.slidePending=false;this.frames=[];}
   if(type==='leftRoom')this.clearRoom();
   if(type==='snapshot'){const s=payload as RoomSnapshot,self=s.players.find(p=>p.id===this.userId);if(!self)return;this.snapshot=s;this.room=s.room;this.frames.push({at:performance.now(),snapshot:s});if(this.frames.length>5)this.frames.shift();
-   if(!this.body){this.sequence=self.ack;this.sentSequence=self.ack;}this.pending=this.pending.filter(c=>c.seq>self.ack);const controls=this.pending.map(c=>({...c,input:{...c.input,boost:s.self.combat.speedUntil>s.time}}));this.body=reconcile(self.body,controls,s.room.world,s.time,s.self.liftUnlocked,!!s.arena,s.room.mode==='adventure'?{mission:s.adventure?.mission,routeOpen:s.adventure?.routeOpen??false}:undefined,s.championship?.mode==='coding'?{routeOpen:s.championship.routeOpen}:undefined,nexusRoom(s.room));
+   if(!this.body){this.sequence=self.ack;this.sentSequence=self.ack;}
+   this.pending=this.pending.filter(c=>c.seq>self.ack);
+   this.body=reconcile(self.body,this.pending,predictionFor(s));
   }
   if(type==='welcome')this.userId=(payload as {userId:string}).userId;
   if(type==='pong')this.latency=Math.round((Date.now()-Number((payload as {at:number}).at))/2);
@@ -41,9 +36,19 @@ export class RealtimeClient {
  }
  userId='';
  send(type:string,payload:Record<string,unknown>={}){if(this.socket?.readyState!==WebSocket.OPEN)return false;this.socket.send(JSON.stringify({type,payload}));return true;}
- predict(delta:number,control:MoveInput){if(!this.snapshot||!this.body||this.status!=='connected')return this.body;this.accumulator+=Math.min(delta,.1);this.jumpPending ||= control.jump;this.slidePending ||= !!control.slide;const walls=nexusRoom(this.snapshot.room)?NEXUS_WALLS:this.snapshot.arena?arenaWalls():this.snapshot.championship?.mode==='coding'?championshipColliders(this.snapshot.championship.routeOpen):this.snapshot.room.mode==='adventure'?adventureColliders(this.snapshot.room.world,{mission:this.snapshot.adventure?.mission,routeOpen:this.snapshot.adventure?.routeOpen??false}):worldColliders(this.snapshot.room.world,['primary','array','linked'],true);
-  while(this.accumulator>=1/60){this.accumulator-=1/60;const alive=this.snapshot.self.combat.status==='alive'&&(!this.snapshot.arena||this.snapshot.arena.phase==='active'||this.snapshot.arena.phase==='final'),input={...control,x:alive?control.x:0,z:alive?control.z:0,jump:alive&&this.jumpPending,slide:alive&&this.slidePending,boost:this.snapshot.self.combat.speedUntil>this.snapshot.time};this.jumpPending=false;this.slidePending=false;
-   this.body=stepBody(this.body,input,1/60,walls,(x,z)=>this.snapshot!.arena||nexusRoom(this.snapshot!.room)?0:this.snapshot!.room.mode==='adventure'?adventureSurface(this.snapshot!.room.world,x,z,this.body!.position[1],{mission:this.snapshot!.adventure?.mission,routeOpen:this.snapshot!.adventure?.routeOpen??false}):walkableHeight(this.snapshot!.room.world,x,z,this.snapshot!.time+this.pending.length/60,this.body!.position[1],this.snapshot!.self.liftUnlocked));if(this.snapshot.self.combat.owned.length)this.body.heading=input.yaw+Math.PI;
+ predict(delta:number,control:MoveInput){
+  if(!this.snapshot||!this.body||this.status!=='connected')return this.body;
+  this.accumulator+=Math.min(delta,.1);
+  this.jumpPending ||= control.jump;
+  this.slidePending ||= !!control.slide;
+  const prediction=predictionFor(this.snapshot),enabled=prediction.mode!=='disabled';
+  while(this.accumulator>=1/60){
+   this.accumulator-=1/60;
+   const input={...control,x:enabled?control.x:0,z:enabled?control.z:0,
+    jump:enabled&&this.jumpPending,slide:enabled&&this.slidePending,boost:false};
+   this.jumpPending=false;
+   this.slidePending=false;
+   this.body=prediction.step(this.body,input,this.pending.length+1);
    this.pending.push({seq:++this.sequence,input});if(this.pending.length>30){this.body=structuredClone(this.snapshot.players.find(p=>p.id===this.userId)!.body);this.pending=[];this.status='reconnecting';this.emit('status',this.status);this.socket?.close(4000,'Movement resync');this.emit('error',{message:'Network is catching up. Reconnecting to resynchronize movement.'});break;}
   }
   this.sendClock+=delta;if(this.sendClock>=.05){this.sendClock=0;const unsent=this.pending.filter(c=>c.seq>this.sentSequence).slice(0,6);if(unsent.length&&this.send('inputs',{batch:unsent})){this.sentSequence=unsent.at(-1)!.seq;}}

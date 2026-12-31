@@ -7,7 +7,7 @@ import type {Profile} from '../auth';
 import {ARENA_DURATIONS,type ArenaSettings,type ArenaScore,type ArenaSnapshot,type ArenaPhase} from '../../src/game/arena/protocol';
 import {ARENA_WALLS,ARENA_LOOT,ARENA_SPAWNS,ARENA_TERMINALS,ARENA_CENTER,type ArenaLoot} from '../../src/game/arena/map';
 import {arenaChallenges,judgeArena} from './challenges';
-import {stepBody} from '../../src/game/physics';
+import {spawnBody} from '../../src/game/physics';
 import {distanceXZ,type ItemKind,type V3} from '../../src/game/world';
 import {advancePlayerTimers,beginRevive,createCombat,damagePlayer,equipWeapon,firePlayer,rechargeShield,reloadWeapon,unlockWeapon} from '../../src/game/combat/engine';
 import {segmentBox,segmentSphere,visible} from '../../src/game/combat/navigation';
@@ -24,6 +24,7 @@ export class ArenaSimulation extends RoomSimulation {
   super(info,db,social,emit);this.settings=settings;this.matchDuration=timing.duration??ARENA_DURATIONS[settings.duration];this.encounter.enemies=[];
  }
  override colliders(){return ARENA_WALLS;}
+ override surface(){return 0;}
  assign(ids:string[],team:string){requireCondition(this.phase==='waiting','Match admission is closed.',409);for(const id of ids){requireCondition(!this.assignments.has(id),'Already assigned to a match.',409);this.assignments.set(id,team);}}
  override async add(profile:Profile){if(this.players.has(profile.id))return super.add(profile);
   requireCondition(this.assignments.has(profile.id)&&this.phase==='waiting','Join through arena matchmaking with a complete party.',403);
@@ -33,7 +34,7 @@ export class ArenaSimulation extends RoomSimulation {
   await this.db.query('INSERT INTO arena_participants(match_id,user_id,team) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[this.info.id,profile.id,this.assignments.get(profile.id)]);return p;
  }
  private place(id:string){const p=this.player(id),teams=[...new Set(this.assignments.values())],team=this.assignments.get(id)!,teamIndex=teams.indexOf(team),members=[...this.assignments].filter(([,t])=>t===team).map(([i])=>i),spawn=ARENA_SPAWNS[teamIndex%4];
-  p.body={position:[spawn[0]+(members.indexOf(id)%2)*1.1,0,spawn[2]-Math.floor(members.indexOf(id)/2)*1.1],velocityY:0,grounded:true,heading:Math.PI,moving:false,running:false};p.combat.player.position=[...p.body.position];
+  p.body=spawnBody([spawn[0]+(members.indexOf(id)%2)*1.1,0,spawn[2]-Math.floor(members.indexOf(id)/2)*1.1]);p.combat.player.position=[...p.body.position];
  }
  override async persist(_id:string){/* Competitive equipment never overwrites personal exploration gear. */}
  catalog(){return arenaChallenges(this.settings.topic,this.settings.difficulty);}
@@ -62,9 +63,8 @@ export class ArenaSimulation extends RoomSimulation {
    if(this.active()&&(this.time-this.activeAt)/this.matchDuration>=.8)this.phase='final';
    for(const [id,p] of this.players){
     const scoreForTime=this.scores.get(id);if(this.active()&&scoreForTime&&scoreForTime.status!=='dead'&&scoreForTime.status!=='left')scoreForTime.survivalSeconds+=step;
-    const c=p.combat;c.time=this.time;const command=p.inputs.shift(),input=command?.input??{x:0,z:0,yaw:p.body.heading-Math.PI,run:false,jump:false,boost:false},moving=this.active()&&c.player.status==='alive'&&p.disconnectedAt===null;
-    p.body=stepBody(p.body,{...input,x:moving?input.x:0,z:moving?input.z:0,jump:moving&&input.jump,boost:c.player.speedUntil>this.time},step,this.colliders());c.player.position=[...p.body.position];if(command)p.ack=command.seq;
-    if(command&&c.player.owned.length)p.body.heading=input.yaw+Math.PI;
+    const c=p.combat;
+    this.stepMovement(p,step,this.colliders(),this.active());
     if(p.emoteUntil<this.time)p.emote='';
 
     if(this.active()&&c.player.status==='alive'){const storm=this.storm();if(Math.hypot(p.body.position[0]-storm.x,p.body.position[2]-storm.z)>storm.radius){const shield=c.player.shield,invulnerable=c.player.invulnerableUntil;c.player.shield=0;c.player.invulnerableUntil=0;this.hit(id,storm.damage*step);c.player.shield=shield;c.player.invulnerableUntil=invulnerable;}}

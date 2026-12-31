@@ -4,7 +4,7 @@ import {passwordHash,passwordMatches,digest,Limiter} from '../server/auth';
 import {runRestricted} from '../server/challenges';
 import {DomainError} from '../server/db';
 import {validMove,type NetworkPlayer} from '../src/network/protocol';
-import {interpolatePlayer,reconcile} from '../src/network/prediction';
+import {createPrediction,interpolatePlayer,reconcile} from '../src/network/prediction';
 import {createCombat} from '../src/game/combat/engine';
 import type {Body} from '../src/game/physics';
 import {towerLiftHeight} from '../src/game/universe/surfaces';
@@ -17,11 +17,13 @@ test('network movement rejects non-finite values and cannot accept coordinates a
 });
 test('reconciliation replays only acknowledged-later input through real collisions',()=>{
  const body:Body={position:[0,0,17],grounded:true,moving:false,running:false,velocityY:0,heading:0},commands=Array.from({length:12},(_,i)=>({seq:i+1,input:{x:1,z:0,yaw:0,run:false,jump:false,boost:false}}));
- const result=reconcile(body,commands,'os');assert.ok(Math.abs(result.position[0]-.84)<.001);assert.deepEqual(body.position,[0,0,17]);assert.ok(result.position[2]===17);
+ const result=reconcile(body,commands,createPrediction({world:'os'}));
+ // 70 ms accelerating from rest at 60 m/s², then 130 ms at 4.2 m/s.
+ assert.ok(Math.abs(result.position[0]-.693)<.001);assert.equal(result.velocityX,4.2);assert.deepEqual(body.position,[0,0,17]);assert.ok(result.position[2]===17);
 });
 test('online reconciliation carries an earned Stack lift using room time',()=>{
  const time=7.85,body:Body={position:[-11,towerLiftHeight(time),0],grounded:true,moving:false,running:false,velocityY:0,heading:0},pending=Array.from({length:120},(_,i)=>({seq:i+1,input:{x:0,z:0,yaw:0,run:false,jump:false,boost:false}}));
- const unlocked=reconcile(body,pending,'dsa',time,true),locked=reconcile(body,pending,'dsa',time,false);
+ const unlocked=reconcile(body,pending,createPrediction({world:'dsa',time,liftUnlocked:true})),locked=reconcile(body,pending,createPrediction({world:'dsa',time}));
  assert.ok(Math.abs(unlocked.position[1]-towerLiftHeight(time+2))<.001);assert.equal(unlocked.grounded,true);assert.equal(locked.position[1],0);
 });
 test('remote interpolation blends positions and the shortest heading rotation',()=>{

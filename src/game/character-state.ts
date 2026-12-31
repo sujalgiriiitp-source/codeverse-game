@@ -1,18 +1,39 @@
+import {gait, WALK_SPEED} from './locomotion';
 import type {Body} from './physics';
 import type {CombatPlayer} from './combat/types';
 export type CharacterState='idle'|'walk'|'sprint'|'strafe'|'jump'|'land'|'crouch'|'slide'|'aim'|'shoot'|'reload'|'switch'|'hurt'|'knocked'|'recover'|'pickup'|'interact'|'victory';
-export interface CharacterPose {state:CharacterState;lean:number;roll:number;lower:number;rightArm:number;leftArm:number;knee:number;speed:number}
+export interface CharacterPose {state:CharacterState;lean:number;roll:number;lower:number;rightArm:number;leftArm:number;knee:number;speed:number;forward:number;backward:number;left:number;right:number}
 /** One priority selector plus damped additive poses, over the licensed locomotion clip. */
 export class CharacterMachine {
- state:CharacterState='idle';private grounded=true;private landedUntil=0;private lastWeapon='';private switchedUntil=0;
- pose:CharacterPose={state:'idle',lean:0,roll:0,lower:0,rightArm:0,leftArm:0,knee:0,speed:0};
+ state:CharacterState='idle';private grounded=true;private landing=0;private lastWeapon='';private switchedUntil=0;
+ pose:CharacterPose={state:'idle',lean:0,roll:0,lower:0,rightArm:0,leftArm:0,knee:0,speed:0,forward:0,backward:0,left:0,right:0};
  update(body:Body|undefined,p:CombatPlayer,time:number,dt:number,options:{aim?:boolean;interacting?:boolean;victory?:boolean;reducedMotion?:boolean}={}){
-  if(body?.grounded&&!this.grounded)this.landedUntil=time+.22;this.grounded=body?.grounded??true;
-  if(this.lastWeapon&&this.lastWeapon!==p.weapon)this.switchedUntil=time+.35;this.lastWeapon=p.weapon;
-  const heading=body?.heading??0,strafe=body?.moving&&Math.abs(Math.sin(heading))>.6;
-  this.state=p.status!=='alive'?'knocked':options.victory?'victory':time-p.revivedAt<.8?'recover':time-p.hurtAt<.24?'hurt':time-p.pickupAt<.6?'pickup':p.reloadUntil>time?'reload':time-p.shotAt<.16?'shoot':this.switchedUntil>time?'switch':body?.sliding?'slide':body&&!body.grounded?'jump':time<this.landedUntil?'land':options.interacting?'interact':body?.crouched?'crouch':options.aim?'aim':body?.running?'sprint':body?.moving?(strafe?'strafe':'walk'):'idle';
-  const target={lean:0,roll:0,lower:0,rightArm:.3,leftArm:-.35,knee:0,speed:body?.moving?(body.running?1.9:1.1):0};
-  if(this.state==='crouch'){target.lower=.48;target.lean=.2;target.knee=.7;target.speed=.65;}
+  const delta=Math.min(.1,Math.max(0,dt));
+  // Learning worlds can have a stopped combat clock.
+  this.landing=body?.grounded && !this.grounded ? .22 : Math.max(0,this.landing-delta);
+  this.grounded=body?.grounded??true;
+  if(this.lastWeapon&&this.lastWeapon!==p.weapon)this.switchedUntil=time+.35;
+  this.lastWeapon=p.weapon;
+  const {forward,right,speed,run}=gait(body);
+  this.state=p.status!=='alive'?'knocked':options.victory?'victory':time-p.revivedAt<.8?'recover'
+    :time-p.hurtAt<.24?'hurt':time-p.pickupAt<.6?'pickup':p.reloadUntil>time?'reload'
+    :time-p.shotAt<.16?'shoot':this.switchedUntil>time?'switch':body?.sliding?'slide'
+    :body&&!body.grounded?'jump':this.landing>0?'land':options.interacting?'interact'
+    :body?.crouched?'crouch':options.aim?'aim':body?.running?'sprint'
+    :Math.abs(right)>Math.abs(forward)?'strafe':body?.moving?'walk':'idle';
+  // Small analog deflections shorten the stride. At higher speeds cadence and
+  // lean increase continuously instead of switching on the sprint key.
+  const weight=Math.min(1,speed/(WALK_SPEED*.65));
+  const walk=Math.min(1,speed/WALK_SPEED);
+  const target={
+    lean:options.reducedMotion?0:forward*run*.12,
+    roll:options.reducedMotion?0:right*weight*(.045+.04*run),
+    lower:0,rightArm:.3,leftArm:-.35,knee:0,
+    speed:speed>0 ? .65+walk*1.45+run*1.15 : 0,
+    forward:Math.max(0,forward)*weight,backward:Math.max(0,-forward)*weight,
+    left:Math.max(0,-right)*weight,right:Math.max(0,right)*weight,
+  };
+  if(this.state==='crouch'){target.lower=.48;target.lean=.2;target.knee=.7;}
   if(this.state==='slide'){target.lower=.65;target.lean=-.55;target.knee=1;target.speed=0;}
   if(this.state==='jump'){target.knee=.3;target.rightArm=-.25;target.leftArm=.25;target.speed=0;}
   if(this.state==='land'){target.lower=.18;target.knee=.3;}
@@ -24,6 +45,12 @@ export class CharacterMachine {
   if(this.state==='knocked'){target.roll=-1.25;target.lower=.1;target.knee=.5;target.speed=0;}
   if(this.state==='recover'){target.lean=.3;target.knee=.35;}
   if(this.state==='victory'){target.rightArm=-1.8;target.leftArm=1.8;target.lower=options.reducedMotion?0:-Math.abs(Math.sin(time*4))*.08;target.speed=0;}
-  const blend=1-Math.exp(-Math.min(.1,Math.max(0,dt))*16);for(const key of Object.keys(target) as (keyof typeof target)[])this.pose[key]+=(target[key]-this.pose[key])*blend;this.pose.state=this.state;return this.pose;
+  if(!target.speed)target.forward=target.backward=target.left=target.right=0;
+  const blend=1-Math.exp(-delta*18);
+  for(const key of Object.keys(target) as (keyof typeof target)[]){
+    this.pose[key]+=(target[key]-this.pose[key])*blend;
+  }
+  this.pose.state=this.state;
+  return this.pose;
  }
 }
