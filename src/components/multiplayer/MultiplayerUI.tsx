@@ -1,3 +1,5 @@
+import {useAdventure} from '../../network/adventure-state';
+import {useLearning} from '../../network/learning-state';
 import {NexusPanel,StudyPanel} from '../social/StudyUI';
 import {VoiceAudio,VoicePanel,useRoomVoice} from '../social/VoiceUI';
 import {nexusRoom,privateRoomVoice} from '../../game/nexus';
@@ -19,8 +21,8 @@ import {distanceXZ,missionById,type MissionId} from '../../game/world';
 const labels:Record<OnlineTab,string>={profile:'PROFILE',friends:'FRIENDS',squad:'MY SQUAD',community:'COMMUNITY',rooms:'PLAY ONLINE',chat:'CHAT',mission:'TEAM MISSION',practice:'CODE ROOM',nexus:'NEXUS',study:'STUDY',voice:'VOICE'};
 const topics=(world:WorldId)=>world==='dbms'?['general','sql','primary','join','index','normalization']:['general',...SITES.filter(s=>s.world===world).map(s=>s.id)];
 function errorText(error:unknown){return error instanceof Error?error.message:String(error);}
-export function MultiplayerShell(){const s=useMultiplayer(),screen=useGame(g=>g.screen),voice=useRoomVoice();useEffect(()=>{installOnlineBridge();const configured=s.endpoint;if(configured)try{realtime.setEndpoint(configured);void realtime.api<{access:string;profile:PlayerProfile}>('/api/refresh',{}).then(async result=>{useMultiplayer.setState({profile:result.profile});await realtime.connect(result.access);}).catch(()=>{});}catch(e){s.setError(errorText(e));}const timer=setInterval(()=>{if(realtime.status==='connected')realtime.send('ping',{at:Date.now()});},5000);return()=>clearInterval(timer);},[]);
- return <><VoiceAudio/><div className={`online-navigation ${screen==='lobby'?'online-navigation-lobby':''}`}><span className={s.status==='connected'?'network-connected':''}>{s.status==='connected'?<Wifi size={14}/>:<WifiOff size={14}/>} {s.profile?`${s.profile.username} · LV ${s.profile.level} · ${s.profile.xp} XP`:'SOLO READY · ONLINE CO-OP'}</span>{(['nexus','study','rooms','squad','friends','community','profile'] as OnlineTab[]).map(tab=><button key={tab} data-online-tab={tab} onClick={()=>s.open(tab)}>{labels[tab]}</button>)}<button onClick={()=>useArenaView.setState({lobby:true})}>ALGOARENA</button><button className="championship-nav" onClick={openChampionships}>CHAMPIONSHIPS</button>{privateRoomVoice(s.room)&&<><button onClick={()=>s.open('voice')}>VOICE</button>{voice.status==='joined'&&<button aria-label={voice.micMuted?'Unmute microphone':'Mute microphone'} aria-pressed={voice.micMuted} onClick={()=>roomVoice.muteMicrophone(!voice.micMuted)}>{voice.micMuted?'MIC OFF':'MIC ON'}</button>}</>}{s.room&&<><button aria-label="Open squad chat" onClick={()=>s.open('chat')}><MessageSquare size={14}/>CHAT</button>{!nexusRoom(s.room)&&<button onClick={()=>s.open(s.room?.activity==='study'?'study':'mission')}>TEAM</button>}</>}</div>
+export function MultiplayerShell(){const s=useMultiplayer();useEffect(()=>{installOnlineBridge();const configured=s.endpoint;if(configured)try{realtime.setEndpoint(configured);void realtime.api<{access:string;profile:PlayerProfile}>('/api/refresh',{}).then(async result=>{useMultiplayer.setState({profile:result.profile});await realtime.connect(result.access);}).catch(()=>{});}catch(e){s.setError(errorText(e));}const timer=setInterval(()=>{if(realtime.status==='connected')realtime.send('ping',{at:Date.now()});},5000);return()=>clearInterval(timer);},[]);
+ return <><VoiceAudio/>
   {s.room&&s.status!=='connected'&&<div className="network-recovery" role="status"><WifiOff size={18}/>{s.status==='reconnecting'?'Reconnecting… Your place is reserved briefly.':'Connection unavailable. Reconnect or sign in to resume.'}<button onClick={()=>s.open('profile')}>Account</button></div>}
   {s.panel&&<MultiplayerPanel/>}</>;
 }
@@ -61,3 +63,17 @@ function MultiplayerPanel(){
  </div></Dialog>;
 }
 function RoomList({rooms,busy,join}:{rooms:RoomInfo[];busy:boolean;join:(room:RoomInfo)=>void}){return <div className="room-list">{rooms.length===0?<p>No discoverable rooms yet. Create one or invite a real friend.</p>:rooms.map(r=><article className="online-row" key={r.id}><span><strong>{r.name}</strong><small>{WORLDS[r.world].name} · {r.topic} · {r.mode} · {r.count}/{r.capacity} · {r.privacy}</small></span><button disabled={busy||r.count>=r.capacity||r.status!=='waiting'} onClick={()=>join(r)}>Join room</button></article>)}</div>;}
+
+export function HubActions(){
+ const s=useMultiplayer(),voice=useRoomVoice();
+ const competitive=s.room?.mode==='arena'||s.room?.mode==='championship';
+ return <div className="hub-actions" onClick={e=>{
+   if((e.target as Element).closest('button'))useGame.getState().setPanel(null);
+ }}>
+  {!competitive&&!nexusRoom(s.room)&&<>
+   <button onClick={()=>useAdventure.setState({board:true})}>MISSIONS · J</button>
+   <button onClick={()=>useLearning.setState({open:true})}>NEX LAB · L</button>
+  </>}
+ <span className={s.status==='connected'?'network-connected':''}>{s.status==='connected'?<Wifi size={14}/>:<WifiOff size={14}/>} {s.profile?`${s.profile.username} · LV ${s.profile.level} · ${s.profile.xp} XP`:'SOLO READY · ONLINE CO-OP'}</span>{(['nexus','study','rooms','squad','friends','community','profile'] as OnlineTab[]).map(tab=><button key={tab} data-online-tab={tab} onClick={()=>s.open(tab)}>{labels[tab]}</button>)}<button onClick={()=>useArenaView.setState({lobby:true})}>ALGOARENA</button><button className="championship-nav" onClick={openChampionships}>CHAMPIONSHIPS</button>{privateRoomVoice(s.room)&&<><button onClick={()=>s.open('voice')}>VOICE</button>{voice.status==='joined'&&<button aria-label={voice.micMuted?'Unmute microphone':'Mute microphone'} aria-pressed={voice.micMuted} onClick={()=>roomVoice.muteMicrophone(!voice.micMuted)}>{voice.micMuted?'MIC OFF':'MIC ON'}</button>}</>}{s.room&&<><button aria-label="Open squad chat" onClick={()=>s.open('chat')}><MessageSquare size={14}/>CHAT</button>{!nexusRoom(s.room)&&<button onClick={()=>s.open(s.room?.activity==='study'?'study':'mission')}>TEAM</button>}</>}
+ </div>;
+}

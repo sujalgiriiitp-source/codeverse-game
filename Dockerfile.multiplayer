@@ -4,6 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY tsconfig.json tsconfig.server.json ./
 COPY scripts ./scripts
+COPY extension/identity.json ./extension/identity.json
 COPY server ./server
 COPY src ./src
 RUN npm run build:server

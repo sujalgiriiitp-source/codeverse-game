@@ -1,0 +1,152 @@
+/* Keep the world visible between the mission rail and the launch bar. */
+.lobby-ui{overflow:auto;pointer-events:auto}
+.lobby-header{height:clamp(62px,10dvh,92px);flex-shrink:0}
+.lobby-main{min-height:405px;padding:0}
+.hero-copy{padding:0}
+.hero-copy h1{font-size:clamp(40px,min(4.6vw,6.7vh),78px);margin:14px 0}
+.mode-switch{margin-top:18px;background:#0b1d28cc}
+.mode-switch button{padding-block:clamp(10px,1.5vh,18px);color:#bdd1d3}
+.mode-switch button>span{font-size:12px}
+.mode-switch button[aria-pressed=false]>svg:last-child{visibility:hidden}
+.hero-copy .mission-count,.header-right .profile{display:none}
+.lobby-header .online-entry{padding:10px 15px;border:1px solid #81d1d589;background:#0b222ebf;color:#aefff0;font-size:12px;font-weight:700;letter-spacing:1px}
+.lobby-footer{background:linear-gradient(0deg,#081620e0,transparent)}
+.world-card{background:#0c1c26bf}
+.world-card small,.launch-area>span,.lobby-bottom button,.lobby-bottom>span{font-size:9px;color:#acc4c6}
+.world-card strong{font-size:15px}
+.lobby-bottom{min-height:40px}
+.brief-card{background:#0d202bd9}
+.brief-content p,.brief-details span{font-size:12px}
+.hub-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.hub-actions>span{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:12px;padding:8px 0;color:#9edbda}
+.hub-actions button{border:1px solid #385561;background:#172d36;border-radius:5px;padding:12px 6px;min-height:44px;font-size:12px;font-weight:700;letter-spacing:1px}
+.hub-actions button:hover,.hub-actions button:focus-visible{background:#284952;color:var(--accent)}
+.hub-actions [data-online-tab=rooms]{color:var(--accent);border-color:#b2d870}
+.waypoint{position:absolute;top:74px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;background:#081922de;color:var(--accent);font-size:13px;font-weight:700;letter-spacing:1px;border:1px solid #a8da8e77;border-radius:18px;padding:6px 13px}
+.game-ui .combat-buffs{top:112px}
+.screen-playing .toast{top:155px;max-width:36%;text-align:center}
+.game-ui .objective-card p{font-size:13px}
+.game-ui .objective-card h3{font-size:19px}
+.game-ui .nex-hud{bottom:155px}
+.game-ui .combat-console{background:#081a25e6}
+.game-ui .weapon-rack button:disabled{opacity:.65}
+.game-ui .weapon-rack button:disabled.equipped{border-color:#375059;background:transparent}
+@media(max-width:1080px){
+ .brief-card{display:none}
+ .game-ui .nex-hud{display:none}
+ .game-ui .quick-inventory{display:none}
+ .lobby-header nav button:last-child{display:none}
+ .screen-playing .toast{top:28%;max-width:46%}
+}
+@media(max-width:800px){
+ .lobby-ui{padding-inline:16px;background:linear-gradient(0deg,#091924 10%,transparent 44%)}
+ .lobby-main{display:flex;min-height:365px}
+ .lobby-header{gap:8px}
+ .lobby-header nav{display:flex;margin-left:auto}
+ .lobby-header nav button.nav-active{display:block;font-size:10px;letter-spacing:.8px}
+ .lobby-header nav button:not(.nav-active),.header-right .online-entry,.hero-copy>p{display:none}
+ .hero-copy h1{font-size:clamp(30px,8vw,40px);margin:10px 0 24px}
+ .hero-copy .eyebrow{font-size:9px}
+ .mode-switch{width:min(53vw,270px)}
+ .mode-switch button,.mode-switch button.mode-active{padding:12px 8px;gap:7px}
+ .mode-switch button>span{font-size:10px;letter-spacing:.3px}
+ .mode-switch button>svg:last-child{display:none}
+ .mode-switch small{font-size:9px}
+ .mode-switch button>svg:first-child{width:16px}
+ .lobby-footer{padding:12px 0;gap:12px}
+ .world-card{padding:6px;gap:2px;min-width:0}
+ .world-card small{font-size:7px;letter-spacing:.2px}
+ .world-card strong{font-size:12px}
+ .world-card>svg{display:none}
+ .lobby-bottom>span,.lobby-bottom button{font-size:8px}
+ .lobby-bottom>span i{display:none}
+ .game-header{padding:0 12px;gap:6px}
+ .game-header .brand>span,.game-location small{display:none}
+ .game-header .game-location{position:static;transform:none;font-size:10px;letter-spacing:.5px}
+ .game-ui .hud-buttons{gap:5px}
+ .game-ui .hud-buttons .icon-button{width:36px;height:38px}
+ .game-ui .objective-card p{font-size:11px}
+ .game-ui .objective-card h3{font-size:15px}
+ .game-ui .objective-card{max-width:55vw}
+ .game-ui .waypoint{top:225px}
+ .game-ui .combat-buffs{top:263px}
+ .screen-playing .toast{top:36%;max-width:90%;width:max-content;font-size:11px;padding:8px 12px}
+}
+@media(pointer:coarse),(max-width:800px){
+ .game-ui .touch-controls{display:block;position:absolute;inset:0;pointer-events:none}
+ .game-ui .desktop-controls,.game-ui .swipe-hint,.game-ui .quick-inventory,.game-ui .nex-hud,.game-ui .combat-abilities,.game-ui .energy-readout{display:none}
+ .app .game-ui .touch-actions{display:grid;grid-template-columns:repeat(3,44px);gap:6px;bottom:max(20px,env(safe-area-inset-bottom));right:12px;max-width:none}
+ .app .game-ui .touch-actions button{width:44px;height:44px;grid-column:auto;grid-row:auto;border-radius:12px;font-size:7px;letter-spacing:.2px;background:#0b2434db}
+ .app .game-ui .touch-actions .attack-action{background:#933f31ed}
+ .app .game-ui .touch-actions .touch-interact{background:#48632fee}
+ .app .game-ui .joystick{width:104px;height:104px;left:20px;bottom:max(32px,env(safe-area-inset-bottom))}
+ .app .game-ui .status-bar{bottom:153px;left:12px;width:min(42vw,185px)}
+ .app .game-ui .status-avatar{display:none}
+ .app .game-ui .combat-console{bottom:231px;left:12px;width:min(45vw,220px);max-width:none;transform:none;padding:5px}
+ .game-ui .weapon-readout{font-size:8px;gap:4px}
+ .game-ui .weapon-readout strong{font-size:9px}
+ .game-ui .weapon-readout span{font-size:8px}
+ .game-ui .weapon-rack button{font-size:7px;padding:3px 0;min-height:32px}
+ .game-ui .weapon-rack button span,.game-ui .weapon-rack kbd{display:none}
+ .app .game-ui .interact-prompt{bottom:42%;max-width:90%;width:max-content;font-size:11px;padding:8px 12px}
+}
+@media(max-height:700px){
+ .hero-copy>p,.brief-card,.lobby-bottom>span{display:none}
+ .lobby-main{min-height:300px}
+ .hero-copy h1{font-size:32px;margin:7px 0}
+ .mode-switch{margin-top:8px}
+ .mode-switch button,.mode-switch button.mode-active{padding-block:7px}
+ .lobby-footer{padding:10px 0}
+ .lobby-bottom{min-height:32px;height:32px}
+ .lobby-bottom button:last-child{display:flex}
+}
+@media(max-height:700px) and (orientation:portrait){
+ .game-ui .waypoint{top:185px}
+ .game-ui .combat-buffs{display:none}
+ .app .game-ui .combat-console{bottom:213px}
+ .app .game-ui .interact-prompt{bottom:46%;left:70%;max-width:55%}
+}
+@media(max-height:550px) and (orientation:landscape){
+ .lobby-header{height:46px}
+ .lobby-main{min-height:196px;display:flex}
+ .lobby-footer{flex-direction:row;gap:12px;align-items:center}
+ .launch-area{width:30%;min-width:155px}
+ .launch-area>span,.hero-copy .eyebrow,.mode-switch small,.world-card small{display:none}
+ .hero-copy h1{font-size:23px;line-height:1;margin:4px 0}
+ .mode-switch{width:200px;margin:6px 0}
+ .mode-switch button,.mode-switch button.mode-active{padding-block:6px}
+ .world-card{height:43px;flex:1;width:auto}
+ .game-header{height:46px}
+ .app .game-ui .objective-card,.app .game-ui .minimap-panel{top:50px}
+ .game-ui .objective-card{width:29%;padding:7px}
+ .game-ui .objective-card p,.game-ui .objective-card .tiny-label,.game-ui .combat-buffs,.game-ui .minimap-panel small,.game-ui .minimap-panel>div{display:none}
+ .game-ui .objective-card h3{font-size:12px;margin:0}
+ .app .game-ui .minimap-panel{width:84px;padding:3px;right:12px}
+ .game-ui .waypoint{top:48px}
+ .screen-playing .toast{top:24%;max-width:42%}
+ .app .game-ui .combat-console{bottom:10px;width:190px;left:50%;transform:translateX(-50%)}
+ .app .game-ui .status-bar{bottom:10px;left:12px;width:140px}
+ .app .game-ui .joystick{bottom:85px;width:88px;height:88px}
+ .app .game-ui .touch-actions{bottom:10px;right:10px}
+ .app .game-ui .interact-prompt{bottom:28%;left:50%;max-width:40%}
+}
+@media(prefers-reduced-motion:reduce){.lobby-ui *,.game-ui *{transition:none!important;animation:none!important}}
+.screen-playing .toast{bottom:auto;height:auto}
+@media(max-width:800px){
+ .game-ui .combat-buffs{top:210px;left:12px;transform:none;max-width:33vw;justify-content:flex-start}
+ .game-ui .waypoint{top:214px}
+ .game-ui .weapon-readout svg{display:none}
+}
+@media(max-height:550px) and (orientation:landscape){
+ .game-ui .waypoint{top:48px}
+ .app .game-ui .touch-actions{grid-template-columns:repeat(4,44px)}
+ .app .game-ui .combat-console{width:165px}
+}
+@media(min-width:801px) and (max-width:1160px){
+ .world-card{padding:6px;gap:6px}
+ .world-card small{font-size:7px;letter-spacing:.3px}
+ .world-card strong{font-size:12px}
+}
+@media(max-width:800px) and (orientation:portrait){
+ .app .game-ui .combat-console{left:auto;right:12px}
+}

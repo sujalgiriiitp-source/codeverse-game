@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Float,Grid,Sparkles} from '@react-three/drei';
-import {CanvasTexture,Group,InstancedMesh,Object3D,SRGBColorSpace,Vector3} from 'three';
+import {CanvasTexture,Color,Group,InstancedMesh,Object3D,SRGBColorSpace,Vector3} from 'three';
 import {BUILDINGS,DEPOT_WALLS,ITEM_INFO,challengesForMode,lootForMode,type Building,type MissionId,type V3} from '../game/world';
 import {onlineBridge} from '../network/bridge';
 import {useGame} from '../game/store';
@@ -38,9 +38,17 @@ function CityBuilding({b}:{b:Building}){
 }
 function Windows({adventure=false}:{adventure?:boolean}){
   const ref=useRef<InstancedMesh>(null);
-  const positions=useMemo(()=>BUILDINGS.flatMap(b=>Array.from({length:Math.floor(b.h/1.7)},(_,row)=>Array.from({length:Math.floor(b.w/1.8)},(_,col)=>new Vector3(b.x-b.w/2+1+col*1.8,1.3+row*1.7,b.z+b.d/2+.025))).flat().filter(p=>(b.id!=='archive-west'||Math.abs(p.x-b.x)>1.6||p.y>4.5)&&(!adventure||b.id!=='join-tower'||p.y>=6))),[]);
-  useEffect(()=>{if(!ref.current)return;const dummy=new Object3D();positions.forEach((p,i)=>{dummy.position.copy(p);dummy.updateMatrix();ref.current!.setMatrixAt(i,dummy.matrix);});ref.current.instanceMatrix.needsUpdate=true;},[positions]);
-  return <instancedMesh ref={ref} args={[undefined,undefined,positions.length]} frustumCulled={false}><boxGeometry args={[.65,.60,.035]}/><meshBasicMaterial color="#8caba5" transparent opacity={.45}/></instancedMesh>;
+  const positions=useMemo(()=>BUILDINGS.flatMap(b=>Array.from({length:Math.floor(b.h/1.7)},(_,row)=>Array.from({length:Math.floor(b.w/1.8)},(_,col)=>new Vector3(b.x-b.w/2+1+col*1.8,1.3+row*1.7,b.z+b.d/2+.025))).flat().filter(p=>(b.id!=='archive-west'||Math.abs(p.x-b.x)>1.6||p.y>4.5)&&(!adventure||b.id!=='join-tower'||p.y>=6))),[adventure]);
+  useEffect(()=>{if(!ref.current)return;const dummy=new Object3D(),light=new Color();
+    positions.forEach((p,i)=>{
+      const value=Math.abs(Math.sin(i*12.98+p.x)*43758)%1;
+      dummy.position.copy(p);dummy.scale.x=value>.7?1.9:1.4;dummy.updateMatrix();
+      ref.current!.setMatrixAt(i,dummy.matrix);
+      ref.current!.setColorAt(i,light.set(value<.38?'#1b354b':value<.55?'#fcd4a3':value<.71?'#6094aa':'#8be3ed'));
+    });
+    ref.current.instanceMatrix.needsUpdate=true;
+    if(ref.current.instanceColor)ref.current.instanceColor.needsUpdate=true;},[positions]);
+  return <instancedMesh ref={ref} args={[undefined,undefined,positions.length]} frustumCulled={false}><boxGeometry args={[.65,.43,.035]}/><meshBasicMaterial/></instancedMesh>;
 }
 function Gate(){
   const solved=useGame(s=>onlineBridge.isActive()||s.mode==='combat'||s.solved.includes('primary'));
@@ -115,6 +123,10 @@ export function City({adventure=false}:{adventure?:boolean}){
     <mesh rotation={[-Math.PI/2,0,0]} receiveShadow><planeGeometry args={[170,170]}/><meshStandardMaterial color="#18262c" roughness={.88}/></mesh>
     <Grid position={[0,.012,0]} args={[90,90]} cellSize={2} sectionSize={10} cellColor="#34454a" sectionColor="#4e6b6d" cellThickness={.5} sectionThickness={.8} fadeDistance={55} infiniteGrid={false}/>
     <Box p={[0,.016,-4]} s={[9,.02,53]} color="#28363c"/>
+    {[-1,1].map(side=><group key={side}>
+      <Box p={[4.36*side,.032,-4]} s={[.075,.012,53]} color="#50c9d4" emissive/>
+      <Box p={[4.1*side,.032,-4]} s={[.03,.012,53]} color="#62929e" emissive/>
+    </group>)}
     <Box p={[0,.028,-10]} s={[53,.02,5]} color="#29383d"/>
     {Array.from({length:12},(_,i)=><Box key={i} p={[0,.04,20-i*4]} s={[.10,.02,1.6]} color="#647d73" emissive/>)}
     {BUILDINGS.filter(b=>!adventure||b.id!=='join-tower').map(b=><CityBuilding key={b.id} b={b}/>)}<Windows adventure={adventure}/><Gate/><Gardens/>

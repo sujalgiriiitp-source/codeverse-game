@@ -10,6 +10,8 @@ up together.
 
 Built by [Sujal Giri](https://github.com/sujalgiriiitp-source).
 
+[Read the engineering roadmap, device budgets and release checklist](docs/CODEVERSE_ROADMAP.md)
+
 ## Play
 
 - **Live now (solo):** https://codeverse-game-smoky.vercel.app/
@@ -56,7 +58,7 @@ npm run dev
 ```
 
 Open http://localhost:5173 in two separate browser profiles. Under
-**Profile**, set the backend to `http://localhost:8080` and create a
+**Game Hub → Profile**, set the backend to `http://localhost:8080` and create a
 separate account in each profile (passwords need at least 12 characters).
 Create a room in one profile and join from the other.
 

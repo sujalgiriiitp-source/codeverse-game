@@ -9,7 +9,7 @@ import {CHALLENGES,COMBAT_CHALLENGES,COMBAT_LOOT,ITEM_INFO,LOOT,SPAWN,challenges
 import {activateSpeed,beginRevive,createCombat,equipWeapon,rechargeShield,recoverCheckpoint,reloadWeapon,restoreOperations,rewardConcept,unlockWeapon,useEMP} from './combat/engine';
 import type {CombatState,Difficulty,OperationId,WeaponId} from './combat/types';
 export type Screen='lobby'|'playing'|'complete';
-export type Panel='inventory'|'guide'|'settings'|'progress'|'future'|'help'|null;
+export type Panel='hub'|'inventory'|'guide'|'settings'|'progress'|'future'|'help'|null;
 export type GameMode='learning'|'combat';
 export const SAVE_KEY='codeverse-progress-v1';
 export const COMBAT_SAVE_KEY='codeverse-combat-v2';
@@ -77,13 +77,23 @@ interface State {
   publishCombat:()=>void;equip:(id:WeaponId)=>void;reload:()=>void;special:()=>void;defense:()=>void;selfRevive:()=>void;recover:()=>void;
   setQuality:(q:'high'|'medium'|'low')=>void;toggleMute:()=>void;
 }
+export function canRecharge(s:State){
+  return s.world==='dbms'&&s.mode==='combat'&&s.solved.includes('index')&&
+    s.combat.operations[2].status==='ready'&&s.combat.collected>=3&&
+    !s.inventory.boost&&s.combat.player.speedUntil<=s.combat.time&&
+    distanceXZ(s.position,missionById('index').position)<4;
+}
 export const useGame=create<State>((set,get)=>({
   world:initialUniverse.selected,universe:initialUniverse,activePuzzle:null,
   adventureSession:false,screen:'lobby',mode:'combat',difficulty:'easy',combat:hydrateCombat(initialSave,'easy'),combatRevision:0,combatCompleted:0,lastCombatEvent:0,
   panel:null,position:[...SPAWN],solved:initialSave?.solved??[],collected:initialSave?.collected??[],inventory:initialSave?.inventory??emptyInventory(),health:100,shield:initialSave?.shield??0,boostUntil:0,
   activeChallenge:null,feedback:'',answerCorrect:false,selectedAnswer:null,hintVisible:false,paused:false,toast:null,
-  quality:typeof matchMedia!=='undefined'&&matchMedia('(pointer: coarse)').matches?'low':'high',muted:true,hasSave:!!initialSave,session:0,
-  selectWorld:(world)=>{if(get().screen!=='lobby')return;set({world,universe:{...get().universe,selected:world}});},
+  quality:typeof matchMedia!=='undefined'&&matchMedia('(pointer: coarse)').matches?'low':'high',muted:true,hasSave:initialUniverse.selected==='dbms'?!!initialSave:!!initialUniverse.snapshots[initialUniverse.selected],session:0,
+  selectWorld:(world)=>{
+    if(get().screen!=='lobby')return;
+    const {universe,mode}=get();
+    const saved=world==='dbms'?(mode==='combat'?readCombatSave():readSave()):universe.snapshots[world];
+    set({world,hasSave:!!saved,universe:{...universe,selected:world}});},
   startWorld:(fresh=false,mode=get().mode)=>{
     const s=get();if(s.world==='dbms'){s.start(fresh,mode);return;}
     const u=s.universe,snapshot=u.snapshots[s.world],c=createCombat(s.difficulty,s.world);applyGear(c,u);
@@ -92,7 +102,7 @@ export const useGame=create<State>((set,get)=>({
     for(const e of c.enemies)if(snapshot?.killed.includes(e.id)){e.state='dead';e.health=0;}
     set({screen:'playing',mode,combat:c,position:[...spawn],inventory:{...s.inventory,...u.gear?.inventory},collected:snapshot?.collected??[],solved:[],
       activePuzzle:null,activeChallenge:null,panel:null,paused:false,health:c.player.health,shield:c.player.shield,boostUntil:0,combatCompleted:0,lastCombatEvent:0,combatRevision:0,session:s.session+1});
-    s.notify(`Welcome to ${WORLDS[s.world].name}. Nex is offline and rule-based. Visit a glowing learning site.`);get().save();
+    s.notify(`${WORLDS[s.world].name} · Follow the direction marker to your next objective.`);get().save();
   },
   openPuzzle:(id)=>{const s=get(),site=getSite(id);if(s.screen!=='playing'||s.world!==site.world||distanceXZ(s.position,site.position)>7||s.paused||s.panel||s.mode==='combat'&&s.combat.player.status!=='alive')return;
     set({activePuzzle:id,universe:{...s.universe,puzzles:{...s.universe.puzzles,[id]:s.universe.puzzles[id]??createPuzzle(id)}}});},
@@ -116,14 +126,14 @@ export const useGame=create<State>((set,get)=>({
     if(get().world!=='dbms'){get().startWorld(fresh,mode);return;}
 
     const saved=fresh?null:mode==='combat'?readCombatSave():readSave(),combat=hydrateCombat(mode==='combat'?saved as CombatSaved:null,get().difficulty);
-    if(!fresh){const u=migrateLegacyProgress(get().universe,mode==='combat'?saved as CombatSaved:null);set({universe:u});applyGear(combat,u);}
+    if(!fresh||mode==='learning'){const u=migrateLegacyProgress(get().universe,mode==='combat'?saved as CombatSaved:null);set({universe:u});applyGear(combat,u);}
     set({activePuzzle:null,mode,combat,combatRevision:0,combatCompleted:combat.operations.filter(o=>o.status==='complete').length,lastCombatEvent:0,
       screen:'playing',panel:null,paused:false,position:mode==='combat'?[...combat.player.position]:[...SPAWN],activeChallenge:null,
-      solved:saved?.solved??[],collected:saved?.collected??[],inventory:!fresh&&get().universe.gear?{...get().universe.gear!.inventory}:saved?.inventory??emptyInventory(),health:100,shield:combat.player.shield,boostUntil:0,
-      session:get().session+1,feedback:'',toast:{message:mode==='combat'?'Combat Operations online. Collect your Energy Blaster near the landing zone.':'Welcome to DBMS City. Find loot, then follow the green beacon.',at:Date.now()}});
+      solved:saved?.solved??[],collected:saved?.collected??[],inventory:!fresh&&get().universe.gear?{...get().universe.gear!.inventory}:saved?.inventory??emptyInventory(),health:100,shield:mode==='learning'?(saved?.shield??0):combat.player.shield,boostUntil:0,
+      session:get().session+1,feedback:'',toast:{message:mode==='combat'?combat.player.owned.length?'Combat checkpoint restored.':'Press E or tap Interact to collect your blaster.':'Welcome to DBMS City. Find loot, then follow the green beacon.',at:Date.now()}});
     get().save();
   },
-  setMode:(mode)=>{if(get().screen!=='lobby')return;const saved=mode==='combat'?readCombatSave():readSave();set({mode,hasSave:!!saved,solved:saved?.solved??[],collected:saved?.collected??[],inventory:saved?.inventory??emptyInventory()});},
+  setMode:(mode)=>{if(get().screen!=='lobby')return;const saved=mode==='combat'?readCombatSave():readSave();set({mode,hasSave:get().world==='dbms'?!!saved:!!get().universe.snapshots[get().world],solved:saved?.solved??[],collected:saved?.collected??[],inventory:saved?.inventory??emptyInventory()});},
   setDifficulty:(difficulty)=>{if(get().screen==='lobby')set({difficulty});},
   toLobby:()=>{if(adventureBridge.active()){adventureBridge.leave();return;}if(onlineBridge.isActive()){onlineBridge.leave();return;}get().save();set({screen:'lobby',panel:null,paused:false,activeChallenge:null,activePuzzle:null});},
   setPanel:(panel)=>set({panel}),setPaused:(paused)=>set({paused}),updatePosition:(position)=>{if(get().mode==='combat')get().combat.player.position=[...position];set({position});},
@@ -151,7 +161,14 @@ export const useGame=create<State>((set,get)=>({
       if(distanceXZ(s.position,[0,0,-30])<3.5){s.finish();return;}s.notify('Approach a learning beacon. Interact with a block to manipulate it, or open its workbench at the center.');return;
     }
     const c=challengesForMode(s.mode).find(c=>distanceXZ(s.position,c.position)<4);
-    if(c){s.openChallenge(c.id);return;}
+    if(c){
+      if(c.id==='index'&&!onlineBridge.isActive()&&canRecharge(s)){
+        activateSpeed(s.combat);
+        s.notify('Boost recharged · Run north to extraction!');
+        s.publishCombat();
+      }else s.openChallenge(c.id);
+      return;
+    }
     if(distanceXZ(s.position,[0,0,-29])<4){s.finish();return;}
     s.notify('Move closer to a loot cache, glowing terminal or extraction beacon.');
   },
@@ -212,7 +229,7 @@ export const useGame=create<State>((set,get)=>({
   save:()=>{if(adventureBridge.active()){adventureBridge.save();return;}if(onlineBridge.isActive())return;const s=get();try{
     const base={solved:s.solved,collected:s.collected,inventory:s.inventory,health:s.health,shield:s.shield};
     if(s.world==='dbms')localStorage.setItem(s.mode==='combat'?COMBAT_SAVE_KEY:SAVE_KEY,JSON.stringify(s.mode==='combat'?{...base,version:2,owned:s.combat.player.owned,completed:s.combat.operations.filter(o=>o.status==='complete').map(o=>o.id),energy:s.combat.player.energy,magazine:s.combat.player.magazine,reserve:s.combat.player.reserve}:{...base,version:1}));
-    const p=s.combat.player,u={...s.universe,selected:s.world,gear:{inventory:{...s.inventory},owned:[...p.owned],energy:p.energy,magazine:p.magazine,reserve:p.reserve,shield:s.mode==='combat'?p.shield:s.shield},snapshots:{...s.universe.snapshots,[s.world]:{collected:[...s.collected],position:[...s.position] as V3,health:s.health,killed:s.combat.enemies.filter(e=>e.state==='dead').map(e=>e.id)}}};
+    const p=s.combat.player,u={...s.universe,selected:s.world,gear:{inventory:{...s.inventory},owned:[...p.owned],energy:p.energy,magazine:p.magazine,reserve:p.reserve,shield:s.mode==='combat'?p.shield:(s.universe.gear?.shield??0)},snapshots:{...s.universe.snapshots,[s.world]:{collected:[...s.collected],position:[...s.position] as V3,health:s.health,killed:s.combat.enemies.filter(e=>e.state==='dead').map(e=>e.id)}}};
     localStorage.setItem(UNIVERSE_SAVE_KEY,JSON.stringify(u));set({hasSave:true,universe:u});
   }catch{s.notify('Local saving is unavailable in this browser. This session still works.');}},
   finish:()=>{if(onlineBridge.isActive()){onlineBridge.action('finish');return;}const s=get();if(s.world!=='dbms'){

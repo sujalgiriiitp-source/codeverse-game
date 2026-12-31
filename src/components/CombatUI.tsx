@@ -8,7 +8,11 @@ import type {WeaponId} from '../game/combat/types';
 export const CONCEPT_REWARDS={primary:'Defensive shield · 50 shield now; F recharges it for 15 energy',join:'Logic Pulse · weapon slot 3, 18 energy per shot',index:'Speed Boost · one earned charge; activate from inventory',normalization:'Normalization barrier · 12 seconds of protection'};
 
 export function CombatMissionCard(){
-  const c=useGame(s=>s.combat);useGame(s=>s.combatRevision);const objective=currentObjective(c);
+  const c=useGame(s=>s.combat);useGame(s=>s.combatRevision);const charges=useGame(s=>s.inventory.boost),objective=currentObjective(c);
+  if(c.operations[2].status==='ready'&&c.solved.includes('index')){
+    if(c.collected<3)objective.text='Collect three caches before activating the escape boost.';
+    else if(!charges&&c.player.speedUntil<=c.time)objective.text='Return to Index Garden and interact to recharge your escape boost.';
+  }
   return <section className="objective-card combat-objective"><div className="tiny-label">COMBAT OPERATION <span>{c.operations.filter(o=>o.status==='complete').length} / 3</span></div><h3>{objective.title}</h3><p>{objective.text}</p><strong className="operation-progress">{objective.progress}</strong>{c.operations[0].status==='active'&&<div className="terminal-status">DATABASE INTEGRITY <b>{c.terminalHealth}%</b><div><i style={{width:`${c.terminalHealth}%`}}/></div></div>}</section>;
 }
 export function CombatConsole(){
@@ -17,8 +21,8 @@ export function CombatConsole(){
   return <>
     <div className={`combat-reticle ${c.time-p.shotAt<.12?'firing':''}`} aria-hidden="true"><i/><i/><i/><i/></div>
     <div className={`damage-vignette ${c.time-p.hurtAt<.28?'visible':''}`} aria-hidden="true"/>
-    <div className="combat-console"><div className="weapon-readout"><Crosshair size={17}/><strong>{p.owned.length?WEAPONS[p.weapon].name:'COLLECT A WEAPON'}</strong><span>{p.weapon==='plasma'?`${p.magazine} / ${p.reserve}`:p.weapon==='logic'?`${Math.floor(p.energy/18)} PULSES`:'∞ BOLTS'}</span></div>
-      <div className="weapon-rack" aria-label="Equip weapon">{(['blaster','plasma','logic'] as WeaponId[]).map((w,i)=><button key={w} className={p.weapon===w?'equipped':''} disabled={!p.owned.includes(w)||p.status!=='alive'} onClick={()=>s.equip(w)} aria-pressed={p.weapon===w} aria-label={`Equip ${WEAPONS[w].name}`}><kbd>{i+1}</kbd>{w==='logic'?'LOGIC':w.toUpperCase()}{!p.owned.includes(w)&&<span>LOCKED</span>}</button>)}</div>
+    <div className="combat-console"><div className="weapon-readout"><Crosshair size={17}/><strong>{p.owned.length?WEAPONS[p.weapon].name:'COLLECT A WEAPON'}</strong><span>{!p.owned.length?'':p.weapon==='plasma'?`${p.magazine} / ${p.reserve}`:p.weapon==='logic'?`${Math.floor(p.energy/18)} PULSES`:'∞ BOLTS'}</span></div>
+      <div className="weapon-rack" aria-label="Equip weapon">{(['blaster','plasma','logic'] as WeaponId[]).map((w,i)=><button key={w} className={p.owned.includes(w)&&p.weapon===w?'equipped':''} disabled={!p.owned.includes(w)||p.status!=='alive'} onClick={()=>s.equip(w)} aria-pressed={p.owned.includes(w)&&p.weapon===w} aria-label={`Equip ${WEAPONS[w].name}`}><kbd>{i+1}</kbd>{w==='logic'?'LOGIC':w.toUpperCase()}{!p.owned.includes(w)&&<span>LOCKED</span>}</button>)}</div>
       <div className="energy-readout"><span>ABILITY ENERGY</span><div><i style={{width:`${p.energy}%`}}/></div><b>{Math.floor(p.energy)} / 100</b></div>
       <div className="combat-abilities"><button disabled={p.weapon!=='plasma'||!!reload||p.reserve===0||p.magazine===12} onClick={s.reload} aria-label="Reload plasma rifle"><RotateCcw size={14}/>{reload?`RELOAD ${reload.toFixed(1)}s`:'R · RELOAD'}</button><button disabled={(!s.solved.includes('primary')&&!c.shieldUnlocked)||p.shield>=50||p.energy<15||p.shieldReadyAt>c.time} onClick={s.defense} aria-label="Activate defensive shield"><Shield size={14}/>F · SHIELD {p.shieldReadyAt>c.time?Math.ceil(p.shieldReadyAt-c.time)+'s':''}</button><button disabled={c.empUnlocked===false||p.energy<40||p.empReadyAt>c.time} onClick={s.special} aria-label="Activate EMP shockwave"><Zap size={14}/>Q · EMP {p.empReadyAt>c.time?Math.ceil(p.empReadyAt-c.time)+'s':''}</button></div>
     </div>
