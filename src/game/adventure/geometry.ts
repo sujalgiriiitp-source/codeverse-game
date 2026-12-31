@@ -3,6 +3,19 @@ import {terrainHeight} from '../universe/surfaces';
 import type {Collider,V3} from '../world';
 import {adventureMission} from './catalog';
 export interface AdventureGeometry {mission?:string;routeOpen:boolean}
+// Mesh dimensions shared by rendering and foot contact. Player collision
+// continues to use the continuous navigation surfaces below.
+export const TOWER_RAMP = {
+  center: [14.25,1.48,-23] as V3,
+  size: [2.5,.15,Math.sqrt(45)] as V3,
+  pitch: Math.atan(.5),
+};
+export const TOWER_FLOOR = {id:'adv-tower-upper-floor',x:18.4,z:-26.2,w:6.2,d:4.4,h:.15,minY:2.8,walkSurface:true};
+const array = adventureMission('array-rescue')!;
+export const ARRAY_BRIDGE = {
+  center: [array.core[0],array.core[1]+.12,(array.terminal[2]+array.core[2])/2] as V3,
+  size: [4,.24,4.3] as V3,
+};
 export const TOWER_WALLS:Collider[]=[
  {id:'adv-tower-upper-shell',x:17,z:-24,w:9,d:9,h:16,minY:6},
  {id:'adv-tower-west',x:12.5,z:-24,w:.3,d:9,h:6,minY:0},
@@ -10,7 +23,7 @@ export const TOWER_WALLS:Collider[]=[
  {id:'adv-tower-back',x:17,z:-28.5,w:9,d:.3,h:6,minY:0},
  {id:'adv-tower-front-west',x:14,z:-19.5,w:3,d:.3,h:6,minY:0},
  {id:'adv-tower-front-east',x:20,z:-19.5,w:3,d:.3,h:6,minY:0},
- {id:'adv-tower-upper-floor',x:18.4,z:-26.2,w:6.2,d:4.4,h:.15,minY:2.8,walkSurface:true},
+ TOWER_FLOOR,
 ];
 export function routeWall(mission:string):Collider|undefined{const m=adventureMission(mission);if(!m)return;
  return {id:'adv-route-'+mission,x:m.core[0],z:(m.terminal[2]+m.core[2])/2,w:mission==='database-breach'?8.5:mission==='join-infiltration'?6:6,d:.28,h:2.8,minY:m.core[1]};

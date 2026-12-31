@@ -65,6 +65,7 @@ export function createStride(root: Object3D, walk: AnimationClip) {
         action.setEffectiveWeight(pose[key] < .001 ? 0 : pose[key]);
       }
       mixer.update(0);
+      return phase;
     },
     dispose() { mixer.stopAllAction(); mixer.uncacheRoot(root); },
   };

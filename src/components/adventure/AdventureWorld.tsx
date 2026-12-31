@@ -6,7 +6,7 @@ import {Group,Mesh,MeshBasicMaterial} from 'three';
 import {useGame} from '../../game/store';
 import {useAdventure,adventureCommand} from '../../network/adventure-state';
 import {adventureMission,BOSS_NAMES,PORTAL,INDEX_EXIT} from '../../game/adventure/catalog';
-import {mechanismNodePosition,routeWall,TOWER_WALLS,spatialDistance,recordPosition} from '../../game/adventure/geometry';
+import {mechanismNodePosition,routeWall,TOWER_RAMP,TOWER_WALLS,ARRAY_BRIDGE,spatialDistance,recordPosition} from '../../game/adventure/geometry';
 import {useCameraPreferences} from '../../game/camera';
 import {Sign} from '../World';
 import type {V3} from '../../game/world';
@@ -14,7 +14,7 @@ function interactPointer(e:ThreeEvent<PointerEvent>){e.stopPropagation();e.nativ
 function Block({position,size,color='#294452'}:{position:V3;size:V3;color?:string}){return <mesh position={position} castShadow receiveShadow><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={.6} metalness={.4}/></mesh>;}
 function TowerInterior(){return <>
  {TOWER_WALLS.map(w=><Block key={w.id} position={[w.x,(w.minY??0)+w.h/2,w.z]} size={[w.w,w.h,w.d]}/>)}
- <mesh position={[14.25,1.48,-23]} rotation={[Math.atan(.5),0,0]} receiveShadow><boxGeometry args={[2.5,.15,Math.sqrt(45)]}/><meshStandardMaterial color="#526678" roughness={.7}/></mesh>
+ <mesh position={TOWER_RAMP.center} rotation={[TOWER_RAMP.pitch,0,0]} receiveShadow><boxGeometry args={TOWER_RAMP.size}/><meshStandardMaterial color="#526678" roughness={.7}/></mesh>
  <Sign text="JOIN TOWER / RECORDS FLOOR ↑" position={[17,5.5,-19.25]} color="#c4b2ff" scale={.8}/>
  <Sign text="IDENTITY LINKS / RESTORE THE UPPER TERMINAL" position={[18,5.4,-27.8]} color="#c4b2ff" scale={.55}/>
  <Block position={[17,11,-28.5]} size={[1,22,.7]} color="#443f66"/>
@@ -44,7 +44,7 @@ export function AdventureWorld(){
   {view.stage===1&&view.status==='active'&&<group position={mission.entry}><mesh position={[0,.65,0]} onPointerDown={interactPointer} onClick={e=>{e.stopPropagation();if(!busy)void adventureCommand('cache');}}><boxGeometry args={[.75,.75,.75]}/><meshStandardMaterial color="#d5c38b" metalness={.6} roughness={.4} emissive="#a28433" emissiveIntensity={.25}/></mesh><Sign text="FIELD KIT / RARE / EACH PLAYER COLLECTS" position={[0,2.1,0]} color="#f1d594" scale={.4}/></group>}
   {view.stage===2&&!view.event.complete&&<group position={[mission.entry[0]+1.5,mission.entry[1],mission.entry[2]]}><mesh position={[0,.5,0]} onPointerDown={interactPointer} onClick={e=>{e.stopPropagation();void adventureCommand('event');}}><octahedronGeometry args={[.35]}/><meshBasicMaterial color="#75bbff"/></mesh><Sign text="OPTIONAL LOST DATA / +20 SHIELD" position={[0,1.5,0]} scale={.3} color="#75bbff"/></group>}
   {wall&&<mesh ref={door} position={[wall.x,(wall.minY??0)+wall.h/2,wall.z]}><boxGeometry args={[wall.w,wall.h,wall.d]}/><meshStandardMaterial color={view.routeOpen?'#71e6d5':'#5a5477'} emissive={view.routeOpen?'#71e6d5':'#403654'} emissiveIntensity={.3} transparent opacity={.85}/></mesh>}
-  {mission.kind==='array'&&<Block position={[mission.core[0],mission.core[1]+.12,(mission.terminal[2]+mission.core[2])/2]} size={[4,.24,4.3]} color={view.routeOpen?'#72b494':'#243344'}/>}
+  {mission.kind==='array'&&<Block position={ARRAY_BRIDGE.center} size={ARRAY_BRIDGE.size} color={view.routeOpen?'#72b494':'#243344'}/>}
   {mission.kind==='join'&&view.stage===2&&['students','marks'].filter(table=>!view.records.includes(table)).map(table=><group key={table} position={recordPosition(mission.terminal,table)}><mesh position={[0,.6,0]} onPointerDown={interactPointer} onClick={e=>{e.stopPropagation();void adventureCommand('record',{table});}}><boxGeometry args={[.5,.7,.2]}/><meshStandardMaterial color="#dcc1ff" emissive="#9772bd" emissiveIntensity={.4}/></mesh><Sign text={table.toUpperCase()+' / RECOVER RECORDS'} position={[0,1.7,0]} scale={.3} color="#dcc1ff"/></group>)}
   {view.mechanism&&<>
    <mesh position={[mission.terminal[0],mission.terminal[1]+.8,mission.terminal[2]]} onPointerDown={interactPointer} onClick={e=>{e.stopPropagation();if(spatialDistance(position,mission.terminal)<7)useAdventure.setState({terminal:true});}}><cylinderGeometry args={[.6,.75,1.6,6]}/><meshStandardMaterial color="#85dfe6" emissive="#37a4a6" emissiveIntensity={.4}/></mesh>

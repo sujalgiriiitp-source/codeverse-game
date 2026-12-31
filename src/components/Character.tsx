@@ -5,6 +5,11 @@ import {Group,Mesh,MeshStandardMaterial,Quaternion,Vector3} from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import type {Body} from '../game/physics';
 import {avatarPlacement} from '../game/avatar';
+import {createFootIK,remoteIKWeight} from '../game/foot-ik';
+import {FootGround} from '../game/foot-ground';
+import {useGraphics} from '../game/graphicsSettings';
+import {realtime} from '../network/client';
+import {nexusRoom} from '../game/nexus';
 import {createStride} from '../game/stride';
 import {CharacterMachine} from '../game/character-state';
 import {useCameraPreferences} from '../game/camera';
@@ -67,18 +72,22 @@ export function Character({body,lobby=false,avatar:avatarId='explorer',network,n
   const group=useRef<Group>(null),heldWeapon=useRef<Group>(null),machine=useRef(new CharacterMachine()),lastTint=useRef('');
   const stride=useMemo(()=>!lobby&&gltf.animations[0]?createStride(avatar.object,gltf.animations[0]):null,
     [avatar.object,gltf.animations,lobby]);
+  const feet=useMemo(()=>lobby?null:createFootIK(avatar.object,avatar.scale,avatar.offset),[avatar,lobby]);
+  const ground=useMemo(()=>new FootGround(),[]);
   const arms=useMemo(()=>({right:avatar.object.getObjectByName('Skeleton_arm_joint_R'),left:avatar.object.getObjectByName('Skeleton_arm_joint_L__4_')}),[avatar.object]);
   const legs=useMemo(()=>({right:avatar.object.getObjectByName('leg_joint_R_2'),left:avatar.object.getObjectByName('leg_joint_L_2')}),[avatar.object]);
   const legBase=useMemo(()=>({right:legs.right?.quaternion.clone(),left:legs.left?.quaternion.clone()}),[legs]);
   const armBase=useMemo(()=>({right:arms.right?.quaternion.clone(),left:arms.left?.quaternion.clone()}),[arms]);
-  useEffect(()=>{stride?.start();return()=>{stride?.dispose();avatar.object.traverse(n=>{if(n instanceof Mesh)(n.material as MeshStandardMaterial).dispose();});};},[stride,avatar.object]);
+  useEffect(()=>{stride?.start();return()=>{feet?.restore();stride?.dispose();avatar.object.traverse(n=>{if(n instanceof Mesh)(n.material as MeshStandardMaterial).dispose();});};},[feet,stride,avatar.object]);
   useFrame((state,dt)=>{
     const b=body?.current,s=useGame.getState(),c=s.combat,remote=network?.current,down=!lobby&&(remote?remote.status!=='alive':mode==='combat'&&c.player.status!=='alive');
     const p=remote?{...c.player,...remote.pose,status:remote.status,weapon:remote.weapon as typeof c.player.weapon}:c.player,pose=machine.current.update(b,p,c.time,dt,{aim:b?.aiming,interacting:!!p.reviving||!remote&&useAdventure.getState().terminal,victory:!remote&&(s.screen==='complete'||s.adventureSession&&useAdventure.getState().view?.status==='complete'),reducedMotion:useCameraPreferences.getState().reducedMotion});
+    feet?.restore();
     if(arms.right&&armBase.right)arms.right.quaternion.copy(armBase.right);
     if(arms.left&&armBase.left)arms.left.quaternion.copy(armBase.left);
     if(legs.right&&legBase.right)legs.right.quaternion.copy(legBase.right);if(legs.left&&legBase.left)legs.left.quaternion.copy(legBase.left);
-    stride?.update(pose,s.paused||s.panel||s.activeChallenge||s.activePuzzle||down?0:Math.min(dt,.1));
+    const paused=!!(s.paused||s.panel||s.activeChallenge||s.activePuzzle);
+    const phase=stride?.update(pose,paused||down?0:Math.min(dt,.1))??0;
     if(arms.right&&armBase.right)armBase.right.copy(arms.right.quaternion);
     if(arms.left&&armBase.left)armBase.left.copy(arms.left.quaternion);
     if(legs.right&&legBase.right)legBase.right.copy(legs.right.quaternion);if(legs.left&&legBase.left)legBase.left.copy(legs.left.quaternion);
@@ -98,6 +107,16 @@ export function Character({body,lobby=false,avatar:avatarId='explorer',network,n
       if(legs.right)legs.right.rotation.x+=pose.knee;if(legs.left)legs.left.rotation.x+=pose.knee;
       if(remote?.emote==='wave'&&arms.right)arms.right.rotation.z+=-1.4+Math.sin(state.clock.elapsedTime*8)*.3;
       if(remote?.emote==='celebrate'&&!useCameraPreferences.getState().reducedMotion)group.current.position.y+=Math.abs(Math.sin(state.clock.elapsedTime*5))*.15;
+      if(feet){
+        ground.world=s.world;
+        ground.bodyY=b.position[1];
+        ground.flat=!!realtime.snapshot?.arena||nexusRoom(realtime.room);
+        ground.adventure=s.adventureSession?useAdventure.getState().view:null;
+        const distance=state.camera.position.distanceTo(group.current.position);
+        const weight=network?remoteIKWeight(distance,useGraphics.getState().quality):1;
+        feet.update(group.current,b,pose,phase,ground.height,paused?0:dt,
+          remote?.emote==='celebrate'?0:weight);
+      }
       if(heldWeapon.current)heldWeapon.current.visible=!!remote?.armed;
       const color=pose.state==='hurt'?'#ffb6bd':tint;if(color!==lastTint.current){avatar.object.traverse(n=>{if(n instanceof Mesh)(n.material as MeshStandardMaterial).color.set(color);});lastTint.current=color;}
 
