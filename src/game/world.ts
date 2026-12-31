@@ -53,7 +53,12 @@ export const DEPOT_WALLS: Collider[] = [
   {id:'depot-front-left',x:-16,z:17,w:3,d:.4,h:8},
   {id:'depot-front-right',x:-10,z:17,w:3,d:.4,h:8},
 ];
+export const CITY_COVER: Collider[] = [
+  {id:'landing-rail',x:-5.95,z:13,w:2.6,d:.5,h:.88},
+  {id:'landing-crate',x:5.95,z:13,w:2.6,d:1.8,h:1.48},
+];
 export const STATIC_COLLIDERS: Collider[] = [
+  ...CITY_COVER,
   ...BUILDINGS.filter(b=>b.id!=='archive-west'),...DEPOT_WALLS,
   {id:'fence-left',x:-16.5,z:3,w:21,d:0.6,h:5},
   {id:'fence-right',x:16.5,z:3,w:21,d:0.6,h:5},

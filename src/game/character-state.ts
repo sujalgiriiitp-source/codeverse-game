@@ -1,21 +1,22 @@
 import {gait, WALK_SPEED} from './locomotion';
 import type {Body} from './physics';
 import type {CombatPlayer} from './combat/types';
-export type CharacterState='idle'|'walk'|'sprint'|'strafe'|'jump'|'land'|'crouch'|'slide'|'aim'|'shoot'|'reload'|'switch'|'hurt'|'knocked'|'recover'|'pickup'|'interact'|'victory';
+export type CharacterState='idle'|'walk'|'sprint'|'strafe'|'vault'|'mantle'|'jump'|'land'|'crouch'|'slide'|'aim'|'shoot'|'reload'|'switch'|'hurt'|'knocked'|'recover'|'pickup'|'interact'|'victory';
 export interface CharacterPose {state:CharacterState;lean:number;roll:number;lower:number;rightArm:number;leftArm:number;knee:number;speed:number;forward:number;backward:number;left:number;right:number}
 /** One priority selector plus damped additive poses, over the licensed locomotion clip. */
 export class CharacterMachine {
- state:CharacterState='idle';private grounded=true;private landing=0;private lastWeapon='';private switchedUntil=0;
+ state:CharacterState='idle';private grounded=true;private landing=0;private dismount=false;private lastWeapon='';private switchedUntil=0;
  pose:CharacterPose={state:'idle',lean:0,roll:0,lower:0,rightArm:0,leftArm:0,knee:0,speed:0,forward:0,backward:0,left:0,right:0};
  update(body:Body|undefined,p:CombatPlayer,time:number,dt:number,options:{aim?:boolean;interacting?:boolean;victory?:boolean;reducedMotion?:boolean}={}){
   const delta=Math.min(.1,Math.max(0,dt));
   // Learning worlds can have a stopped combat clock.
   this.landing=body?.grounded && !this.grounded ? .22 : Math.max(0,this.landing-delta);
+  if(!body?.grounded)this.dismount=!!body?.traversal;
   this.grounded=body?.grounded??true;
   if(this.lastWeapon&&this.lastWeapon!==p.weapon)this.switchedUntil=time+.35;
   this.lastWeapon=p.weapon;
   const {forward,right,speed,run}=gait(body);
-  this.state=p.status!=='alive'?'knocked':options.victory?'victory':time-p.revivedAt<.8?'recover'
+  this.state=p.status!=='alive'?'knocked':options.victory?'victory':body?.traversal?body.traversal.kind:time-p.revivedAt<.8?'recover'
     :time-p.hurtAt<.24?'hurt':time-p.pickupAt<.6?'pickup':p.reloadUntil>time?'reload'
     :time-p.shotAt<.16?'shoot':this.switchedUntil>time?'switch':body?.sliding?'slide'
     :body&&!body.grounded?'jump':this.landing>0?'land':options.interacting?'interact'
@@ -36,7 +37,11 @@ export class CharacterMachine {
   if(this.state==='crouch'){target.lower=.48;target.lean=.2;target.knee=.7;}
   if(this.state==='slide'){target.lower=.65;target.lean=-.55;target.knee=1;target.speed=0;}
   if(this.state==='jump'){target.knee=.3;target.rightArm=-.25;target.leftArm=.25;target.speed=0;}
-  if(this.state==='land'){target.lower=.18;target.knee=.3;}
+  if(this.state==='land'){
+    // Allow the foot solver to regain weight before the pelvis settles.
+    target.lower=this.dismount ? .1*Math.min(1,(.22-this.landing)*6) : .18;
+    target.knee=.3;
+  }
   if(this.state==='reload'){target.rightArm=-.8;target.leftArm=.75;target.lean=.08;}
   if(this.state==='switch'){target.rightArm=.9;target.leftArm=-.9;}
   if(this.state==='aim'||this.state==='shoot'){target.rightArm=.5;target.leftArm=-.5;target.lean=this.state==='shoot'?-.08:0;}

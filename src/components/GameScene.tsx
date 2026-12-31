@@ -155,25 +155,26 @@ function Player(){
         return terrainHeight(s.world,x,z);
       },!alive?'disabled':armed?'armed':'free');
     }
+    const traversing=!!body.current.traversal;
     input.jump=false;input.slide=false;
     const spectator=realtime.snapshot?.arena?.spectating,p=spectator?(realtime.snapshot?.players.find(p=>p.id===spectator)?.body.position??body.current.position):body.current.position;target.set(p[0],p[1]+(body.current.crouched?1:1.45),p[2]);
-    const prefs=useCameraPreferences.getState(),zoom=input.aim&&prefs.aimCamera?3:input.zoom;
+    const prefs=useCameraPreferences.getState(),zoom=!traversing&&input.aim&&prefs.aimCamera?3:input.zoom;
     desired.set(p[0]+Math.sin(input.yaw)*zoom*Math.cos(input.pitch)+(s.mode==='combat'?Math.cos(input.yaw)*.75:0),p[1]+(body.current.crouched?1.7:2.35)+Math.sin(input.pitch)*zoom,p[2]+Math.cos(input.yaw)*zoom*Math.cos(input.pitch)-(s.mode==='combat'?Math.sin(input.yaw)*.75:0));
     const walls=nexusRoom(realtime.room)?NEXUS_WALLS:realtime.snapshot?.championship?.mode==='coding'?championshipColliders(realtime.snapshot.championship.routeOpen):adventureBridge.walls()??(arena?arenaWalls():realtime.room?worldColliders(s.world,['primary','array','linked'],mode==='combat'):localWalls);
     desired.fromArray(safeCamera(target.toArray(),desired.toArray(),walls));camera.position.lerp(desired,1-Math.exp(-delta*12));
     camera.position.fromArray(safeCamera(target.toArray(),camera.position.toArray(),walls));camera.position.y=Math.max(terrainHeight(s.world,camera.position.x,camera.position.z)+.5,camera.position.y);
     if(!prefs.reducedMotion&&s.mode==='combat'&&s.combat.time-s.combat.player.hurtAt>=0&&s.combat.time-s.combat.player.hurtAt<.2){camera.position.x+=Math.sin(s.combat.time*65)*.045;camera.position.fromArray(safeCamera(target.toArray(),camera.position.toArray(),walls));}
     if(s.mode==='combat'){target.set(camera.position.x-Math.sin(input.yaw)*20*Math.cos(input.pitch),camera.position.y-Math.sin(input.pitch)*20,camera.position.z-Math.cos(input.yaw)*20*Math.cos(input.pitch));s.combat.player.position=p;}
-    const lens=48+(prefs.reducedMotion?0:body.current.running?4:0)-(input.aim&&prefs.aimCamera?6:0);
+    const lens=48+(prefs.reducedMotion?0:body.current.running?4:0)-(!traversing&&input.aim&&prefs.aimCamera?6:0);
     if('fov' in camera&&Math.abs(camera.fov-lens)>.01){
       camera.fov+=(lens-camera.fov)*(1-Math.exp(-delta*9));
       camera.updateProjectionMatrix();
     }
-    camera.lookAt(target);if(online&&input.fire&&alive&&s.mode==='combat'){const d=new Vector3();camera.getWorldDirection(d);realtime.fire(d.toArray());}
+    camera.lookAt(target);if(online&&input.fire&&!traversing&&alive&&s.mode==='combat'){const d=new Vector3();camera.getWorldDirection(d);realtime.fire(d.toArray());}
     clock.current+=delta;if(clock.current>.08){if(s.mode==='learning'||online)s.updatePosition([...p]);clock.current=0;}
-    gl.domElement.dataset.player=JSON.stringify({position:p,heading:body.current.heading,velocity:[body.current.velocityX??0,body.current.velocityZ??0],grounded:body.current.grounded,moving:body.current.moving,running:body.current.running,status:s.mode==='combat'?s.combat.player.status:'alive'});
-  });
-  return dead?null:<Character body={body} avatar={avatar}/>;
+    gl.domElement.dataset.player=JSON.stringify({position:p,traversal:body.current.traversal?.kind,progress:body.current.traversal?.progress,heading:body.current.heading,velocity:[body.current.velocityX??0,body.current.velocityZ??0],grounded:body.current.grounded,moving:body.current.moving,running:body.current.running,status:s.mode==='combat'?s.combat.player.status:'alive'});
+  },-1); // Advance the body before combat and skeleton sampling.
+  return dead?null:<><Character body={body} avatar={avatar}/>{!nexusRoom(realtime.room)&&<CombatWorld body={body}/>}</>;
 }
 function LobbyWorld(){
   const world=useGame(s=>s.world),accent=WORLDS[world].color;
@@ -238,7 +239,7 @@ export function GameScene(){
       {!nexus&&!arena&&<Atmosphere world={world}/>}<hemisphereLight args={['#c3e2ed','#23352e',1.7]}/>
       <directionalLight position={[15,24,14]} intensity={2.9} color="#ffe8c8" castShadow={quality==='high'} shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-32} shadow-camera-right={32} shadow-camera-top={32} shadow-camera-bottom={-32} shadow-bias={-.0008}/>
       <directionalLight position={[-12,8,-15]} intensity={2.3} color="#7dcfff"/>
-      <Suspense fallback={null}>{screen==='lobby'?<LobbyWorld/>:<>{nexus?<NexusWorld/>:arena?<ArenaWorld/>:world==='dbms'?<City adventure={story}/>:world==='dsa'?<DSAForest/>:<OSStation/>}{!nexus&&<>{!realtime.snapshot?.championship&&<LearningWorld/>}<ChampionshipWorld/><AdventureWorld/><CombatWorld/></>}<Player/><NetworkWorld/>
+      <Suspense fallback={null}>{screen==='lobby'?<LobbyWorld/>:<>{nexus?<NexusWorld/>:arena?<ArenaWorld/>:world==='dbms'?<City adventure={story}/>:world==='dsa'?<DSAForest/>:<OSStation/>}{!nexus&&<>{!realtime.snapshot?.championship&&<LearningWorld/>}<ChampionshipWorld/><AdventureWorld/></>}<Player/><NetworkWorld/>
         {auto && !lost && <AutoGraphics key={`${session}-${world}`}/>}</>}</Suspense>
     </Canvas></SceneBoundary><Loading/>
     {lost&&<div className="graphics-error"><h2>Graphics paused</h2><p>Your browser lost its 3D context. Reload to continue from your saved progress.</p><button className="primary-button" onClick={()=>location.reload()}>Reload game</button></div>}

@@ -2,7 +2,7 @@ import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Float,Grid,Sparkles} from '@react-three/drei';
 import {CanvasTexture,Color,Group,InstancedMesh,Object3D,SRGBColorSpace,Vector3} from 'three';
-import {BUILDINGS,DEPOT_WALLS,ITEM_INFO,challengesForMode,lootForMode,type Building,type MissionId,type V3} from '../game/world';
+import {BUILDINGS,CITY_COVER,DEPOT_WALLS,ITEM_INFO,challengesForMode,lootForMode,type Building,type MissionId,type V3} from '../game/world';
 import {onlineBridge} from '../network/bridge';
 import {useGame} from '../game/store';
 
@@ -129,6 +129,12 @@ export function City({adventure=false}:{adventure?:boolean}){
     </group>)}
     <Box p={[0,.028,-10]} s={[53,.02,5]} color="#29383d"/>
     {Array.from({length:12},(_,i)=><Box key={i} p={[0,.04,20-i*4]} s={[.10,.02,1.6]} color="#647d73" emissive/>)}
+    {CITY_COVER.map(({id,x,z,w,d,h})=><group key={id} position={[x,0,z]}>
+      <Box p={[0,h/2,0]} s={[w-.04,h,d-.04]} color="#324955"/>
+      <Box p={[0,h-.09,0]} s={[w,.075,d]} color={h<1?'#71e6d5':'#d7ff7f'} emissive/>
+      <Box p={[0,.08,0]} s={[w,.16,d]} color="#142632"/>
+      {[-1,1].map(side=><Box key={side} p={[side*(w/2-.18),h/2,0]} s={[.14,h,d-.01]} color="#547080"/>)}
+    </group>)}
     {BUILDINGS.filter(b=>!adventure||b.id!=='join-tower').map(b=><CityBuilding key={b.id} b={b}/>)}<Windows adventure={adventure}/><Gate/><Gardens/>
     {challengesForMode(mode).map(c=><Terminal key={c.id} id={c.id} position={c.position} color={c.color}/>)}
     {mode==='combat'&&<Sign text="NORMALIZATION VAULT  /  OPTIONAL SHIELD" position={[-3,4,-20]} color="#ffbd88" scale={.85}/>}

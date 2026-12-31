@@ -134,3 +134,28 @@ test('database namespace configuration rejects unsafe or ambiguous targets befor
  await assert.rejects(openDatabase(undefined,'memory://',{schema:'bad-schema'}),/Invalid database schema/);
  await assert.rejects(openDatabase(undefined,'memory://',{schema:'codeverse_phase5'}),/external PostgreSQL/);
 });
+
+test('arena cover supports a server-validated mantle and suppresses firing until landing',async()=>{
+ const {db,room,ids}=await arena();
+ try {
+  await start(room);
+  const id=ids[0], player=room.player(id);
+  unlockWeapon(player.combat,'blaster');
+  position(room,id,[-7,0,13.5]);
+  for(let tick=0;tick<24;tick++) {
+   room.input(id,[1,2,3].map(offset=>({
+    seq:player.ack+offset,
+    input:{x:0,z:0,yaw:0,run:false,jump:tick===0&&offset===1},
+   })));
+   room.tick();
+   if(tick===0) {
+    assert.equal(player.body.traversal?.kind,'mantle');
+    await assert.rejects(room.action(id,'fire',{direction:[0,0,-1]}),/Finish climbing/);
+   }
+  }
+  assert.equal(player.body.position[1],1.5);
+  assert.ok(player.body.grounded&&!player.body.traversal);
+  await room.action(id,'fire',{direction:[0,0,-1]});
+  assert.equal(room.encounter.projectiles.filter(bolt=>bolt.active).length,1);
+ } finally {await db.close();}
+});

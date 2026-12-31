@@ -12,6 +12,7 @@ import {useGame} from '../game/store';
 import {playTone} from '../game/audio';
 import {aimDirection,firePlayer,stepCombat} from '../game/combat/engine';
 import {IMPACT_CAPACITY,PROJECTILE_CAPACITY,WEAPONS} from '../game/combat/config';
+import type {Body} from '../game/physics';
 import type {Enemy} from '../game/combat/types';
 
 export function Sentinel({enemy}:{enemy:Enemy}){
@@ -68,14 +69,15 @@ export function AbilityEffects(){
     <mesh ref={terminal} position={[0,2.4,5.5]}><boxGeometry args={[2,.14,.14]}/><meshBasicMaterial color="#d7ff7f"/></mesh>
   </>;
 }
-function CombatRuntime(){
+type CombatProps = {body:React.RefObject<Body>};
+function CombatRuntime({body}:CombatProps){
   const {camera,gl}=useThree();const direction=useMemo(()=>new Vector3(),[]),publish=useRef(0),savedAt=useRef(0),audio=useRef(useGame.getState().combat.eventId);
   const world=useGame(s=>s.world),solved=useGame(s=>Object.values(s.universe.puzzles).filter(p=>p?.done).map(p=>p!.id).join(','));
   const legacyColliders=useMemo(()=>worldColliders(world,solved.split(','),true),[world,solved]);useGame(s=>s.adventureSession?s.combat.enemies.map(e=>e.id).join(','):'');const enemies=useGame.getState().combat.enemies;
   useFrame((_,dt)=>{
     const s=useGame.getState();if(s.screen!=='playing'||s.paused||s.panel||s.activeChallenge||s.activePuzzle||useLearning.getState().open||useAdventure.getState().board||useAdventure.getState().terminal)return;
     const c=s.combat,colliders=adventureBridge.walls()??legacyColliders;
-    if(input.fire){camera.getWorldDirection(direction);firePlayer(c,aimDirection(c,camera.position.toArray(),direction.toArray(),colliders));}
+    if(input.fire&&!body.current.traversal){camera.getWorldDirection(direction);firePlayer(c,aimDirection(c,camera.position.toArray(),direction.toArray(),colliders));}
     stepCombat(c,dt,colliders);if(adventureBridge.active())adventureBridge.tick(c,dt);if(c.time-savedAt.current>8){savedAt.current=c.time;s.save();}
     for(const ev of c.events)if(ev.id>audio.current){if(ev.type!=='notice')playTone(ev.type,s.muted);audio.current=ev.id;}
     publish.current+=dt;if(publish.current>=.1){publish.current=0;s.publishCombat();}
@@ -83,4 +85,4 @@ function CombatRuntime(){
   });
   return <>{enemies.filter(e=>!e.boss).map(e=><Sentinel key={e.id} enemy={e}/>)}<ProjectilePool/><AbilityEffects/></>;
 }
-export function CombatWorld(){const mode=useGame(s=>s.mode),session=useGame(s=>s.session);return mode==='combat'&&!onlineBridge.isActive()?<CombatRuntime key={session}/>:null;}
+export function CombatWorld({body}:CombatProps){const mode=useGame(s=>s.mode),session=useGame(s=>s.session);return mode==='combat'&&!onlineBridge.isActive()?<CombatRuntime key={session} body={body}/>:null;}
