@@ -69,13 +69,13 @@ interface State {
   panel:Panel;position:V3;solved:MissionId[];collected:string[];inventory:Record<ItemKind,number>;
   health:number;shield:number;boostUntil:number;activeChallenge:MissionId|null;feedback:string;answerCorrect:boolean;
   selectedAnswer:number|null;hintVisible:boolean;paused:boolean;toast:{message:string;at:number}|null;
-  quality:'high'|'medium'|'low';muted:boolean;hasSave:boolean;session:number;
+  muted:boolean;hasSave:boolean;session:number;
   start:(fresh?:boolean,mode?:GameMode)=>void;toLobby:()=>void;setMode:(mode:GameMode)=>void;setDifficulty:(d:Difficulty)=>void;
   setPanel:(p:Panel)=>void;setPaused:(p:boolean)=>void;updatePosition:(p:V3)=>void;interact:()=>void;pickup:(id:string)=>boolean;
   openChallenge:(id:MissionId)=>void;chooseAnswer:(i:number)=>void;submitAnswer:()=>void;closeChallenge:()=>void;
   useItem:(kind:ItemKind)=>void;notify:(m:string)=>void;save:()=>void;finish:()=>void;
   publishCombat:()=>void;equip:(id:WeaponId)=>void;reload:()=>void;special:()=>void;defense:()=>void;selfRevive:()=>void;recover:()=>void;
-  setQuality:(q:'high'|'medium'|'low')=>void;toggleMute:()=>void;
+  toggleMute:()=>void;
 }
 export function canRecharge(s:State){
   return s.world==='dbms'&&s.mode==='combat'&&s.solved.includes('index')&&
@@ -88,7 +88,7 @@ export const useGame=create<State>((set,get)=>({
   adventureSession:false,screen:'lobby',mode:'combat',difficulty:'easy',combat:hydrateCombat(initialSave,'easy'),combatRevision:0,combatCompleted:0,lastCombatEvent:0,
   panel:null,position:[...SPAWN],solved:initialSave?.solved??[],collected:initialSave?.collected??[],inventory:initialSave?.inventory??emptyInventory(),health:100,shield:initialSave?.shield??0,boostUntil:0,
   activeChallenge:null,feedback:'',answerCorrect:false,selectedAnswer:null,hintVisible:false,paused:false,toast:null,
-  quality:typeof matchMedia!=='undefined'&&matchMedia('(pointer: coarse)').matches?'low':'high',muted:true,hasSave:initialUniverse.selected==='dbms'?!!initialSave:!!initialUniverse.snapshots[initialUniverse.selected],session:0,
+  muted:true,hasSave:initialUniverse.selected==='dbms'?!!initialSave:!!initialUniverse.snapshots[initialUniverse.selected],session:0,
   selectWorld:(world)=>{
     if(get().screen!=='lobby')return;
     const {universe,mode}=get();
@@ -238,5 +238,5 @@ export const useGame=create<State>((set,get)=>({
   }if(distanceXZ(s.position,[0,0,-29])>=4)return;
     if(s.mode==='combat'){if(s.combat.operations.every(o=>o.status==='complete')){s.save();set({screen:'complete'});}else s.notify('Complete Data Defender, JOIN Tower Assault and Index Garden Escape before extraction.');}
     else if(CHALLENGES.every(c=>s.solved.includes(c.id))){s.save();set({screen:'complete'});}else s.notify('Complete all three DBMS terminals to activate extraction.');},
-  setQuality:(quality)=>set({quality}),toggleMute:()=>set(s=>({muted:!s.muted})),
+  toggleMute:()=>set(s=>({muted:!s.muted})),
 }));

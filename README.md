@@ -20,6 +20,22 @@ Built by [Sujal Giri](https://github.com/sujalgiriiitp-source).
   hub, study rooms and group voice. Production deployment of Phase 10 is in
   progress; until it is verified live, run it locally (below).
 
+## Graphics quality
+
+Choose **Settings → Graphics quality** in the lobby or pause menu.
+**Auto** starts at Low on coarse-pointer devices and High elsewhere.
+It adjusts resolution, shadows and scene detail during active play. To
+lock a preset, choose **Low**, **Medium** or **High**. The browser saves
+your choice locally when storage is available. Returning to Auto keeps
+the current level until the game has enough fresh measurements.
+
+Auto checks a rolling three-second window of frame times about once per
+second. It steps down after five slow reports and up after ten comfortable
+reports, with at least 30 active seconds before recovering from a drop.
+Loading, pauses and in-game panels interrupt sampling. While Auto is
+active, the game canvas exposes the latest average FPS, 95th-percentile
+frame time in milliseconds and tier decision in `data-graphics`.
+
 ## What's inside
 
 | Area | What you get |

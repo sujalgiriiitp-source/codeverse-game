@@ -4,6 +4,7 @@ import {Group,InstancedMesh,Object3D} from 'three';
 import {Float} from '@react-three/drei';
 import {Sign} from '../World';
 import {useGame} from '../../game/store';
+import {useGraphics} from '../../game/graphicsSettings';
 import {distanceXZ,ITEM_INFO,type V3} from '../../game/world';
 import {puzzleNodePosition,sitesFor,worldLoot,WORLDS,type Site,type WorldId} from '../../game/universe/worlds';
 import {createPuzzle,puzzleView} from '../../game/universe/puzzles';
@@ -12,7 +13,7 @@ import {towerLiftHeight} from '../../game/universe/surfaces';
 export function Solid({p,size,color='#213a3e',glow=false}:{p:V3;size:V3;color?:string;glow?:boolean}){return <mesh position={p} castShadow={!glow} receiveShadow><boxGeometry args={size}/>{glow?<meshBasicMaterial color={color}/>:<meshStandardMaterial color={color} roughness={.6} metalness={.35}/>}</mesh>;}
 function MotionGroup({position,children}:{position:V3;children:ReactNode}){const ref=useRef<Group>(null),initial=useRef(position);useFrame((_,dt)=>{if(ref.current){const p=ref.current.position,f=1-Math.exp(-dt*8);p.x+=(position[0]-p.x)*f;p.y+=(position[1]-p.y)*f;p.z+=(position[2]-p.z)*f;}});return <group ref={ref} position={initial.current}>{children}</group>;}
 function LearningSite({site}:{site:Site}){
- const p=useGame(s=>s.universe.puzzles[site.id]),position=useGame(s=>s.position),quality=useGame(s=>s.quality),ring=useRef<Group>(null);
+ const p=useGame(s=>s.universe.puzzles[site.id]),position=useGame(s=>s.position),quality=useGraphics(s=>s.quality),ring=useRef<Group>(null);
  const puzzle=p??createPuzzle(site.id),view=puzzleView(puzzle),near=distanceXZ(position,site.position)<(quality==='low'?14:22);
  useFrame((_,dt)=>{if(ring.current)ring.current.rotation.y+=dt*.35;});
  return <group position={site.position}>

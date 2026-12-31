@@ -1,9 +1,10 @@
 import {Sparkles} from '@react-three/drei';
 import {onlineBridge} from '../../network/bridge';
 import {useGame} from '../../game/store';
+import {useGraphics} from '../../game/graphicsSettings';
 import {FOREST_OBSTACLES,ARRAY_BARRIER,LINK_BARRIER} from '../../game/universe/worlds';
 import {ExitBeacon,LearningSites,NeonTrees,Solid,WorldCaches} from './WorldElements';
-export default function DSAForest(){const puzzles=useGame(s=>s.universe.puzzles),quality=useGame(s=>s.quality);return <group>
+export default function DSAForest(){const puzzles=useGame(s=>s.universe.puzzles),quality=useGraphics(s=>s.quality);return <group>
  {[-46.5,46.5].map(x=><mesh key={x} position={[x,-.02,0]} rotation={[-Math.PI/2,0,0]} receiveShadow><planeGeometry args={[87,180]}/><meshStandardMaterial color="#102e29" roughness={.95}/></mesh>)}
  <Solid p={[0,-.12,40]} size={[6,.2,100]} color="#102e29"/><Solid p={[0,-.12,-58]} size={[6,.2,64]} color="#102e29"/>
  <mesh position={[0,-1.5,-13]} rotation={[-Math.PI/2-Math.atan(.5),0,0]} receiveShadow><planeGeometry args={[6,Math.hypot(6,3)]}/><meshStandardMaterial color="#28443f"/></mesh>

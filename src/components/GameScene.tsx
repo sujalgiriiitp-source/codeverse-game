@@ -18,6 +18,8 @@ import {Vector3} from 'three';
 import {input,mouseActions} from '../game/input';
 import {stepBody,type Body} from '../game/physics';
 import {useGame} from '../game/store';
+import {AdaptiveQuality, renderDpr} from '../game/adaptiveQuality';
+import {useGraphics} from '../game/graphicsSettings';
 import {SPAWN} from '../game/world';
 import {Character} from './Character';
 import {City,Skyline} from './World';
@@ -45,6 +47,41 @@ function Loading(){
   const {active,progress}=useProgress();
   return active?<div className="loading"><div className="loading-orbit"/><span>INITIALIZING YOUR WORLD</span><strong>{Math.round(progress)}%</strong></div>:null;
 }
+// Keep timing eligibility aligned with the controls, including online panels
+// whose simulation continues while the local player is reading.
+function gameplayBlocked(s: ReturnType<typeof useGame.getState>) {
+  const arena = useArenaView.getState();
+  const championship = useChampionship.getState();
+  const adventure = useAdventure.getState();
+  return s.screen !== 'playing' || s.paused || !!s.panel || !!s.activeChallenge ||
+    !!s.activePuzzle || !!useMultiplayer.getState().panel || !!arena.terminal ||
+    arena.map || arena.lobby || useLearning.getState().open || championship.open ||
+    championship.terminal || adventure.board || adventure.terminal;
+}
+
+function AutoGraphics() {
+  const [monitor] = useState(() => new AdaptiveQuality());
+  const active = useRef(false);
+  const {gl} = useThree();
+  useEffect(() => () => { delete gl.domElement.dataset.graphics; }, [gl]);
+
+  useFrame((_, dt) => {
+    if (document.hidden || useProgress.getState().active || gameplayBlocked(useGame.getState())) {
+      if (active.current) monitor.reset();
+      active.current = false;
+      return;
+    }
+    active.current = true;
+    const graphics = useGraphics.getState();
+    const report = monitor.sample(dt, graphics.quality);
+    if (!report) return;
+    // Preserve the canvas QA hook at window cadence, outside the frame hot path.
+    gl.domElement.dataset.graphics = JSON.stringify({...report, scope: 'Last three active seconds'});
+    if (report.nextQuality !== report.quality) graphics.adapt(report.nextQuality);
+  });
+  return null;
+}
+
 function Player(){
   const avatar=useMultiplayer(s=>s.profile?.avatar);
   const arena=useMultiplayer(s=>s.room?.mode==='arena'),dead=useMultiplayer(s=>s.room?.mode==='arena'&&s.snapshot?.self.combat.status==='dead');
@@ -94,7 +131,7 @@ function Player(){
     return()=>{unsub();cancel();window.removeEventListener('blur',cancel);canvas.removeEventListener('lostpointercapture',up);canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);canvas.removeEventListener('wheel',wheel);canvas.removeEventListener('contextmenu',context);};
   },[gl,mode]);
   useFrame((frame,delta)=>{
-    const s=useGame.getState(),online=!!realtime.room,stopped=s.screen!=='playing'||s.paused||!!s.panel||!!s.activeChallenge||!!s.activePuzzle||!!useMultiplayer.getState().panel||!!useArenaView.getState().terminal||useArenaView.getState().map||useArenaView.getState().lobby||useLearning.getState().open||useChampionship.getState().open||useChampionship.getState().terminal||useAdventure.getState().board||useAdventure.getState().terminal;
+    const s=useGame.getState(),online=!!realtime.room,stopped=gameplayBlocked(s);
     if(stopped){input.reset();}
     if(stopped&&!online){body.current.moving=false;body.current.running=false;input.jump=false;return;}
     const arenaPhase=realtime.snapshot?.arena?.phase,alive=!stopped&&(s.mode!=='combat'||s.combat.player.status==='alive')&&(!arenaPhase||arenaPhase==='active'||arenaPhase==='final');
@@ -146,17 +183,16 @@ function LobbyWorld(){
     <Sparkles count={35} size={1.7} scale={[20,9,18]} position={[0,3,-5]} color="#c7e9bc" speed={.15}/>
   </>;
 }
-function AdaptiveQuality(){
- const {gl}=useThree();
- const sample=useRef({seconds:0,frames:0,settled:false});
- useFrame((_,dt)=>{const s=useGame.getState(),m=sample.current;if(m.settled||s.screen!=='playing'||s.paused||s.panel||s.activePuzzle)return;m.seconds+=Math.min(dt,.2);m.frames++;
-  if(m.frames>=150){gl.domElement.dataset.graphics=JSON.stringify({frames:m.frames,seconds:m.seconds,averageFps:m.frames/m.seconds,quality:s.quality,scope:'First 150 active rendered frames; not a sustained benchmark'});m.settled=true;if(m.seconds/m.frames>.036&&s.quality==='high'){s.setQuality('low');s.notify('Graphics reduced to Low to help this device. You can change it in Settings.');}}
- });return null;
-}
 export function GameScene(){
   const arena=useMultiplayer(s=>s.room?.mode==='arena');
   const nexus=useMultiplayer(s=>nexusRoom(s.room));
-  const story=useGame(s=>s.adventureSession);const screen=useGame(s=>s.screen),quality=useGame(s=>s.quality),world=useGame(s=>s.world);
+  const story=useGame(s=>s.adventureSession);const screen=useGame(s=>s.screen),world=useGame(s=>s.world);
+  const session = useGame(s => s.session);
+  const quality = useGraphics(s => s.quality);
+  const auto = useGraphics(s => s.preference === 'auto');
+  // MSAA is fixed when WebGL creates its context. Keep the canvas and its
+  // controls alive while changing DPR, shadow maps and scene detail in place.
+  const [renderer] = useState(() => ({antialias: quality === 'high', powerPreference: 'high-performance' as const}));
   const [lost,setLost]=useState(false);
   useEffect(()=>{
     const blur=()=>{input.reset();if(useGame.getState().screen==='playing')useGame.getState().setPaused(true);};
@@ -182,12 +218,13 @@ export function GameScene(){
     return()=>{window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',visibility);unsub();};
   },[]);
   return <div className={`scene ${screen==='lobby'?'lobby-scene':''}`}>
-    <SceneBoundary><Canvas shadows={quality==='high'} dpr={quality==='high'?[1,1.5]:quality==='medium'?1.25:1} camera={{position:[4.4,2.8,7.8],fov:48,near:.1,far:160}} gl={{antialias:quality==='high',powerPreference:'high-performance'}} onCreated={({gl})=>{gl.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();input.reset();useGame.getState().setPaused(true);});gl.domElement.setAttribute('aria-label','CodeVerse interactive 3D world');gl.domElement.addEventListener('webglcontextlost',()=>setLost(true));gl.domElement.addEventListener('webglcontextrestored',()=>setLost(false));}}>
+    <SceneBoundary><Canvas shadows={quality==='high'} dpr={renderDpr(quality, globalThis.devicePixelRatio)} camera={{position:[4.4,2.8,7.8],fov:48,near:.1,far:160}} gl={renderer} onCreated={({gl})=>{gl.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();input.reset();useGame.getState().setPaused(true);});gl.domElement.setAttribute('aria-label','CodeVerse interactive 3D world');gl.domElement.addEventListener('webglcontextlost',()=>setLost(true));gl.domElement.addEventListener('webglcontextrestored',()=>setLost(false));}}>
       <color attach="background" args={[nexus?'#0c1427':world==='os'?'#070d21':world==='dsa'?'#102723':'#15252d']}/><fog attach="fog" args={[nexus?'#0c1427':world==='os'?'#070d21':world==='dsa'?'#102723':'#315468',22,92]}/>
-      {!nexus&&!arena&&<Atmosphere world={world}/>}<AdaptiveQuality/><hemisphereLight args={['#c3e2ed','#23352e',1.7]}/>
+      {!nexus&&!arena&&<Atmosphere world={world}/>}<hemisphereLight args={['#c3e2ed','#23352e',1.7]}/>
       <directionalLight position={[15,24,14]} intensity={2.9} color="#ffe8c8" castShadow={quality==='high'} shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-32} shadow-camera-right={32} shadow-camera-top={32} shadow-camera-bottom={-32} shadow-bias={-.0008}/>
       <directionalLight position={[-12,8,-15]} intensity={2.3} color="#7dcfff"/>
-      <Suspense fallback={null}>{screen==='lobby'?<LobbyWorld/>:<>{nexus?<NexusWorld/>:arena?<ArenaWorld/>:world==='dbms'?<City adventure={story}/>:world==='dsa'?<DSAForest/>:<OSStation/>}{!nexus&&<>{!realtime.snapshot?.championship&&<LearningWorld/>}<ChampionshipWorld/><AdventureWorld/><CombatWorld/></>}<Player/><NetworkWorld/></>}</Suspense>
+      <Suspense fallback={null}>{screen==='lobby'?<LobbyWorld/>:<>{nexus?<NexusWorld/>:arena?<ArenaWorld/>:world==='dbms'?<City adventure={story}/>:world==='dsa'?<DSAForest/>:<OSStation/>}{!nexus&&<>{!realtime.snapshot?.championship&&<LearningWorld/>}<ChampionshipWorld/><AdventureWorld/><CombatWorld/></>}<Player/><NetworkWorld/>
+        {auto && !lost && <AutoGraphics key={`${session}-${world}`}/>}</>}</Suspense>
     </Canvas></SceneBoundary><Loading/>
     {lost&&<div className="graphics-error"><h2>Graphics paused</h2><p>Your browser lost its 3D context. Reload to continue from your saved progress.</p><button className="primary-button" onClick={()=>location.reload()}>Reload game</button></div>}
   </div>;
