@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
+    "validate:curriculum": "node --import tsx scripts/validate-curriculum.ts",
+    "prebuild": "npm run validate:curriculum",
+    "prebuild:server": "npm run validate:curriculum",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --import tsx --test --test-concurrency=4 tests/*.test.ts",

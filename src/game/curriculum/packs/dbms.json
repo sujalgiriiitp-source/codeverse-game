@@ -1,0 +1,557 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "id": "dbms",
+  "subject": "Database Management Systems",
+  "world": "dbms",
+  "concepts": [
+    {
+      "id": "dbms.er",
+      "title": "Entity–relationship modeling",
+      "landmark": "sql-select",
+      "difficulty": "foundation",
+      "prerequisites": [],
+      "objectives": [
+        "Infer cardinality from business rules.",
+        "Represent a many-to-many relationship and its attributes."
+      ],
+      "lesson": "An entity has its own identity. A relationship connects entities. Cardinality limits how many instances may be linked, while participation tells us whether a link is required.",
+      "example": "Each student may take many courses. Each course may have many students. With one enrollment per pair, Enrollment(student_id, course_id, grade) records the link and its grade.",
+      "misconception": "A foreign key on Student pointing to one course would lose every other enrollment.",
+      "review": "independent-v1",
+      "items": [
+        {
+          "id": "cardinality",
+          "prompt": "A rider can book many trips. Each trip has exactly one booking rider. What is the rider-to-trip relationship?",
+          "choices": [
+            "One to one",
+            "One to many",
+            "Many to many"
+          ],
+          "answer": 1,
+          "hint": "Count how many riders can book a single trip.",
+          "explanation": "Many trips may reference the same rider. A trip cannot reference several booking riders under this rule."
+        },
+        {
+          "id": "attribute",
+          "prompt": "Many technicians service many drones. Each technician–drone pair has its own certification date. Where does it belong?",
+          "choices": [
+            "Technician",
+            "Drone",
+            "A certification link between them"
+          ],
+          "answer": 2,
+          "hint": "Which identifiers determine the date together?",
+          "explanation": "The date can differ by drone for one technician and by technician for one drone. It describes the pair."
+        },
+        {
+          "id": "optional",
+          "prompt": "A citizen may have no permit. Each permit belongs to exactly one citizen. What is the minimum number of permits per citizen?",
+          "choices": [
+            "Zero",
+            "One",
+            "Two"
+          ],
+          "answer": 0,
+          "hint": "Read the rule in the direction from a citizen to their permits.",
+          "explanation": "Participation by citizens is optional. Mandatory ownership of each permit constrains the opposite direction."
+        }
+      ]
+    },
+    {
+      "id": "dbms.keys",
+      "title": "Relations and candidate keys",
+      "landmark": "primary",
+      "difficulty": "foundation",
+      "prerequisites": [
+        "dbms.er"
+      ],
+      "objectives": [
+        "Identify a minimal key from declared constraints.",
+        "Distinguish primary and foreign keys."
+      ],
+      "lesson": "A relation consists of tuples over named attributes. A candidate key uniquely identifies a tuple and has no redundant attribute. A primary key is the chosen candidate key and forbids NULL in every component.",
+      "example": "If each seat number is unique only within its bus, (bus_id, seat_no) identifies a seat. A booking can reference that pair using a composite foreign key.",
+      "misconception": "Distinct values in a small sample do not prove uniqueness for future data.",
+      "review": "independent-v1",
+      "items": [
+        {
+          "id": "minimal",
+          "prompt": "Each student has one result per course. Many students take a course and each student can take many. Which is a minimal key for Result(student, course, grade)?",
+          "choices": [
+            "student",
+            "student and course",
+            "student, course and grade"
+          ],
+          "answer": 1,
+          "hint": "Try removing any attribute from the proposed key.",
+          "explanation": "The pair fixes one result. Neither component alone identifies a result, and grade adds no identifying power."
+        },
+        {
+          "id": "null",
+          "prompt": "SQL declares PRIMARY KEY (route_id, stop_no). Which row is rejected by this key even in an empty table?",
+          "choices": [
+            "(9, NULL)",
+            "(9, 1)",
+            "(0, 0)"
+          ],
+          "answer": 0,
+          "hint": "A composite primary key applies a constraint to every component.",
+          "explanation": "Each primary key component must be non-null. Zero is a value and is allowed here."
+        },
+        {
+          "id": "reference",
+          "prompt": "Booking.citizen_id is a non-null foreign key to Citizen.id. Several bookings may share a citizen. What must be true after a successful commit?",
+          "choices": [
+            "Every citizen has a booking",
+            "Booking.citizen_id is unique",
+            "Every booking references an existing citizen"
+          ],
+          "answer": 2,
+          "hint": "Follow the reference from the child row.",
+          "explanation": "Referential integrity requires a matching parent for each non-null reference. It imposes no minimum number of bookings on a citizen."
+        }
+      ]
+    },
+    {
+      "id": "dbms.normalization",
+      "title": "Normalization and dependencies",
+      "landmark": "normalization",
+      "difficulty": "intermediate",
+      "prerequisites": [
+        "dbms.keys"
+      ],
+      "objectives": [
+        "Diagnose a transitive dependency.",
+        "Choose a lossless decomposition that prevents update anomalies."
+      ],
+      "lesson": "A dependency X → Y means equal X values imply equal Y values. In third normal form, for every nontrivial dependency X → A, X is a superkey or A is part of a candidate key.",
+      "example": "Order(order_id, customer_id, city) has one city per customer. Split it into Orders(order_id, customer_id) and Customer(customer_id, city). Their shared customer_id determines the Customer row.",
+      "misconception": "More tables alone do not guarantee a lossless join. The shared attributes must preserve the original associations.",
+      "review": "independent-v1",
+      "items": [
+        {
+          "id": "update",
+          "prompt": "Each depot has one address. Parcel(parcel_id, depot_id, address) repeats it. Which design allows one address edit per depot?",
+          "choices": [
+            "Parcel(parcel_id, depot_id) and Depot(depot_id, address)",
+            "Parcel(parcel_id, address) and Depot(depot_id)",
+            "A separate address copy for every parcel"
+          ],
+          "answer": 0,
+          "hint": "Which value determines address?",
+          "explanation": "Store address with its determinant depot_id. A parcel keeps the reference and the join recovers its address."
+        },
+        {
+          "id": "partial",
+          "prompt": "The sole candidate key of Enrollment(student, course, course_title) is (student, course). The non-key title depends on course alone. Which dependency breaks second normal form?",
+          "choices": [
+            "The key determines title",
+            "course determines course_title",
+            "course_title determines itself"
+          ],
+          "answer": 1,
+          "hint": "Look for a proper subset of the candidate key.",
+          "explanation": "A non-prime attribute depends on course, a proper part of the composite key. This is a partial dependency."
+        },
+        {
+          "id": "lossless",
+          "prompt": "R(A,B,C) is split into AB and BC. Which declared dependency alone guarantees a lossless decomposition?",
+          "choices": [
+            "A → B",
+            "C → B",
+            "B → C"
+          ],
+          "answer": 2,
+          "hint": "The shared column must determine one complete projection.",
+          "explanation": "B is the intersection. B → C makes B a key for BC, so each AB row can recover its original C without false combinations."
+        }
+      ]
+    },
+    {
+      "id": "dbms.joins",
+      "title": "SQL joins and unmatched rows",
+      "landmark": "join",
+      "difficulty": "intermediate",
+      "prerequisites": [
+        "dbms.keys"
+      ],
+      "objectives": [
+        "Predict join cardinality with duplicate matches.",
+        "Explain how a LEFT JOIN preserves unmatched rows."
+      ],
+      "lesson": "An INNER JOIN emits one row per matching pair. A LEFT JOIN also emits one NULL-extended row for each unmatched left row. A WHERE filter then acts on that result.",
+      "example": "Students 1 and 2 join to marks (1,80) and (1,90). INNER JOIN produces two matches for student 1. LEFT JOIN adds student 2 with a missing mark.",
+      "misconception": "In standard SQL, equality with NULL is unknown. Two NULL keys do not match under =.",
+      "review": "independent-v1",
+      "items": [
+        {
+          "id": "pairs",
+          "prompt": "A contains keys [1, 1, 2] and B contains [1, 1, 1, 3]. How many rows does A INNER JOIN B ON A.k = B.k return?",
+          "choices": [
+            "2",
+            "3",
+            "6"
+          ],
+          "answer": 2,
+          "hint": "Multiply the counts for each matching key.",
+          "explanation": "Each of the two rows with key 1 pairs with three rows. Neither 2 nor 3 contributes a pair."
+        },
+        {
+          "id": "left",
+          "prompt": "Students 1, 2 and 3 have marks (1,70), (1,80), (3,90). How many rows does a LEFT JOIN from Students to Marks on student ID return?",
+          "choices": [
+            "4",
+            "3",
+            "2"
+          ],
+          "answer": 0,
+          "hint": "Include one row for every unmatched student.",
+          "explanation": "Student 1 produces two rows, student 2 produces one NULL-extended row and student 3 produces one row."
+        },
+        {
+          "id": "predicate",
+          "prompt": "Keep every student, attaching only marks above 80. Where should the extra condition m.score > 80 go in a LEFT JOIN to Marks m?",
+          "choices": [
+            "In WHERE alone",
+            "In ON alongside the ID match",
+            "In ORDER BY alone"
+          ],
+          "answer": 1,
+          "hint": "When must low marks stop qualifying as matches?",
+          "explanation": "The ON clause restricts the matches before unmatched students receive NULLs. WHERE would remove their NULL-extended rows."
+        }
+      ]
+    },
+    {
+      "id": "dbms.aggregation",
+      "title": "Grouping and aggregates",
+      "landmark": "archive-east",
+      "difficulty": "intermediate",
+      "prerequisites": [
+        "dbms.joins"
+      ],
+      "objectives": [
+        "Calculate counts in the presence of NULL.",
+        "Choose WHERE or HAVING for a reporting condition."
+      ],
+      "lesson": "WHERE removes input rows before grouping. GROUP BY makes one group per distinct grouping key. Aggregates compute values per group and HAVING filters the resulting groups.",
+      "example": "For scores 40, NULL and 80, COUNT(*) is 3, COUNT(score) is 2 and AVG(score) is 60. NULL contributes neither a value nor a denominator entry to this average.",
+      "misconception": "COUNT(column) counts repeated non-null values unless DISTINCT is specified.",
+      "review": "independent-v1",
+      "items": [
+        {
+          "id": "count",
+          "prompt": "A group has city values [Agra, NULL, Agra, Pune]. What are COUNT(*), COUNT(city), COUNT(DISTINCT city) in order?",
+          "choices": [
+            "4, 4, 3",
+            "4, 3, 2",
+            "3, 3, 2"
+          ],
+          "answer": 1,
+          "hint": "Apply the NULL rule before removing duplicates.",
+          "explanation": "All four rows count for COUNT(*). Three have a city, and only Agra and Pune are distinct non-null cities."
+        },
+        {
+          "id": "having",
+          "prompt": "After grouping deliveries by district, which clause keeps only districts with at least five rows?",
+          "choices": [
+            "WHERE COUNT(*) >= 5",
+            "ORDER BY COUNT(*)",
+            "HAVING COUNT(*) >= 5"
+          ],
+          "answer": 2,
+          "hint": "The count exists only after forming each group.",
+          "explanation": "HAVING evaluates the aggregate for each district. WHERE applies before groups exist and ORDER BY only sorts."
+        },
+        {
+          "id": "empty",
+          "prompt": "An aggregate query has no GROUP BY and no rows match WHERE. What does SELECT COUNT(*), SUM(amount) return under standard SQL?",
+          "choices": [
+            "One row with 0 and NULL",
+            "No result rows",
+            "One row with 0 and 0"
+          ],
+          "answer": 0,
+          "hint": "The global aggregate produces one group even for empty input.",
+          "explanation": "COUNT returns zero for empty input. SUM has no value to total and returns NULL unless the query supplies a default."
+        }
+      ]
+    },
+    {
+      "id": "dbms.indexing",
+      "title": "B+ trees and indexes",
+      "landmark": "index",
+      "difficulty": "intermediate",
+      "prerequisites": [
+        "dbms.keys"
+      ],
+      "objectives": [
+        "Trace an ordered range scan through linked leaves.",
+        "Explain index maintenance cost."
+      ],
+      "lesson": "A B+ tree routes searches using internal separator keys. All leaves are at the same depth. Leaf entries hold records or references, and linked leaves allow ordered scans.",
+      "example": "For IDs 103 through 109, descend to the first leaf entry at least 103. Follow leaf links until the next key exceeds 109 or the index ends.",
+      "misconception": "An index costs space and maintenance. A scan can cost less when a query needs most rows.",
+      "review": "independent-v1",
+      "items": [
+        {
+          "id": "range",
+          "prompt": "In a B+ tree with linked leaves, how should an ordered range scan continue after reading the first matching leaf?",
+          "choices": [
+            "Follow leaf links until the upper bound is passed",
+            "Restart at the root for every row",
+            "Scan only internal separators"
+          ],
+          "answer": 0,
+          "hint": "Consecutive key ranges live in consecutive leaves.",
+          "explanation": "The first descent locates the start. Leaf links then visit the remaining ordered keys without repeated root searches."
+        },
+        {
+          "id": "prefix",
+          "prompt": "An ordinary B+ tree is ordered by (city, student_id). Which predicate describes one contiguous key interval?",
+          "choices": [
+            "student_id = 17 across all cities",
+            "city = Agra and student_id between 10 and 20",
+            "student_id is even across all cities"
+          ],
+          "answer": 1,
+          "hint": "Compare pairs lexicographically, starting with city.",
+          "explanation": "Fixing the leading city selects one block. The range on the next column is contiguous inside that block."
+        },
+        {
+          "id": "write",
+          "prompt": "A full secondary index is added on email. Which cost should the designer expect on ordinary inserts?",
+          "choices": [
+            "No storage cost",
+            "All reads become constant time",
+            "An additional index entry must be maintained"
+          ],
+          "answer": 2,
+          "hint": "The new row must become findable using the new index.",
+          "explanation": "The secondary structure needs its own entry. Inserting into a full page may also cause a split."
+        }
+      ]
+    },
+    {
+      "id": "dbms.acid",
+      "title": "Transactions and ACID",
+      "landmark": "cafe",
+      "difficulty": "intermediate",
+      "prerequisites": [
+        "dbms.keys"
+      ],
+      "objectives": [
+        "Distinguish atomicity, consistency, isolation and durability in a transfer."
+      ],
+      "lesson": "Atomicity makes a transaction all-or-nothing. Consistency preserves declared invariants when the transaction is correct. Isolation governs concurrent visibility. Durability preserves committed changes through the failures covered by the database.",
+      "example": "Paying for a meal debits a wallet and credits the café in one transaction. An abort must undo the debit if the credit cannot complete.",
+      "misconception": "A commit does not prove that application logic used the right amount. Constraints and correct logic are still necessary.",
+      "review": "independent-v1",
+      "items": [
+        {
+          "id": "abort",
+          "prompt": "A debit succeeds but the credit fails. The database aborts the transaction and reverses the debit. Which property is demonstrated?",
+          "choices": [
+            "Durability",
+            "Isolation",
+            "Atomicity"
+          ],
+          "answer": 2,
+          "hint": "Both writes form one unit of work.",
+          "explanation": "Atomicity removes the effects of an aborted transaction, preventing a half-completed payment."
+        },
+        {
+          "id": "durability",
+          "prompt": "After a durable commit is acknowledged, the process crashes. Which ACID guarantee requires the committed sale to survive restart?",
+          "choices": [
+            "Consistency",
+            "Durability",
+            "Isolation"
+          ],
+          "answer": 1,
+          "hint": "Focus on persistence across a failure.",
+          "explanation": "Durability covers committed effects after a supported crash. Recovery may replay logged updates to restore them."
+        },
+        {
+          "id": "invariant",
+          "prompt": "A rule requires stock to stay nonnegative. Which ACID property describes a correct transaction taking the database from one valid state to another?",
+          "choices": [
+            "Consistency",
+            "Isolation",
+            "Durability"
+          ],
+          "answer": 0,
+          "hint": "Identify the property concerned with invariants.",
+          "explanation": "Consistency concerns valid states and integrity constraints. It depends on the transaction and the rules actually enforcing the invariant."
+        }
+      ]
+    },
+    {
+      "id": "dbms.isolation",
+      "title": "Concurrency and isolation",
+      "landmark": "data-center",
+      "difficulty": "advanced",
+      "prerequisites": [
+        "dbms.acid"
+      ],
+      "objectives": [
+        "Identify dirty reads and non-repeatable reads.",
+        "Recognize a serializable outcome."
+      ],
+      "lesson": "A dirty read sees uncommitted data. A non-repeatable read sees a changed value for the same row during one transaction. Serializable execution has the effect of some serial order of committed transactions.",
+      "example": "Two sellers read the last available seat. A serializable transaction can force one seller to retry after a conflict, so the retried check sees the updated seat count.",
+      "misconception": "Serializable execution allows overlap. A database may abort a transaction to preserve the equivalent serial outcome.",
+      "review": "independent-v1",
+      "items": [
+        {
+          "id": "dirty",
+          "prompt": "T1 changes a balance, T2 reads that change, then T1 rolls back. What did T2 experience?",
+          "choices": [
+            "A dirty read",
+            "A phantom insert",
+            "A deadlock"
+          ],
+          "answer": 0,
+          "hint": "Was the version T2 read ever committed?",
+          "explanation": "T2 observed an uncommitted version that was later undone. This is a dirty read."
+        },
+        {
+          "id": "repeat",
+          "prompt": "T1 reads price 50. T2 updates the same row to 60 and commits. T1 rereads 60 in its original transaction. What happened?",
+          "choices": [
+            "Dirty read",
+            "Non-repeatable read",
+            "Write rollback"
+          ],
+          "answer": 1,
+          "hint": "The second read sees a committed change to the same row.",
+          "explanation": "The same row yielded two values within T1. Both were committed when observed, so this is a non-repeatable read."
+        },
+        {
+          "id": "serial",
+          "prompt": "Two transactions each read a counter, add one and write it. Starting at zero, both commit under serializable isolation. What is the final counter?",
+          "choices": [
+            "0",
+            "1",
+            "2"
+          ],
+          "answer": 2,
+          "hint": "Evaluate either possible serial order.",
+          "explanation": "Either serial order applies both increments. A final value of one would lose one committed increment."
+        }
+      ]
+    },
+    {
+      "id": "dbms.recovery",
+      "title": "Crash recovery and logging",
+      "landmark": "garden-lab",
+      "difficulty": "advanced",
+      "prerequisites": [
+        "dbms.acid"
+      ],
+      "objectives": [
+        "Apply write-ahead logging order.",
+        "Distinguish undo from redo after a crash."
+      ],
+      "lesson": "Under write-ahead logging, the change record must reach stable storage before a dirty data page containing that change is flushed. A durable commit requires the relevant log through the commit record to be stable.",
+      "example": "An undo/redo engine can flush an uncommitted page and leave a committed page in memory. After a crash, undo removes loser effects and redo can restore missing updates.",
+      "misconception": "A checkpoint limits recovery work. It does not turn every in-flight transaction into a committed transaction.",
+      "review": "independent-v1",
+      "items": [
+        {
+          "id": "wal",
+          "prompt": "In a write-ahead logging system, what must be durable before a changed data page reaches disk?",
+          "choices": [
+            "All other data pages",
+            "Log records describing the changes on that page",
+            "Every open transaction’s commit"
+          ],
+          "answer": 1,
+          "hint": "Recovery needs a record of each persisted change.",
+          "explanation": "The log through the page update must reach stable storage first. Otherwise a crash can leave changes without the information needed to recover them."
+        },
+        {
+          "id": "redo",
+          "prompt": "A transaction committed durably but its updated data page never reached disk. Which operation restores the missing update from its log?",
+          "choices": [
+            "Undo",
+            "Rollback the commit",
+            "Redo"
+          ],
+          "answer": 2,
+          "hint": "The committed effect must be applied again if absent.",
+          "explanation": "Redo reapplies the logged change when the disk page is behind. Undo would remove an effect instead."
+        },
+        {
+          "id": "undo",
+          "prompt": "An undo/redo engine wrote an uncommitted update to disk. The transaction has no commit record after a crash. What must happen to its visible effect?",
+          "choices": [
+            "Undo it",
+            "Keep it because the page reached disk",
+            "Commit it automatically"
+          ],
+          "answer": 0,
+          "hint": "A page flush is independent of the transaction outcome.",
+          "explanation": "An uncommitted transaction cannot keep its effect after recovery. Undo restores the previous state in this engine."
+        }
+      ]
+    },
+    {
+      "id": "dbms.optimization",
+      "title": "Query plans and optimization",
+      "landmark": "archive-west",
+      "difficulty": "advanced",
+      "prerequisites": [
+        "dbms.aggregation",
+        "dbms.indexing"
+      ],
+      "objectives": [
+        "Compare equivalent physical plans using estimated cost.",
+        "Recognize transformations that preserve query results."
+      ],
+      "lesson": "The optimizer compares physical strategies for a logical query using statistics, estimated row counts and costs. Execution runs the chosen plan. Estimates can differ from actual work.",
+      "example": "For an inner join of Orders and Customers, filtering Orders by a local date predicate before joining may shrink the input. A selective index can help, while a broad query may favor a scan.",
+      "misconception": "A lower estimated cost is a prediction under a model. Stale statistics or skew can make the actual plan slower.",
+      "review": "independent-v1",
+      "items": [
+        {
+          "id": "push",
+          "prompt": "For an INNER JOIN, a deterministic WHERE condition references only Orders.date. Which rewrite preserves the result?",
+          "choices": [
+            "Drop all unmatched dates from Customers",
+            "Discard the join condition",
+            "Filter Orders by that condition before joining"
+          ],
+          "answer": 2,
+          "hint": "The condition can be decided using only an Orders row.",
+          "explanation": "An Orders row that fails the condition cannot contribute to a retained pair. Filtering it early preserves the result and may reduce the join input."
+        },
+        {
+          "id": "cost",
+          "prompt": "Two equivalent plans have estimated costs 90 and 120 in the same model. What follows from these estimates alone?",
+          "choices": [
+            "The model favors the plan costing 90",
+            "The first plan always finishes in 90 ms",
+            "Both plans must return different rows"
+          ],
+          "answer": 0,
+          "hint": "Cost units compare alternatives under assumptions.",
+          "explanation": "The lower estimate is preferred by that cost model. Actual time depends on the data, cache and accuracy of estimates."
+        },
+        {
+          "id": "scan",
+          "prompt": "A query needs almost every row and many columns outside a secondary index. Why might a sequential scan win?",
+          "choices": [
+            "An index cannot contain duplicates",
+            "It avoids many scattered table fetches",
+            "A scan changes the query result"
+          ],
+          "answer": 1,
+          "hint": "Consider the locality of reading almost the entire table.",
+          "explanation": "A scan can read table pages in order. Many random lookups through a non-covering index can cost more when nearly all rows qualify."
+        }
+      ]
+    }
+  ]
+}

@@ -51,6 +51,8 @@ The [handling packs](../src/game/learning/handling-packs.json) connect existing 
 
 ### Extending the curriculum
 
+**Feature 06 · concept packs.** [Curriculum v1](CURRICULUM.md) binds ten DBMS City concepts and thirty self-checks to existing locations. The NEX Lab Concepts tab reads versioned JSON through a strict graph validator. New subjects at registered sites can use the same guide. Practice remains separate from validated mastery. External academic review and wider course coverage are pending.
+
 Feature 05 provides a versioned, data-only plug-in boundary for **handling rewards**. The current world renderer, lab catalog and validators still enumerate supported worlds and activities. Migrate those systems incrementally before calling whole subjects plug-and-play.
 
 | Contract for a future subject pack | Acceptance rule |
