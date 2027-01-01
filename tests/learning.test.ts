@@ -1,3 +1,4 @@
+import {readRanks} from '../server/learning/ranks';
 import {handlingTier} from '../src/game/learning/handling';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -63,7 +64,17 @@ test('hints progress by server level, wrong runs prevent independent credit, XP 
  }finally{await f.db.close();}
 });
 test('distinct independent variants, real review days and due dates drive mastery rather than XP',async()=>{
- const f=await fixture();try{const id=f.users[0];for(let i=0;i<3;i++)await f.submit(id,await f.start(id,'flow-sum'),'INPUT | FILTER_EVEN | MAP_MUL 2 | SUM');let m=(await f.engine.summary(id)).mastery.find(m=>m.concept==='flow-sum')!;assert.equal(m.state,'Competent');assert.equal(m.variants,3);assert.equal(m.reviewDays,1);f.setDay(1);m=(await f.engine.summary(id)).mastery.find(m=>m.concept==='flow-sum')!;assert.equal(m.state,'Needs Review');await f.submit(id,await f.start(id,'flow-sum'),'INPUT | FILTER_EVEN | MAP_MUL 2 | SUM');m=(await f.engine.summary(id)).mastery.find(m=>m.concept==='flow-sum')!;assert.equal(m.state,'Mastered');assert.equal(m.interval,3);assert.equal((await f.engine.summary(id)).xp,100);assert.equal(masteryView(undefined,'missing',0).state,'Not Started');}finally{await f.db.close();}
+ const f=await fixture();try{const id=f.users[0];for(let i=0;i<3;i++)await f.submit(id,await f.start(id,'flow-sum'),'INPUT | FILTER_EVEN | MAP_MUL 2 | SUM');let m=(await f.engine.summary(id)).mastery.find(m=>m.concept==='flow-sum')!;assert.equal(m.state,'Competent');assert.equal(m.variants,3);assert.equal(m.reviewDays,1);
+ assert.equal((await readRanks(f.db,id,Date.UTC(2026,10,5,12))).mastery.earned,0);
+ f.setDay(1);m=(await f.engine.summary(id)).mastery.find(m=>m.concept==='flow-sum')!;assert.equal(m.state,'Needs Review');await f.submit(id,await f.start(id,'flow-sum'),'INPUT | FILTER_EVEN | MAP_MUL 2 | SUM');m=(await f.engine.summary(id)).mastery.find(m=>m.concept==='flow-sum')!;assert.equal(m.state,'Mastered');assert.equal(m.interval,3);assert.equal((await f.engine.summary(id)).xp,100);assert.equal(masteryView(undefined,'missing',0).state,'Not Started');
+ const report=await readRanks(f.db,id,Date.UTC(2026,10,6,12));
+ assert.equal(report.mastery.earned,1);
+ assert.equal(report.mastery.history.length,2);
+ assert.equal(report.arena.rating,null);
+ const later=await readRanks(f.db,id,Date.UTC(2027,0,1));
+ assert.equal(later.mastery.earned,1);
+ assert.deepEqual(later.mastery.due,['Energy Pipeline']);
+ }finally{await f.db.close();}
 });
 test('session ownership, physical proximity, room type, language and competitive hint boundaries',async()=>{
  const f=await fixture(2);try{const [a,b]=f.users,row=await f.start(a,'sql-select');await assert.rejects(f.engine.run(b,'/api/learning/hint',{attempt:row.id},'POST'),/another player/);f.room.player(a).body.position=[25,0,-30];await assert.rejects(f.submit(a,row,'SELECT name FROM students'),/Approach/);f.move(a,'sql-select');await assert.rejects(f.engine.run(a,'/api/learning/run',{attempt:row.id,source:'alert(1)',language:'javascript'},'POST'),/supported language/);f.room.info.mode='arena';for(const path of ['hint','run','submit','step'])await assert.rejects(f.engine.run(a,'/api/learning/'+path,{attempt:row.id,source:'SELECT name FROM students',language:'sql'},'POST'),/locked during competition/);await assert.rejects(f.start(a,'sql-join'),/locked during competition/);assert.equal((await f.engine.summary(a)).xp,0);}finally{await f.db.close();}

@@ -37,6 +37,16 @@ test('real HTTP and two independent WebSocket sessions exercise multiplayer boun
   assert.notEqual(a.profile.id,b.profile.id);assert.equal((await a.api('/api/me')).profile.xp,0);const row=(await game.db.query('SELECT password_hash FROM users WHERE id=$1',[a.profile.id])).rows[0];assert.match(String(row.password_hash),/^scrypt\$/);assert.ok(!JSON.stringify((await a.api('/api/me'))).includes('password_hash'));
   const response=await fetch(base+'/api/me');assert.equal(response.status,401);await a.api('/api/login',{username:'NetAlice',password:'bad-password'},401);
  });
+ await t.test('ranks require authentication and cannot be submitted or read for another account',async()=>{
+  const path='/api/progress/ranks';
+  assert.equal((await fetch(base+path)).status,401);
+  await a.api(path,{rating:9999},404);
+  await game.db.query("INSERT INTO lab_mastery(user_id,concept,first_encounter,independent,variants,review_days) VALUES($1,'sql-group',now(),3,'[0,1,2]','[\"2025-01-01\",\"2025-01-02\"]')",[b.profile.id]);
+  try{
+    assert.equal((await a.api(path+'?user='+b.profile.id)).mastery.earned,0);
+    assert.equal((await b.api(path)).mastery.earned,1);
+  }finally{await game.db.query("DELETE FROM lab_mastery WHERE user_id=$1 AND concept='sql-group'",[b.profile.id]);}
+ });
  await t.test('WebSocket upgrades require an allowed origin and a single-use ticket',async()=>{
   const result=await a.api('/api/ws-ticket',{});const rejection=await new Promise<number>(resolve=>{const ws=new WebSocket(base.replace('http:','ws:')+'/socket',['codeverse',result.ticket],{headers:{Origin:'https://evil.invalid'}});ws.on('unexpected-response',(_,res)=>{resolve(res.statusCode!);res.resume();ws.terminate();});ws.on('error',()=>{});});assert.equal(rejection,401);
   const again=await new Promise<number>(resolve=>{const ws=new WebSocket(base.replace('http:','ws:')+'/socket',['codeverse',result.ticket],{headers:{Origin:ORIGIN}});ws.on('unexpected-response',(_,res)=>{resolve(res.statusCode!);res.resume();ws.terminate();});ws.on('error',()=>{});});assert.equal(again,401);

@@ -1,3 +1,4 @@
+import {readRanks} from './learning/ranks';
 import {PracticeBridge} from './practice/bridge';
 import {BRIDGE, EXTENSION_ORIGIN} from '../src/game/practice/protocol';
 import {ChampionshipEngine} from './championships/engine';
@@ -174,6 +175,7 @@ export async function createGameServer(config:ServerConfig){
     else {requireCondition(req.method==='POST','Use POST.',405);limiter.take('adventure-actions:'+me,12,1000);const room=rooms.get(peers.get(me)?.room??'');requireCondition(room instanceof AdventureRoom,'Join an Adventure room first.',403);if(path==='/api/adventure/start')result=await room.startAdventure(me,data);else if(path==='/api/adventure/action')result=await room.command(me,data);else if(path==='/api/adventure/travel')result=await room.travel(me,data.world);else throw new DomainError(404,'Unknown adventure action.');if(path==='/api/adventure/travel'||path==='/api/adventure/action'&&data.action==='core')for(const peer of peers.values())if(peer.room===room.info.id)send(peer,'bootstrap',await bootstrap(peer.identity.userId));}
    }
    else if(path==='/api/arena'||path.startsWith('/api/arena/'))result=await arena.run(me,path,data,req.method??'GET');
+   else if(path==='/api/progress/ranks'&&req.method==='GET')result=await readRanks(db,me,now());
    else if(path==='/api/me'&&req.method==='GET')result=await bootstrap(me);
    else if(path==='/api/profile'&&req.method==='PATCH'){requireCondition(['explorer','jade','violet'].includes(String(data.avatar)),'Choose a supported avatar.');await db.query('UPDATE player_profiles SET avatar=$1,allow_requests=$2,show_online=$3 WHERE user_id=$4',[data.avatar,data.allowRequests!==false,data.showOnline!==false,me]);result=await profile(db,me);const room=rooms.get(peers.get(me)?.room??'');if(room?.players.has(me))room.player(me).profile=result as Awaited<ReturnType<typeof profile>>;noticeSocial();}
    else if(path==='/api/logout'&&req.method==='POST'){revokedSessions.set(who.sessionId,now()+3600000);for(const [key,ticket] of tickets)if(ticket.identity.sessionId===who.sessionId)tickets.delete(key);await db.query('DELETE FROM sessions WHERE id=$1',[who.sessionId]);setRefresh(res,'',!!config.production);const peer=peers.get(me);if(peer?.identity.sessionId===who.sessionId)peer.ws.close(4001,'Signed out.');}
