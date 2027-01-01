@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.15",
+    "@pmndrs/assets": "1.7.0",
     "@react-three/drei": "^10.7.0",
     "@react-three/fiber": "^9.4.0",
     "lucide-react": "^0.468.0",

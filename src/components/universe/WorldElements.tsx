@@ -1,6 +1,6 @@
-import {useEffect,useMemo,useRef,type ReactNode} from 'react';
+import {useRef,type ReactNode} from 'react';
 import {useFrame} from '@react-three/fiber';
-import {Group,InstancedMesh,Object3D} from 'three';
+import {Group} from 'three';
 import {Float} from '@react-three/drei';
 import {Sign} from '../World';
 import {useGame} from '../../game/store';
@@ -30,7 +30,7 @@ function LearningSite({site}:{site:Site}){
     </Float>
     {site.id==='queue'&&<><mesh position={[0,1.35,0]}><sphereGeometry args={[.25,8,6]}/><meshStandardMaterial color={site.color}/></mesh><Solid p={[0,1.36,.23]} size={[.22,.07,.05]} color='#182635'/></>}
     <Sign text={node.label} position={[0,1.5,0]} color={node.active?'#fff7b2':site.color} scale={.28}/>
-    {node.detail&&quality==='high'&&<Sign text={node.detail} position={[0,1.05,.1]} scale={.18} color="#e5efe6"/>}
+    {node.detail&&(quality==='high'||quality==='ultra')&&<Sign text={node.detail} position={[0,1.05,.1]} scale={.18} color="#e5efe6"/>}
    </MotionGroup>;})}
    {view.edges.map(([a,b],i)=>{const ai=view.nodes.findIndex(n=>n.label===a||n.id===`node:${a}`),bi=view.nodes.findIndex(n=>n.label===b||n.id===`node:${b}`);if(ai<0||bi<0)return null;const pa=puzzleNodePosition(site,ai,view.nodes.length),pb=puzzleNodePosition(site,bi,view.nodes.length),dx=pb[0]-pa[0],dz=pb[2]-pa[2];return <group key={`${a}${b}${i}`} position={[(pa[0]+pb[0])/2-site.position[0],.3,(pa[2]+pb[2])/2-site.position[2]]} rotation={[0,Math.atan2(dx,dz),0]}><Solid p={[0,0,0]} size={[.07,.06,Math.hypot(dx,dz)]} color={site.color} glow/>{!(site.id==='graph'&&puzzle.phase<3)&&<mesh position={[0,0,Math.hypot(dx,dz)*.3]} rotation={[Math.PI/2,0,0]}><coneGeometry args={[.15,.35,5]}/><meshBasicMaterial color={site.color}/></mesh>}</group>;})}
   </>}
@@ -42,12 +42,6 @@ function Lift({activated}:{activated:boolean}){const ref=useRef<Group>(null);use
 export function LearningSites({world}:{world:WorldId}){return <>{sitesFor(world).map(site=><LearningSite key={site.id} site={site}/>)}</>;}
 export function WorldCaches({world}:{world:WorldId}){const collected=useGame(s=>s.collected),mode=useGame(s=>s.mode);return <>{worldLoot(world,mode).filter(l=>!collected.includes(l.id)).map(l=><group key={l.id} position={l.position}><Solid p={[0,.1,0]} size={[.7,.2,.7]}/><Float speed={2.5} floatIntensity={.3}><mesh position={[0,.7,0]} rotation={[0,Math.PI/4,0]}><octahedronGeometry args={[.4]}/><meshStandardMaterial color={ITEM_INFO[l.kind].color} emissive={ITEM_INFO[l.kind].color} emissiveIntensity={.5}/></mesh></Float></group>)}</>;}
 export function ExitBeacon({world}:{world:WorldId}){const ready=useGame(s=>sitesFor(world).every(site=>s.universe.puzzles[site.id]?.done));return <group position={[0,0,-30]}><mesh rotation={[-Math.PI/2,0,0]} position={[0,.08,0]}><ringGeometry args={[1.7,1.9,32]}/><meshBasicMaterial color={ready?'#eaffaa':'#627a8f'} side={2}/></mesh><Sign text={ready?'WORLD COMPLETE  /  E TO EXTRACT':'EXTRACTION  /  RESTORE ALL BEACONS'} position={[0,2.9,0]} scale={.7}/></group>;}
-export function NeonTrees(){
- const trunks=useRef<InstancedMesh>(null),leaves=useRef<InstancedMesh>(null);
- const transforms=useMemo(()=>Array.from({length:48},(_,i)=>{const side=i%2===0?-1:1;return {x:side*(29+(i%4)*2.5),z:23-Math.floor(i/2)*2.5,h:4+(i%5)*.7};}),[]);
- useEffect(()=>{const o=new Object3D();transforms.forEach((p,i)=>{o.position.set(p.x,p.h/2,p.z);o.scale.set(1,p.h,1);o.updateMatrix();trunks.current!.setMatrixAt(i,o.matrix);o.position.y=p.h;o.scale.set(2.3,2.8,2.3);o.updateMatrix();leaves.current!.setMatrixAt(i,o.matrix);});trunks.current!.instanceMatrix.needsUpdate=true;leaves.current!.instanceMatrix.needsUpdate=true;},[transforms]);
- return <><instancedMesh ref={trunks} args={[undefined,undefined,transforms.length]}><cylinderGeometry args={[.15,.3,1,5]}/><meshStandardMaterial color="#3e6a69"/></instancedMesh><instancedMesh ref={leaves} args={[undefined,undefined,transforms.length]}><coneGeometry args={[1,2,5]}/><meshStandardMaterial color="#21584e" emissive="#25ad80" emissiveIntensity={.25} flatShading/></instancedMesh></>;
-}
 export function SelectedPreview(){const world=useGame(s=>s.world),color=WORLDS[world].color;return <group position={[-1,1.9,-4]} scale={.65}>
  <mesh ><cylinderGeometry args={[2,2,.08,32]}/><meshStandardMaterial color="#223b44" wireframe/></mesh>
  {world==='dbms'?[0,1,2,3,4].map(i=><Solid key={i} p={[(i-2)*.7,.4+i%3*.35,0]} size={[.5,.8+i%3*.7,.6]} color={color}/>):world==='dsa'?[0,1,2,3,4].map(i=><mesh key={i} position={[(i-2)*.7,.8,i%2*.5]}><coneGeometry args={[.45,1.5,5]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={.2}/></mesh>):<mesh rotation={[.5,.3,0]} position={[0,.8,0]}><torusGeometry args={[1.4,.25,8,24]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={.25}/></mesh>}

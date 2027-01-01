@@ -1,10 +1,11 @@
+import {Surface} from '../environment/Surfaces';
 import {NEXUS_NAME,NEXUS_PORTALS,NEXUS_WALLS} from '../../game/nexus';
 import {Sign} from '../World';
 
 export function NexusWorld(){
   return <group>
     <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.03,0]} receiveShadow>
-      <planeGeometry args={[40,36]}/><meshStandardMaterial color="#101d2c" roughness={.62} metalness={.5}/>
+      <planeGeometry args={[40,36]}/><Surface finish="deck" width={40} length={36} tint="#405566"/>
     </mesh>
     {NEXUS_WALLS.map(wall=><group key={wall.id} position={[wall.x,0,wall.z]}>
       <mesh position={[0,wall.h/2,0]}><boxGeometry args={[wall.w,wall.h,wall.d]}/><meshStandardMaterial color="#203249" metalness={.65}/></mesh>

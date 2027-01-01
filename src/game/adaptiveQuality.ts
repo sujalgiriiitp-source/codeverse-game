@@ -1,4 +1,4 @@
-export type GraphicsQuality = 'low' | 'medium' | 'high';
+export type GraphicsQuality = 'low' | 'medium' | 'high' | 'ultra';
 export type GraphicsPreference = 'auto' | GraphicsQuality;
 
 // Keep the pixel cost ordered even on 1x displays. The previous Medium
@@ -6,6 +6,7 @@ export type GraphicsPreference = 'auto' | GraphicsQuality;
 export function renderDpr(quality: GraphicsQuality, deviceDpr: number): number {
   const native = Number.isFinite(deviceDpr) ? Math.max(1, deviceDpr) : 1;
   switch (quality) {
+    case 'ultra': return Math.min(native * 1.05, 1.75);
     case 'high': return Math.min(native, 1.5);
     case 'medium': return Math.min(native * 0.9, 1.2);
     case 'low': return Math.min(native * 0.75, 1);
@@ -14,7 +15,7 @@ export function renderDpr(quality: GraphicsQuality, deviceDpr: number): number {
 
 const WINDOW_SECONDS = 3;
 const SETTLE_SECONDS = 2;
-const MAX_FRAME_MS = 1000;
+const MAX_FRAME_MS = 10000;
 // A one-second burst can straddle two buckets and appear in four overlapping
 // reports. Require one further slow report before reducing quality.
 const SLOW_REPORTS = WINDOW_SECONDS + 2;
@@ -60,9 +61,9 @@ export class AdaptiveQuality {
     this.warmup = SETTLE_SECONDS;
   }
 
-  sample(dt: number, quality: GraphicsQuality): FrameReport | null {
+  sample(dt: number, quality: GraphicsQuality, automatic=true): FrameReport | null {
     if (!Number.isFinite(dt) || dt <= 0) return null;
-    if (dt * 1000 > MAX_FRAME_MS) {
+    if (automatic && dt >= 3) {
       this.reset();
       return null;
     }
@@ -75,13 +76,14 @@ export class AdaptiveQuality {
     const current = this.buckets[this.cursor];
     current.seconds += dt;
     current.frames++;
-    current.histogram[Math.round(dt * 1000)]++;
+    current.histogram[Math.min(MAX_FRAME_MS,Math.round(dt * 1000))]++;
     if (current.seconds < 1) return null;
 
     this.ready = Math.min(WINDOW_SECONDS, this.ready + 1);
     const report = this.ready === WINDOW_SECONDS ? this.evaluate(quality) : null;
     this.cursor = (this.cursor + 1) % WINDOW_SECONDS;
     this.buckets[this.cursor].clear();
+    if (report && !automatic) report.nextQuality=quality;
     if (report && report.nextQuality !== quality) this.reset();
     return report;
   }
@@ -100,7 +102,7 @@ export class AdaptiveQuality {
     }
 
     const averageFps = frames / seconds;
-    const overloaded = quality === 'high'
+    const overloaded = quality === 'ultra' ? averageFps < 55 || p95Ms > 22 : quality === 'high'
       ? averageFps < 43 || p95Ms > 27
       : averageFps < 28 || p95Ms > 40;
     const headroom = quality === 'low'
@@ -108,13 +110,13 @@ export class AdaptiveQuality {
       : averageFps >= 55 && p95Ms <= 20;
 
     this.slow = quality !== 'low' && overloaded ? this.slow + 1 : 0;
-    this.fast = quality !== 'high' && headroom ? this.fast + 1 : 0;
+    this.fast = (quality === 'low' || quality === 'medium' || (quality === 'high' && averageFps >= 85 && p95Ms <= 13)) && headroom ? this.fast + 1 : 0;
     let nextQuality = quality;
     if (this.slow >= SLOW_REPORTS) {
-      nextQuality = quality === 'high' ? 'medium' : 'low';
+      nextQuality = quality === 'ultra' ? 'high' : quality === 'high' ? 'medium' : 'low';
       this.recovery = RECOVERY_DELAY;
     } else if (this.fast >= FAST_REPORTS && this.recovery === 0) {
-      nextQuality = quality === 'low' ? 'medium' : 'high';
+      nextQuality = quality === 'low' ? 'medium' : quality === 'medium' ? 'high' : 'ultra';
     }
     return {frames, seconds, averageFps, p95Ms, quality, nextQuality};
   }

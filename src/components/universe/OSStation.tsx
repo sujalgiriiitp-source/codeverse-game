@@ -1,9 +1,10 @@
+import {Surface} from '../environment/Surfaces';
 import {Stars} from '@react-three/drei';
 import {STATION_OBSTACLES} from '../../game/universe/worlds';
 import {ExitBeacon,LearningSites,Solid,WorldCaches} from './WorldElements';
 export default function OSStation(){return <group>
  <Stars radius={95} depth={30} count={1300} factor={3} saturation={.3} fade speed={.15}/>
- <Solid p={[0,-.2,-5]} size={[55,.4,57]} color="#172039"/>
+ <mesh position={[0,-.2,-5]} receiveShadow><boxGeometry args={[55,.4,57]}/><Surface finish="deck" width={55} length={57} tint="#384868"/></mesh>
  <Solid p={[0,.012,-5]} size={[5,.02,55]} color="#35405e"/>
  {[12,-3,-18,-28].map(z=><Solid key={z} p={[0,.025,z]} size={[50,.02,.2]} color="#7c87da" glow/>)}
  {[-27,27].map(x=><group key={x}><Solid p={[x,1,-5]} size={[.18,2,56]} color="#586c9a"/><Solid p={[x,2,-5]} size={[.22,.08,56]} color="#b7a3ff" glow/></group>)}

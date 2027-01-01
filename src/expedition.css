@@ -213,3 +213,6 @@
  .handling-lesson{font-size:9px;margin-top:3px}
  .handling-lesson+.weapon-rack{margin-top:4px}
 }
+.setting-row .scene-fps {font-variant-numeric:tabular-nums;color:var(--accent);white-space:nowrap;font-weight:700}
+.setting-row[aria-label="Gameplay performance"] {flex-wrap:wrap;gap:8px}
+.setting-row[aria-label="Gameplay performance"] small {line-height:1.45}

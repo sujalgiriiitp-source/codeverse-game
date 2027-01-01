@@ -131,7 +131,7 @@ test('invalid preferences fall back to device defaults without storing automatic
   const {getState} = createGraphicsSettings();
   assert.equal(getState().preference, 'auto');
   assert.equal(getState().quality, 'low');
-  getState().choose('ultra');
+  getState().choose('impossible');
   assert.equal(getState().preference, 'auto');
   getState().adapt('medium');
   assert.equal(getState().quality, 'medium');
@@ -141,7 +141,7 @@ test('invalid preferences fall back to device defaults without storing automatic
 test('manual overrides persist, reject late Auto reports and can return to Auto', t => {
   browser(t, null);
   const {getState} = createGraphicsSettings();
-  for (const fixed of ['low', 'medium', 'high']) {
+  for (const fixed of ['low', 'medium', 'high', 'ultra']) {
     getState().choose(fixed);
     getState().adapt(fixed === 'high' ? 'medium' : 'high');
     assert.equal(getState().quality, fixed);

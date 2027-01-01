@@ -1,3 +1,4 @@
+import {FootShade} from './environment/Contacts';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {useGLTF} from '@react-three/drei';
@@ -161,7 +162,7 @@ export function Character({body,lobby=false,avatar:avatarId='explorer',network,n
   return <group ref={group} rotation={[0,lobby?-.2:Math.PI,0]}>
     <primitive object={avatar.object} scale={avatar.scale} position={[0,avatar.offset,0]}/>
     <mesh ref={shadow} rotation={[-Math.PI/2,0,0]} position={[0,.046,0]} scale={[.42,.25,1]}>
-      <circleGeometry args={[1,24]}/><meshBasicMaterial color="#03101b" transparent opacity={.58} depthWrite={false}/>
+      <FootShade/>
     </mesh>
     <mesh position={[0,1.395,.11]} scale={[.20,.175,.105]}>
       <icosahedronGeometry args={[1,1]}/><meshStandardMaterial color="#263f54" metalness={.4} roughness={.36}/>

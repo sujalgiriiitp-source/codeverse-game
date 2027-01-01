@@ -76,6 +76,8 @@ Extend the same contract to ML, Web, Crypto and Data Analytics. Examples include
 
 ### Feature 12 · realism pass specification
 
+The [rendering implementation and comparison log](ENVIRONMENT.md) records the DBMS City benchmark, shared zone upgrades, effect gates and outstanding hardware checks. Physical phone acceptance remains open.
+
 Apply this checklist to each CodeVerse zone and its concept landmarks. For every item record either an implementation or a deliberate graphics-tier gate with measurements. Preserve stable landmark identity, route cues and question legibility.
 
 1. Procedural Noise
