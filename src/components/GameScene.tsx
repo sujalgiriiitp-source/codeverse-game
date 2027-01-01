@@ -28,7 +28,7 @@ import {haltMovement} from '../game/locomotion';
 import {spawnBody,stepBody,type Body,type MoveInput} from '../game/physics';
 import {useGame} from '../game/store';
 import {AdaptiveQuality, renderDpr} from '../game/adaptiveQuality';
-import {useGraphics,useSceneMeter} from '../game/graphicsSettings';
+import {performanceCheck,useGraphics,useSceneMeter} from '../game/graphicsSettings';
 import {SPAWN} from '../game/world';
 import {Character} from './Character';
 import {City,Skyline} from './World';
@@ -68,14 +68,17 @@ function gameplayBlocked(s: ReturnType<typeof useGame.getState>) {
     championship.terminal || adventure.board || adventure.terminal;
 }
 
-function FrameMonitor() {
+function FrameMonitor({scene}: {scene: string}) {
   const [monitor] = useState(() => new AdaptiveQuality());
   const active = useRef(false);
   const {gl} = useThree();
   useLayoutEffect(()=>{
     const previous=gl.info.autoReset;
     gl.info.autoReset=false;
+    document.addEventListener('visibilitychange', performanceCheck.pause);
     return ()=>{
+      document.removeEventListener('visibilitychange', performanceCheck.pause);
+      performanceCheck.pause();
       gl.info.autoReset=previous;
       delete gl.domElement.dataset.graphics;
       useSceneMeter.setState({reading:null});
@@ -86,12 +89,16 @@ function FrameMonitor() {
     const calls=gl.info.render.calls,triangles=gl.info.render.triangles;
     gl.info.reset();
     if (document.hidden || useProgress.getState().active || gameplayBlocked(useGame.getState())) {
-      if (active.current) monitor.reset();
+      if (active.current) {
+        monitor.reset();
+        performanceCheck.pause();
+      }
       active.current = false;
       return;
     }
     active.current = true;
     const graphics = useGraphics.getState();
+    performanceCheck.frame(dt, graphics.quality, scene);
     const report = monitor.sample(dt, graphics.quality, graphics.preference==='auto');
     if (!report) return;
     // Preserve the canvas QA hook at window cadence, outside the frame hot path.
@@ -248,11 +255,19 @@ export function GameScene(){
   const quality = useGraphics(s => s.quality);
   const sky=screen!=='lobby'&&!arena&&profiles[quality].sky;
   const city=world==='dbms'&&screen!=='lobby'&&!arena&&!nexus;
-  const auto = useGraphics(s => s.preference === 'auto');
+  const preference = useGraphics(s => s.preference);
+  const auto = preference === 'auto';
+  const blurEnabled = useGraphics(s => s.blur);
+  const quiet = useCameraPreferences(s => s.reducedMotion);
+  const scene = arena ? 'Arena' : nexus ? 'Nexus' : WORLDS[world].name;
   // MSAA is fixed when WebGL creates its context. Keep the canvas and its
   // controls alive while changing DPR, shadow maps and scene detail in place.
   const [renderer] = useState(() => ({antialias: false, powerPreference: 'high-performance' as const}));
   const [lost,setLost]=useState(false);
+  // Keep automatic tier transitions in the sample. A different route or
+  // manual graphics change needs a new run. Suspense can hide FrameMonitor.
+  useLayoutEffect(() => () => performanceCheck.cancel(true),
+    [scene, screen, session, lost, preference, blurEnabled, quiet]);
   useEffect(()=>{
     const blur=()=>{input.reset();if(useGame.getState().screen==='playing')useGame.getState().setPaused(true);};
     const visibility=()=>{if(document.hidden)blur();};
@@ -286,7 +301,7 @@ export function GameScene(){
       {!sky&&!nexus&&!arena&&<Atmosphere world={world}/>}<Daylight key={city?'street':'zone'} city={city}/>
       <Suspense fallback={null}>{screen==='lobby'?<LobbyWorld/>:<>{nexus?<NexusWorld/>:arena?<ArenaWorld/>:world==='dbms'?<City adventure={story}/>:world==='dsa'?<DSAForest/>:<OSStation/>}{!nexus&&<>{!realtime.snapshot?.championship&&<LearningWorld/>}<ChampionshipWorld/><AdventureWorld/></>}<Player/><NetworkWorld/>
         {!arena&&<><Particles city={city}/><Grade city={city}/></>}
-        {!lost && <FrameMonitor key={`${session}-${world}-${auto}`}/>}</>}</Suspense>
+        {!lost && <FrameMonitor scene={scene} key={`${session}-${world}-${auto}`}/>}</>}</Suspense>
     </Canvas></SceneBoundary><Loading/>
     {lost&&<div className="graphics-error"><h2>Graphics paused</h2><p>Your browser lost its 3D context. Reload to continue from your saved progress.</p><button className="primary-button" onClick={()=>location.reload()}>Reload game</button></div>}
   </div>;

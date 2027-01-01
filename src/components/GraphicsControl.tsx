@@ -1,6 +1,7 @@
 import {useCameraPreferences} from '../game/camera';
 import {useId} from 'react';
-import {useGraphics,useSceneMeter} from '../game/graphicsSettings';
+import {CHECK_SECONDS, MAX_BUCKET_MS} from '../game/deviceBenchmark';
+import {performanceCheck,useGraphics,useSceneMeter} from '../game/graphicsSettings';
 
 const names = {ultra: 'Ultra', high: 'High', medium: 'Medium', low: 'Low'};
 const descriptions = {
@@ -11,7 +12,7 @@ const descriptions = {
   low: 'Reduced resolution and effects for slower devices.',
 };
 
-export function GraphicsControl() {
+export function GraphicsControl({playing = false}: {playing?: boolean} = {}) {
   const id = useId();
   const quiet=useCameraPreferences(s=>s.reducedMotion);
   const {preference, quality, choose, saveFailed,blur,toggleBlur} = useGraphics();
@@ -35,6 +36,7 @@ export function GraphicsControl() {
       </select>
     </div>
     <FrameMeter/>
+    <PerformanceCheck playing={playing}/>
     <div className="setting-row">
       <div><strong>Camera motion blur</strong>
         <small>{quiet?'Disabled by reduced motion.':'Ultra only on compatible GPUs. Off by default.'}</small></div>
@@ -53,5 +55,36 @@ function FrameMeter(){
         <small>Play for at least five seconds to collect a sample.</small>}
     </div>
     <output className="scene-fps">{reading?reading.fps.toFixed(1)+' FPS':'Sampling'}</output>
+  </div>;
+}
+
+const frameTime = (ms: number) => ms === MAX_BUCKET_MS ? '≥10 s' : ms + ' ms';
+
+function PerformanceCheck({playing}: {playing: boolean}) {
+  const {remaining, report, interrupted} = performanceCheck.useResult();
+  const id = useId();
+  const running = remaining !== null;
+  if (!playing && !report) return null;
+  return <div className="setting-row performance-check">
+    <div>
+      <strong>Performance check</strong>
+      <small id={id}>{running
+        ? 'Resume play, then return here for results. Menus and lessons pause the clock.'
+        : 'Measure one minute of active play on this device. Results stay in this tab.'}</small>
+      <div role="status">
+        {running && <small>{remaining} s of play left</small>}
+        {interrupted && <small>Check stopped after a scene or settings change. Start again to measure this setup.</small>}
+        {!running && report && <>
+          <small>Last check · {report.scene} · {report.tiers.map(t => names[t]).join(' / ')}</small>
+          <strong>{report.fps.toFixed(1)} FPS average · {report.worstSecond} FPS in the slowest second</strong>
+          <small>{report.overBudget} of {report.frames} frames over the 30 FPS budget in {report.seconds.toFixed(1)} s</small>
+          <small>Median {frameTime(report.medianMs)} · p95 {frameTime(report.p95Ms)} · longest {report.longestMs} ms</small>
+        </>}
+      </div>
+    </div>
+    {playing && <button type="button" aria-describedby={id} className="secondary-button"
+      onClick={() => running ? performanceCheck.cancel() : performanceCheck.start()}>
+      {running ? 'Cancel check' : 'Start ' + CHECK_SECONDS + ' s check'}
+    </button>}
   </div>;
 }

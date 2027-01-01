@@ -216,3 +216,7 @@
 .setting-row .scene-fps {font-variant-numeric:tabular-nums;color:var(--accent);white-space:nowrap;font-weight:700}
 .setting-row[aria-label="Gameplay performance"] {flex-wrap:wrap;gap:8px}
 .setting-row[aria-label="Gameplay performance"] small {line-height:1.45}
+.setting-row.performance-check {flex-wrap:wrap;gap:12px;font-variant-numeric:tabular-nums}
+.setting-row.performance-check small {font-size:13px;line-height:1.5;color:#b9d4c7}
+.performance-check [role="status"] strong {color:var(--accent);margin-top:8px;line-height:1.5}
+.performance-check button {min-height:44px}

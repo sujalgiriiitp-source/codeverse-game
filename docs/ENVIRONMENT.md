@@ -40,3 +40,12 @@ These are software-rendered development samples. They miss the device budget and
 ## Measuring performance
 
 In Settings choose Auto, Low, Medium, High or Ultra. Auto starts on Low for coarse pointers. Sustained headroom can raise quality. Ultra promotion needs at least 85 FPS and p95 at or below 13 ms. Fixed choices are never silently changed. Return to Settings after at least five seconds of uninterrupted play. The meter reports the last completed gameplay window, including p95 frame time, drawing-buffer dimensions and the latest renderer draw and triangle counts. Menus, hidden tabs and loading do not qualify. Time for each sampling bucket is at least one second. Slow frames can extend a window. This measures browser frame cadence, independent of simulation ticks.
+
+### Feature 13 · one-minute gameplay check
+
+1. Warm up the device in the target district for ten minutes. Keep orientation, route, actions, brightness and power mode consistent. Test Low first and repeat on Auto.
+2. Pause in the district, open Settings and select **Start 60 s check**. Resume, walk from DBMS spawn to Primary Key Gate, turn back and repeat. Measure combat and traversal on separate passes. Opening a lesson, loading or hiding the page pauses sampling. The first interval after resuming is discarded.
+3. Reopen Settings for remaining play time or the last result. Changing scenes or graphics settings stops a partial run. Automatic tier changes remain in the sample. The last completed result stays in memory until replaced or reloaded. Nothing is uploaded.
+4. Record the scene, device, OS, browser, tiers used and three runs per route. Inspect slow seconds even when the mean exceeds 30 FPS. The slowest second counts frame completions in each of the first 60 non-overlapping active seconds. Average FPS includes the entire final frame interval. The budget counter counts intervals longer than 1/30 s. Median and p95 use nearest-rank 1 ms buckets with a 10 s overflow bucket. The longest frame is recorded separately.
+
+This measures browser frame intervals. It cannot measure GPU presentation, temperature or total memory. Use platform profiling tools for those and repeat on physical low-end devices before accepting a tier.

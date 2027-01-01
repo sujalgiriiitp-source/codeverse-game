@@ -1,3 +1,4 @@
+import {CHECK_SECONDS, DeviceBenchmark, type CheckReport} from './deviceBenchmark';
 import {create} from 'zustand';
 import type {GraphicsPreference, GraphicsQuality} from './adaptiveQuality';
 
@@ -64,3 +65,45 @@ export const useGraphics = createGraphicsSettings();
 
 export type SceneMeter={tier:GraphicsQuality;fps:number;p95:number;calls:number;triangles:number;width:number;height:number};
 export const useSceneMeter=create<{reading:SceneMeter|null}>(()=>({reading:null}));
+
+interface CheckState {
+  remaining: number | null;
+  report: CheckReport | null;
+  interrupted: boolean;
+}
+
+// The counter exists only during an opt-in check. Publish at most once per
+// active second. Retain the last completed result through a cancelled retry.
+export function createPerformanceCheck() {
+  const useResult = create<CheckState>(() => ({remaining: null, report: null, interrupted: false}));
+  let run: DeviceBenchmark | null = null;
+  return {
+    useResult,
+    start() {
+      run = new DeviceBenchmark();
+      useResult.setState({remaining: CHECK_SECONDS, interrupted: false});
+    },
+    cancel(interrupted = false) {
+      if (!run) return;
+      run = null;
+      useResult.setState({remaining: null, interrupted});
+    },
+    pause() { run?.pause(); },
+    frame(dt: number, tier: GraphicsQuality, scene: string) {
+      if (!run) return;
+      const previous = run.seconds;
+      run.frame(dt, tier);
+      if (previous === run.seconds) return;
+      const remaining = CHECK_SECONDS - run.seconds;
+      if (remaining > 0) {
+        useResult.setState({remaining});
+        return;
+      }
+      const report = run.finish(scene);
+      run = null;
+      useResult.setState({remaining: null, report});
+    },
+  };
+}
+
+export const performanceCheck = createPerformanceCheck();
