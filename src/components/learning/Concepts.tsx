@@ -2,6 +2,8 @@ import {useState} from 'react';
 import {curriculum} from '../../game/curriculum';
 import {checkAnswer,type Entry} from '../../game/curriculum/schema';
 import {WORLDS,type WorldId} from '../../game/universe/worlds';
+import {useField} from './field';
+import {LandmarkCard,Shelf} from './FieldCards';
 import './concepts.css';
 
 export function Practice({entry}:{entry:Entry}) {
@@ -27,8 +29,11 @@ export function Practice({entry}:{entry:Entry}) {
 }
 
 export default function Concepts({world}:{world:WorldId}) {
-  const [selected,select]=useState(()=>curriculum.ordered.find(e=>e.pack.world===world)??curriculum.ordered[0]);
-  const {node,landmark,pack}=selected;
+  const [selected,select]=useState(()=>{
+    const target=useField.getState().target;
+    return target?.pack.world===world?target:curriculum.ordered.find(e=>e.pack.world===world)??curriculum.ordered[0];
+  });
+  const {node,pack}=selected;
   return <section className="concepts" aria-label="Concept guide">
     <div className="concept-picker">
       <label>Subject and concept
@@ -40,10 +45,19 @@ export default function Concepts({world}:{world:WorldId}) {
       </label>
       <small>{pack.subject} · {pack.concepts.length} concepts</small>
     </div>
-    <article key={node.id}>
+    <Shelf select={select}/>
+    <Lesson key={node.id} selected={selected} select={select}/>
+  </section>;
+}
+
+function Lesson({selected,select}:{selected:Entry;select:(entry:Entry)=>void}) {
+  const [testing,onTest]=useState(false);
+  const {node,landmark,pack}=selected;
+  return <article>
       <span className="concept-label">{WORLDS[pack.world as WorldId]?.name??pack.world} / {landmark.name} · {node.difficulty}</span>
       <h3>{node.title}</h3>
-      <ul>{node.objectives.map(text=><li key={text}>{text}</li>)}</ul>
+      <LandmarkCard entry={selected} testing={testing} onTest={onTest}/>
+      {!testing&&<><ul>{node.objectives.map(text=><li key={text}>{text}</li>)}</ul>
       {node.prerequisites.length>0&&<div className="concept-links">Review first
         {node.prerequisites.map(id=><button key={id} onClick={()=>select(curriculum.get(id)!)}>{curriculum.get(id)!.node.title}</button>)}
       </div>}
@@ -51,7 +65,6 @@ export default function Concepts({world}:{world:WorldId}) {
       <div className="concept-example"><strong>Worked example</strong><p>{node.example}</p></div>
       <p><strong>Watch for this</strong> {node.misconception}</p>
       <Practice entry={selected}/>
-      <small>Self-checks are for practice. Only verified labs contribute to account mastery.</small>
-    </article>
-  </section>;
+      <small>Self-checks are for practice. Only verified labs contribute to account mastery.</small></>}
+    </article>;
 }

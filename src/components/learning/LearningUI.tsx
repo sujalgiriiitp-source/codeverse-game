@@ -1,3 +1,4 @@
+import {useField} from './field';
 import {ConceptGuide} from './ConceptGuide';
 import {REVIEW_DAYS} from '../../game/learning/protocol';
 import {handlingRewards} from '../../game/learning/handling';
@@ -23,7 +24,9 @@ function HandlingLesson({concept}:{concept:string}) {
   {' '}Master this lab for 20% less. Both rewards carry into campaign play. Arena uses standard handling.</p>;
 }
 export function LearningUI(){
+ const request=useField(s=>s.request);
  const s=useLearning(),mp=useMultiplayer(),world=useGame(g=>g.world),position=useGame(g=>g.position),[tab,setTab]=useState('practice'),[source,setSource]=useState('');const a=s.attempt,c=a?labConcept(a.concept):null,competitive=mp.room?.mode==='arena'||mp.room?.mode==='championship',near=labsIn(world).filter(c=>distanceXZ(position,c.position)<8);
+ useEffect(()=>{if(request)setTab('concepts');},[request]);
  useEffect(()=>{if(s.open&&mp.profile)void learningAction('/api/learning');},[s.open,mp.profile?.id]);
  useEffect(()=>{setSource(a?.starter??'');},[a?.id]);
  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(nexusRoom(useMultiplayer.getState().room)||(e.target as HTMLElement)?.closest('input,textarea,select'))return;const g=useGame.getState();if(e.code==='KeyL'&&!useAdventure.getState().board&&!useAdventure.getState().terminal&&!useMultiplayer.getState().panel&&!g.activePuzzle&&!g.activeChallenge&&!g.panel){input.reset();useLearning.setState({open:!useLearning.getState().open});}if(e.code==='Escape'&&useLearning.getState().open){useLearning.setState({open:false});input.reset();}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[]);

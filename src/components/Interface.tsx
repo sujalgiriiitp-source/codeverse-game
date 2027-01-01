@@ -1,3 +1,6 @@
+import {useField} from './learning/field';
+import {canVisit,inField} from '../game/curriculum/visit';
+import {useLearning} from '../network/learning-state';
 import {useCameraPreferences} from '../game/camera';
 import {ChampionshipObjective} from './championships/ChampionshipUI';
 import {AdventureObjective,CameraControls} from './adventure/AdventureUI';
@@ -84,9 +87,20 @@ export function GameHUD(){
   useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),500);return()=>clearInterval(t);},[]);
   const next=CHALLENGES.find(c=>!s.solved.includes(c.id)),universeNear=s.world==='dbms'?null:universeProximity(s.world,s.position,s.collected,s.mode,s.universe),near=online.snapshot?.championship?.mode==='coding'?(online.snapshot.championship.attempt&&distanceXZ(s.position,online.snapshot.championship.position)<3.2?{label:'Open championship terminal',type:'terminal'}:null):online.snapshot?.arena?(online.snapshot.arena.loot.some(l=>distanceXZ(l.position,s.position)<2.8)?{label:'Collect nearby arena loot',type:'loot'}:ARENA_TERMINALS.some(t=>online.snapshot!.arena!.challengeIds.includes(t.id)&&distanceXZ(t.position,s.position)<4)?{label:'Open contested terminal',type:'terminal'}:null):s.world==='dbms'?proximity(s.position,s.collected,s.solved,s.mode):universeNear?{label:universeNear,type:'terminal'}:null;
   const count=Object.values(s.inventory).reduce((a,b)=>a+b,0),nexus=nexusRoom(online.room);
-  const goal=!online.room&&!s.adventureSession?waypoint(s):null;
+  const pin=useField(state=>state.target);
+  const tracked=pin&&inField(s,!!online.room,pin)?pin:null;
+  const goal=tracked?[...tracked.landmark.position] as [number,number,number]:!online.room&&!s.adventureSession?waypoint(s):null;
   return <div className="game-ui">
-    {goal&&distanceXZ(s.position,goal)>2.7&&<div className="waypoint" aria-label="Direction to objective">
+    {tracked&&goal?<button className="waypoint card-waypoint" onClick={()=>{
+      input.reset();
+      useField.setState(f=>({request:f.request+1}));
+      useLearning.setState({open:true});
+    }}>
+      {canVisit(s,!!online.room,tracked)?'Study here':<>
+        <ArrowUp size={17} style={{transform:`rotate(${bearing(s.position,goal,input.yaw)}deg)`}}/>
+        {Math.ceil(distanceXZ(s.position,goal))} m</>}
+      <span>{tracked.landmark.name}</span>
+    </button>:goal&&distanceXZ(s.position,goal)>2.7&&<div className="waypoint" aria-label="Direction to objective">
       <ArrowUp size={17} style={{transform:`rotate(${bearing(s.position,goal,input.yaw)}deg)`}}/>
       {Math.ceil(distanceXZ(s.position,goal))} m
     </div>}

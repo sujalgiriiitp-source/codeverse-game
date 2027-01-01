@@ -24,3 +24,12 @@
  .concepts .concept-picker{display:grid;grid-template-columns:minmax(0,1fr);padding:12px}
  .concepts .concept-check{padding:12px}
 }
+.card-shelf{padding:10px 12px;border:1px solid #35565f;border-radius:8px;margin:12px 0}
+.card-shelf summary{cursor:pointer;min-height:44px;display:list-item;padding:10px 0;color:var(--mint)}
+.field-card{background:#122d36;border:1px solid #40747e;border-radius:10px;padding:16px;margin:16px 0}
+.field-card.earned{border-color:#b1d892;background:linear-gradient(125deg,#213f38,#0c202b)}
+.field-card.earned .concept-label{color:#c1efa1}
+.field-card button{margin:3px 6px 3px 0}
+.game-ui .card-waypoint{color:#a5f6ff;border-color:#62dbe8;min-height:44px;max-width:42vw;justify-content:center;flex-wrap:wrap;gap:4px 7px;letter-spacing:0}
+.game-ui .card-waypoint span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px) and (orientation:portrait){.game-ui .card-waypoint{max-width:80vw}}
