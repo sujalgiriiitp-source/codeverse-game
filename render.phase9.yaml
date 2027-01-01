@@ -9,7 +9,7 @@ services:
     branch: phase-9-browser-bridge
     autoDeployTrigger: "off"
     numInstances: 1
-    buildCommand: npm ci --include=dev && npm run build:server && npm prune --omit=dev
+    buildCommand: npm ci --include=dev && npm run build:all && npm prune --omit=dev
     startCommand: npm run start:server
     healthCheckPath: /health
     envVars:

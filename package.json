@@ -28,6 +28,7 @@
     "@pmndrs/assets": "1.7.0",
     "@react-three/drei": "^10.7.0",
     "@react-three/fiber": "^9.4.0",
+    "@vercel/functions": "4.0.10",
     "lucide-react": "^0.468.0",
     "pg": "^8.23.1",
     "react": "^19.2.0",

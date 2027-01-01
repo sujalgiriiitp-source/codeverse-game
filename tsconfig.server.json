@@ -1,1 +1,1 @@
-{"extends":"./tsconfig.json","compilerOptions":{"types":["node"],"noUnusedLocals":true,"noUnusedParameters":true},"include":["server/**/*.ts","src/game/**/*.ts","src/network/protocol.ts"]}
+{"extends":"./tsconfig.json","compilerOptions":{"types":["node"],"noUnusedLocals":true,"noUnusedParameters":true},"include":["middleware.ts","server/**/*.ts","src/game/**/*.ts","src/network/protocol.ts"]}

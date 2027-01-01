@@ -1,3 +1,5 @@
+import {previewGate,privateHeaders} from './preview-access';
+import {servePreview} from './preview-files';
 import {readRanks} from './learning/ranks';
 import {PracticeBridge} from './practice/bridge';
 import {BRIDGE, EXTENSION_ORIGIN} from '../src/game/practice/protocol';
@@ -26,13 +28,13 @@ import {SITES,WORLDS} from '../src/game/universe/worlds';
 import type {MissionId} from '../src/game/world';
 import type {TopicId} from '../src/game/universe/worlds';
 interface Peer {ws:WebSocket;identity:Identity;expires:number;room:string|null;alive:boolean;chain:Promise<unknown>}
-export interface ServerConfig {databaseUrl?:string;dataDir?:string;origins:string[];production?:boolean;privatePreview?:boolean;previewAccessHash?:string;now?:()=>number;reconnectGraceMs?:number;tick?:boolean;databaseSchema?:string;seedAccountSchema?:string;arenaTiming?:ArenaTestTiming;championshipOrganizers?:string[];extensionOrigins?:string[]}
+export interface ServerConfig {databaseUrl?:string;dataDir?:string;origins:string[];production?:boolean;privatePreview?:boolean;previewAccessHash?:string;previewDist?:string;now?:()=>number;reconnectGraceMs?:number;tick?:boolean;databaseSchema?:string;seedAccountSchema?:string;arenaTiming?:ArenaTestTiming;championshipOrganizers?:string[];extensionOrigins?:string[]}
 export async function createGameServer(config:ServerConfig){
  if(config.production&&!config.databaseUrl)throw Error('Production requires DATABASE_URL for PostgreSQL.');
  const privatePreview=!!config.privatePreview||!!config.previewAccessHash;
  if(config.production&&config.databaseSchema!==PHASE10_SCHEMA)throw Error('Phase 10 production builds require the isolated Phase 10 database schema.');
  if(isGuardedStagingSchema(config.databaseSchema)&&!privatePreview)throw Error((config.databaseSchema===PHASE9_SCHEMA?'Phase 9':'Phase 10')+' staging requires private preview protection.');
- if(privatePreview&&!/^[a-f0-9]{64}$/i.test(config.previewAccessHash??''))throw Error('Private preview requires a valid PREVIEW_ACCESS_HASH SHA-256 digest.');
+ const authorizePreview=privatePreview?previewGate(config.previewAccessHash??'',previewKeyMatches):null;
  requireCondition(config.origins.length>0&&!config.origins.includes('*'),'Configure explicit allowed frontend origins.');
  const extensionOrigins=config.extensionOrigins??[];
  requireCondition(extensionOrigins.every(origin=>EXTENSION_ORIGIN.test(origin)), 'Configure exact Chrome extension origins.');
@@ -133,7 +135,14 @@ export async function createGameServer(config:ServerConfig){
    }
    requireCondition(extensionRoute?allowedOrigin:!origin||allowedOrigin,'Origin not allowed.',403);if(req.method==='OPTIONS'){res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization, X-CodeVerse-Preview-Key');res.setHeader('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, OPTIONS');res.writeHead(204);res.end();return;}
    const ip=req.socket.remoteAddress??'unknown';limiter.take('http:'+ip,240);if(path==='/health'&&req.method==='GET'){reply(200,{ok:true,service:'codeverse-realtime',protocol:PROTOCOL_VERSION,privatePreview,database:config.databaseUrl?'postgresql':'pglite-development',players:peers.size,rooms:rooms.size});return;}
-   requireCondition(!privatePreview||previewKeyMatches(req.headers['x-codeverse-preview-key'],config.previewAccessHash!), 'Private preview access key required.',401);
+   if(authorizePreview){
+    for(const [key,value] of Object.entries(privateHeaders))res.setHeader(key,value);
+    const method=req.method??'GET',header=req.headers['x-codeverse-preview-key'];
+    const decision=await authorizePreview({url,method,cookies:req.headers.cookie,
+      header:typeof header==='string'?header:undefined,secure:!!config.production,now:now()});
+    requireCondition(decision.allowed,'Private preview access key required.',401);
+    if(await servePreview(config.previewDist??'dist',path,method,res,decision.cookie))return;
+   }
    if(path==='/api/register'||path==='/api/login'){requireCondition(req.method==='POST','Use POST.',405);limiter.take('auth:'+ip,8);const data=await body(req),result=path==='/api/register'?await register(db,data.username,data.password):await login(db,data.username,data.password);setRefresh(res,result.refresh,!!config.production);reply(200,{access:result.access,profile:result.profile});return;}
    if(path==='/api/refresh'){requireCondition(req.method==='POST'&&origin&&config.origins.includes(origin),'Valid frontend origin required.',403);limiter.take('refresh:'+ip,12);const cookie=req.headers.cookie?.split(';').map(s=>s.trim()).find(s=>s.startsWith('cv_refresh='))?.slice(11)??'',result=await refreshSession(db,cookie);setRefresh(res,result.refresh,!!config.production);reply(200,{access:result.access,profile:result.profile});return;}
    if(extensionRoute){

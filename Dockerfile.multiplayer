@@ -2,12 +2,13 @@ FROM node:24-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
-COPY tsconfig.json tsconfig.server.json ./
+COPY tsconfig.json tsconfig.server.json vite.config.ts index.html middleware.ts ./
+COPY public ./public
 COPY scripts ./scripts
 COPY extension/identity.json ./extension/identity.json
 COPY server ./server
 COPY src ./src
-RUN npm run build:server
+RUN npm run build:all
 
 FROM node:24-slim
 WORKDIR /app
@@ -15,6 +16,7 @@ ENV NODE_ENV=production
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/build-server ./build-server
+COPY --from=build /app/dist ./dist
 COPY server/migrations ./server/migrations
 USER node
 EXPOSE 8080

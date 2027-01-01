@@ -1,1 +1,8 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/><meta name="theme-color" content="#0b1118"/><meta name="description" content="CodeVerse — explore a playable 3D city, unlock DBMS concepts and learn by doing."/><title>CodeVerse — Enter your next dimension.</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/><meta name="theme-color" content="#0b1118"/><meta name="description" content="CodeVerse — explore a playable 3D city, unlock DBMS concepts and learn by doing."/><script>
+  // Remove the invitation before application startup and history navigation.
+  const invitation=new URL(location.href);
+  if(invitation.searchParams.has('preview_key')){
+    invitation.searchParams.delete('preview_key');
+    history.replaceState(history.state,'',invitation.href);
+  }
+</script><title>CodeVerse — Enter your next dimension.</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
