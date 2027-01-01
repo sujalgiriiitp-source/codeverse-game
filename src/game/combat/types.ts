@@ -17,6 +17,7 @@ export interface Projectile {
 }
 export interface Impact {active:boolean;position:V3;until:number;color:string;size:number}
 export interface CombatPlayer {
+  handling?:number;
   position:V3;health:number;shield:number;status:LifeState;energy:number;weapon:WeaponId;
   owned:WeaponId[];magazine:number;reserve:number;reloadUntil:number;nextShot:number;
   shotAt:number;hurtAt:number;pickupAt:number;knockedAt:number;knockUntil:number;

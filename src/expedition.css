@@ -171,3 +171,45 @@
   .setting-row.graphics-control {flex-direction: column; align-items: stretch}
   .setting-row.graphics-control select {max-width: none; width: 100%}
 }
+
+/* Preserve the true centre of the reticle as its recoil gap opens. */
+.game-ui .combat-reticle>i:nth-child(-n+2){left:50%;transform:translateX(-50%)}
+.game-ui .combat-reticle>i:nth-child(n+3){top:50%;transform:translateY(-50%)}
+.game-ui .combat-reticle.sighted{width:18px;height:18px}
+.game-ui .combat-reticle.sighted.firing{width:22px;height:22px}
+.combat-reticle .reload-progress{position:absolute;width:32px;height:3px;bottom:-10px;left:calc(50% - 16px);background:#ffbd88;box-shadow:0 0 3px #101821;transform-origin:left}
+.app .game-ui .touch-actions button[aria-pressed=true]{background:#265865;border-color:#71e6d5;color:white;box-shadow:0 0 0 2px #71e6d555}
+.app .game-ui .touch-actions .attack-action{touch-action:none}
+@media(prefers-reduced-motion:no-preference){
+ .game-ui .combat-reticle{transition:width 90ms ease-out,height 90ms ease-out}
+}
+/* Leave the sight line and the support hand clear during shoulder aim. */
+@media(pointer:fine) and (min-width:901px) and (min-height:560px){
+ .app .game-ui .combat-console{left:auto;right:24px;bottom:128px;transform:none;width:min(28vw,322px)}
+}
+@media(pointer:fine) and (min-width:901px) and (min-height:560px){
+ .app .game-ui:has(.combat-reticle) .interact-prompt{bottom:17%;left:54%;max-width:29vw}
+}
+@media(orientation:portrait){
+ .app .game-ui:has(.combat-reticle) .interact-prompt{bottom:max(37%,311px);left:73%;max-width:52%;font-size:10px;padding:5px}
+}
+@media(max-width:800px) and (orientation:portrait){
+ .game-ui:has(.combat-reticle) .waypoint{top:254px}
+ .game-ui:has(.combat-reticle) .combat-buffs{top:254px}
+}
+@media(max-height:755px) and (orientation:portrait){
+ .game-ui:has(.combat-reticle) .objective-card p{display:none}
+ .game-ui:has(.combat-reticle) .waypoint{top:199px}
+ .game-ui:has(.combat-reticle) .combat-buffs{display:none}
+ .app .game-ui:has(.combat-reticle) .interact-prompt{left:26%;bottom:235px;max-width:46%;gap:3px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ .app .game-ui:has(.combat-reticle) .interact-prompt{bottom:29%;left:29%;max-width:28%;font-size:9px;gap:4px;padding:5px}
+ .app .game-ui:has(.combat-reticle) .interact-prompt span{white-space:normal}
+}
+.handling-lesson{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:5px;font-size:11px;color:#c2d6e2;line-height:1.25}
+.handling-lesson strong{color:#90e2d5;font-weight:600;white-space:nowrap}
+@media(pointer:coarse),(max-width:900px){
+ .handling-lesson{font-size:9px;margin-top:3px}
+ .handling-lesson+.weapon-rack{margin-top:4px}
+}

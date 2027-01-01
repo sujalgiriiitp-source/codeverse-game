@@ -31,7 +31,7 @@ Open **NEX 2.0 · LEARNING LOG** or press L. Approach a cyan lab beacon within 8
 | 3D decisions | Binary midpoint/range narrowing, graph BFS queue/visits, process dispatch and FIFO/LRU page replacement, represented by interactive numbered meshes |
 | OS calculations | FCFS, non-preemptive SJF, Round Robin quantum 2 and non-preemptive Priority; arrivals, idle periods, Gantt and waiting/turnaround |
 | Mastery | Independent, distinct variants and multiple real UTC review days; XP alone does not establish competence |
-| Revision | Due dates with 1/3/7/14/30-day intervals, fresh variants and three category-balanced daily goals; no missed-day penalty |
+| Revision | Due dates with 1/3/7/21/30-day intervals, fresh variants and three category-balanced daily goals; no missed-day penalty |
 | Cooperation | 2–4 real connected players, own assigned tasks, shared progress, individual contributions and deduplicated completion bonuses |
 | Arena integration | Existing server-validated structured arena answers feed deduplicated learning evidence; practice answers/hints blocked in competition; no new arbitrary-code arena execution |
 | Privacy | Authenticated own records, server world/proximity checks, persisted execution quotas, hashed source fingerprints and bounded retention |

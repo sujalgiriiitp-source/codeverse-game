@@ -4,6 +4,8 @@ import {SPAWN,distanceXZ,missionById,type Collider,type ItemKind,type MissionId,
 import {worldColliders,worldLoot,getSite,type TopicId} from '../src/game/universe/worlds';
 import {terrainHeight,walkableHeight} from '../src/game/universe/surfaces';
 import {createPuzzle,applyPuzzleAction,type PuzzleState} from '../src/game/universe/puzzles';
+import {handlingRewards} from '../src/game/learning/handling';
+import {earnedMastery} from './learning/mastery';
 import {topicReward} from '../src/game/universe/progress';
 import {activateSpeed,advancePlayerTimers,beginRevive,createCombat,damageEnemy,damagePlayer,equipWeapon,firePlayer,rechargeShield,reloadWeapon,rewardConcept,unlockWeapon,updateEnemy,useEMP} from '../src/game/combat/engine';
 import {segmentBox,segmentSphere,visible} from '../src/game/combat/navigation';
@@ -23,6 +25,14 @@ export class RoomSimulation {
  async add(p:Profile){const existing=this.players.get(p.id);if(existing){existing.disconnectedAt=null;existing.inputs=[];existing.received=existing.ack;this.reassignMissingRoles();return existing;}
   requireCondition(this.players.size<this.info.capacity,'Room is full.',409);
   const c=createCombat('easy',this.info.world),rows=(await this.db.query('SELECT topic,state,completed FROM learning_progress WHERE user_id=$1',[p.id])).rows;
+  // Derive handling once per campaign join from this account's evidence.
+  // A due review never takes away a skill the learner already demonstrated.
+  if(this.info.mode==='combat'||this.info.mode==='coop'||this.info.mode==='adventure'){
+   for(const row of rows)if(row.completed)handlingRewards.complete(c.player,String(row.topic));
+   const mastery=await this.db.query(
+    'SELECT concept,independent,variants,review_days FROM lab_mastery WHERE user_id=$1 AND independent>=3',[p.id]);
+   for(const row of mastery.rows)if(earnedMastery(row))handlingRewards.master(c.player,String(row.concept));
+  }
   const gear=(await this.db.query('SELECT state FROM player_inventory WHERE user_id=$1',[p.id])).rows[0]?.state as Record<string,unknown>|undefined;
   const saved=gear??{},inventory={...emptyInventory(),...(saved.inventory as Record<ItemKind,number>??{})},solved=rows.filter(r=>['primary','join','index','normalization'].includes(String(r.topic))&&r.completed).map(r=>r.topic) as MissionId[];
   c.solved=[...solved];c.shieldUnlocked=solved.includes('primary')||rows.some(r=>r.topic==='stack'&&r.completed);c.empUnlocked=this.info.world==='dbms'||rows.some(r=>r.topic==='deadlock'&&r.completed);c.precision=rows.some(r=>['binary','lab:binary-search'].includes(String(r.topic))&&r.completed);
@@ -35,7 +45,7 @@ export class RoomSimulation {
  }
  input(id:string,batch:unknown){const p=this.player(id);requireCondition(Array.isArray(batch)&&batch.length>0&&batch.length<=6&&p.inputs.length+batch.length<=15,'Input batch exceeds its budget.');let seq=p.received;
   for(const c of batch){requireCondition(c&&Number.isInteger(c.seq)&&c.seq===seq+1&&validMove(c.input),'Invalid or duplicate input sequence.');seq=c.seq;}
-  p.received=seq;p.inputs.push(...batch.map(c=>({seq:c.seq,input:{x:c.input.x,z:c.input.z,yaw:c.input.yaw,run:c.input.run,jump:c.input.jump,boost:false,aim:c.input.aim===true,crouch:c.input.crouch===true,slide:c.input.slide===true}})));
+  p.received=seq;p.inputs.push(...batch.map(c=>({seq:c.seq,input:{x:c.input.x,z:c.input.z,yaw:c.input.yaw,pitch:c.input.pitch,run:c.input.run,jump:c.input.jump,boost:false,aim:c.input.aim===true,crouch:c.input.crouch===true,slide:c.input.slide===true}})));
  }
  player(id:string){const p=this.players.get(id);requireCondition(p,'Join a room first.',403);return p;}
  surface(p:RuntimePlayer,x:number,z:number){return walkableHeight(this.info.world,x,z,this.time,p.body.position[1],!!p.puzzles.stack?.done);}
@@ -58,6 +68,7 @@ export class RoomSimulation {
   const control=command?.input??{x:0,z:0,yaw:0,run:false,jump:false,boost:false};
   p.body=stepBody(p.body,{...control,boost:c.player.speedUntil>this.time},dt,walls,
    (x,z)=>this.surface(p,x,z),mode);
+  if(p.body.traversal)c.player.reloadUntil=0;
   c.player.position=[...p.body.position];
  }
  tick(dt=.05){const walls=this.colliders();for(let n=0;n<3;n++){const step=Math.min(dt,.05)/3;this.time+=step;this.encounter.time=this.time;
@@ -91,8 +102,8 @@ export class RoomSimulation {
   if(type==='recover'){requireCondition(actor.status!=='alive','Checkpoint recovery is available after a knock.');p.body=spawnBody(SPAWN,p.body.heading);Object.assign(actor,{position:[...SPAWN],health:100,shield:0,status:'alive',reviving:false,invulnerableUntil:this.time+6});this.dirty.add(id);return;}
   if(type==='item'&&value.kind==='revive'){requireCondition(p.inventory.revive>0&&beginRevive(c),'A token and knocked state are required.');p.inventory.revive--;await this.persist(id);return;}
   requireCondition(actor.status==='alive','Recover or ask a teammate for revival first.');
-  if(type==='fire'){requireCondition(!p.body.traversal,'Finish climbing before firing.');requireCondition(this.info.mode==='combat'||this.info.mode==='coop'||this.info.mode==='adventure','This is a peaceful room.');const d=value.direction;requireCondition(Array.isArray(d)&&d.length===3&&d.every(v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=1.01),'Invalid aim.');const prior=new Set(c.projectiles.filter(s=>s.active));if(firePlayer(c,d as V3))for(const shot of c.projectiles)if(shot.active&&!prior.has(shot)&&shot.owner==='player')shot.owner=`player:${id}`;this.dirty.add(id);return;}
-  if(type==='reload'){reloadWeapon(c);this.dirty.add(id);return;}if(type==='equip'){requireCondition(equipWeapon(c,String(value.weapon) as WeaponId),'Collect that weapon first.');return;}
+  if(type==='fire'){requireCondition(!p.body.traversal,'Finish climbing before firing.');requireCondition(this.info.mode==='combat'||this.info.mode==='coop'||this.info.mode==='adventure','This is a peaceful room.');const d=value.direction;requireCondition(Array.isArray(d)&&d.length===3&&d.every(v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=1.01),'Invalid aim.');const prior=new Set(c.projectiles.filter(s=>s.active));if(firePlayer(c,d as V3,p.body.crouched,this.colliders()))for(const shot of c.projectiles)if(shot.active&&!prior.has(shot)&&shot.owner==='player')shot.owner=`player:${id}`;this.dirty.add(id);return;}
+  if(type==='reload'){requireCondition(!p.body.traversal,'Finish climbing before reloading.');reloadWeapon(c);this.dirty.add(id);return;}if(type==='equip'){requireCondition(equipWeapon(c,String(value.weapon) as WeaponId),'Collect that weapon first.');return;}
   if(type==='shield'){requireCondition(rechargeShield(c),'Learn Primary Key or Stack, and earn 15 energy.');for(const teammate of this.players.values())if(distanceXZ(teammate.body.position,p.body.position)<8&&teammate.combat.player.status==='alive')teammate.combat.player.shield=Math.max(25,teammate.combat.player.shield);this.emit('notice',`${p.profile.username} energized nearby squad shields.`);return;}
   if(type==='emp'){requireCondition(useEMP(c),'Learn Deadlock in this world; EMP needs 40 energy and a ready cooldown.');return;}
   if(type==='emote'){requireCondition(EMOTES.includes(value.emote as typeof EMOTES[number]),'Invalid emote.');p.emote=String(value.emote);p.emoteUntil=this.time+3;return;}
@@ -104,13 +115,13 @@ export class RoomSimulation {
  }
  async learnDBMS(id:string,topic:MissionId,answer:unknown){const p=this.player(id),definition=missionById(topic);requireCondition(this.info.world==='dbms'&&definition&&p.combat.player.status==='alive'&&distanceXZ(p.body.position,definition.position)<4,'Approach the DBMS terminal.');
   const correct=Number.isInteger(answer)&&answer===definition.answer;if(!correct)return {topic,correct:false,feedback:definition.hint};
-  const first=!p.solved.includes(topic);if(first){await this.db.transaction(async tx=>{await tx.query('INSERT INTO learning_progress(user_id,topic,state,completed) VALUES($1,$2,$3,true) ON CONFLICT(user_id,topic) DO UPDATE SET completed=true,state=$3,updated_at=now()',[id,topic,JSON.stringify({correct:true})]);await this.social.reward(id,`concept:${topic}`,250,{recap:definition.explanation},tx);});p.solved.push(topic);rewardConcept(p.combat,topic);if(topic==='index')p.inventory.boost++;this.dirty.add(id);await this.persist(id);}
+  const first=!p.solved.includes(topic);if(first){await this.db.transaction(async tx=>{await tx.query('INSERT INTO learning_progress(user_id,topic,state,completed) VALUES($1,$2,$3,true) ON CONFLICT(user_id,topic) DO UPDATE SET completed=true,state=$3,updated_at=now()',[id,topic,JSON.stringify({correct:true})]);await this.social.reward(id,`concept:${topic}`,250,{recap:definition.explanation},tx);});p.solved.push(topic);handlingRewards.complete(p.combat.player,topic);rewardConcept(p.combat,topic);if(topic==='index')p.inventory.boost++;this.dirty.add(id);await this.persist(id);}
   const task=this.mission.tasks.find(t=>t.id===topic);if(task&&!task.complete&&task.assignedTo===id){task.complete=true;task.contribution=p.profile.username;if(topic==='join')for(const teammate of this.players.values())unlockWeapon(teammate.combat,'logic');}
   return {topic,correct:true,feedback:definition.explanation};
  }
  async learnPuzzle(id:string,topic:TopicId,command:string){const p=this.player(id),site=getSite(topic);requireCondition(site&&site.world===this.info.world&&p.combat.player.status==='alive'&&distanceXZ(p.body.position,site.position)<8,'Approach the learning beacon.');requireCondition(typeof command==='string'&&command.length<=80,'Invalid puzzle operation.');const before=p.puzzles[topic]??createPuzzle(topic),after=applyPuzzleAction(before,command);
   await this.db.transaction(async tx=>{await tx.query('INSERT INTO learning_progress(user_id,topic,state,completed) VALUES($1,$2,$3,$4) ON CONFLICT(user_id,topic) DO UPDATE SET state=$3,completed=$4,updated_at=now()',[id,topic,JSON.stringify(after),after.done]);if(after.done&&!before.done)await this.social.reward(id,`topic:${topic}`,300,{recap:site.recap},tx);});p.puzzles[topic]=after;
-  if(after.done&&!before.done){const reward=topicReward(topic);if(reward.item)p.inventory[reward.item]++;if(reward.ability==='shield'){p.combat.shieldUnlocked=true;p.combat.player.shield=50;}if(reward.ability==='emp')p.combat.empUnlocked=true;if(reward.ability==='precision')p.combat.precision=true;if(reward.ability==='logic')unlockWeapon(p.combat,'logic');this.dirty.add(id);await this.persist(id);}
+  if(after.done&&!before.done){handlingRewards.complete(p.combat.player,topic);const reward=topicReward(topic);if(reward.item)p.inventory[reward.item]++;if(reward.ability==='shield'){p.combat.shieldUnlocked=true;p.combat.player.shield=50;}if(reward.ability==='emp')p.combat.empUnlocked=true;if(reward.ability==='precision')p.combat.precision=true;if(reward.ability==='logic')unlockWeapon(p.combat,'logic');this.dirty.add(id);await this.persist(id);}
   return {topic,puzzle:after};
  }
  reassignMissingRoles(){

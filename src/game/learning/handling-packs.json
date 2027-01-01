@@ -1,0 +1,20 @@
+[
+  {
+    "version": 1, "subject": "Database Management Systems", "zone": "dbms",
+    "links": [
+      {"concept": "sql-join", "landmark": "join", "name": "JOIN Tower", "ledger": "dbms:join", "tool": "logic"}
+    ]
+  },
+  {
+    "version": 1, "subject": "Data Structures and Algorithms", "zone": "dsa",
+    "links": [
+      {"concept": "binary-search", "landmark": "binary", "name": "Binary Search Forest", "ledger": "topic:binary", "tool": "blaster"}
+    ]
+  },
+  {
+    "version": 1, "subject": "Operating Systems", "zone": "os",
+    "links": [
+      {"concept": "cpu-scheduling", "landmark": "scheduling", "name": "CPU Scheduling Arena", "ledger": "topic:scheduling", "tool": "plasma"}
+    ]
+  }
+]

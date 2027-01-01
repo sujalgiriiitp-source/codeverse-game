@@ -77,12 +77,17 @@ function CombatRuntime({body}:CombatProps){
   useFrame((_,dt)=>{
     const s=useGame.getState();if(s.screen!=='playing'||s.paused||s.panel||s.activeChallenge||s.activePuzzle||useLearning.getState().open||useAdventure.getState().board||useAdventure.getState().terminal)return;
     const c=s.combat,colliders=adventureBridge.walls()??legacyColliders;
-    if(input.fire&&!body.current.traversal){camera.getWorldDirection(direction);firePlayer(c,aimDirection(c,camera.position.toArray(),direction.toArray(),colliders));}
+    if(body.current.traversal)c.player.reloadUntil=0;
+    if(input.fire&&!body.current.traversal&&c.player.nextShot<=c.time&&c.player.reloadUntil<=c.time){
+      const crouched=body.current.crouched;
+      camera.getWorldDirection(direction);
+      firePlayer(c,aimDirection(c,camera.position.toArray(),direction.toArray(),colliders,crouched),crouched,colliders);
+    }
     stepCombat(c,dt,colliders);if(adventureBridge.active())adventureBridge.tick(c,dt);if(c.time-savedAt.current>8){savedAt.current=c.time;s.save();}
     for(const ev of c.events)if(ev.id>audio.current){if(ev.type!=='notice')playTone(ev.type,s.muted);audio.current=ev.id;}
     publish.current+=dt;if(publish.current>=.1){publish.current=0;s.publishCombat();}
     gl.domElement.dataset.combat=JSON.stringify({time:Math.round(c.time*10)/10,life:c.player.status,health:c.player.health,shield:c.player.shield,kills:c.kills,activeBolts:c.projectiles.filter(p=>p.active).length,operations:c.operations.map(o=>({id:o.id,status:o.status}))});
-  });
+  },-.5); // Commit shots and reloads before sampling the character.
   return <>{enemies.filter(e=>!e.boss).map(e=><Sentinel key={e.id} enemy={e}/>)}<ProjectilePool/><AbilityEffects/></>;
 }
 export function CombatWorld({body}:CombatProps){const mode=useGame(s=>s.mode),session=useGame(s=>s.session);return mode==='combat'&&!onlineBridge.isActive()?<CombatRuntime key={session} body={body}/>:null;}

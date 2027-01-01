@@ -17,7 +17,9 @@ import {useCameraPreferences} from '../game/camera';
 import {useAdventure} from '../network/adventure-state';
 import {useGame} from '../game/store';
 import type {AvatarId,NetworkPlayer} from '../network/protocol';
-import {WeaponModel} from './WeaponModel';
+import {createWeaponController} from './WeaponModel';
+import {solveInterval} from '../game/weapon-handling';
+import {input} from '../game/input';
 
 export function Character({body,lobby=false,avatar:avatarId='explorer',network,networkProfile=false}:{body?:React.RefObject<Body>;lobby?:boolean;avatar?:AvatarId;network?:React.RefObject<NetworkPlayer|null>;networkProfile?:boolean}){
   const palette={explorer:'#809498',jade:'#56b89d',violet:'#9587c7'},tint=palette[avatarId];
@@ -71,9 +73,13 @@ export function Character({body,lobby=false,avatar:avatarId='explorer',network,n
     return {object,...avatarPlacement(object)};
   },[gltf.scene,tint]);
   const shadow=useRef<Mesh>(null);
-  const group=useRef<Group>(null),heldWeapon=useRef<Group>(null),machine=useRef(new CharacterMachine()),lastTint=useRef('');
+  const group=useRef<Group>(null),machine=useRef(new CharacterMachine()),lastTint=useRef('');
   const stride=useMemo(()=>!lobby&&gltf.animations[0]?createStride(avatar.object,gltf.animations[0]):null,
     [avatar.object,gltf.animations,lobby]);
+  const weapon=useMemo(()=>lobby||networkProfile||mode!=='combat'?null:
+    createWeaponController(avatar.object,avatar.scale),[avatar,lobby,networkProfile,mode]);
+  const remotePose=useMemo(()=>({...useGame.getState().combat.player}),[]);
+  const options=useMemo(()=>({aim:false,interacting:false,victory:false,reducedMotion:false}),[]);
   const traversal=useMemo(()=>lobby?null:createTraversalPose(avatar.object),[avatar.object,lobby]);
   const feet=useMemo(()=>lobby?null:createFootIK(avatar.object,avatar.scale,avatar.offset),[avatar,lobby]);
   const ground=useMemo(()=>new FootGround(),[]);
@@ -81,16 +87,33 @@ export function Character({body,lobby=false,avatar:avatarId='explorer',network,n
   const legs=useMemo(()=>({right:avatar.object.getObjectByName('leg_joint_R_2'),left:avatar.object.getObjectByName('leg_joint_L_2')}),[avatar.object]);
   const legBase=useMemo(()=>({right:legs.right?.quaternion.clone(),left:legs.left?.quaternion.clone()}),[legs]);
   const armBase=useMemo(()=>({right:arms.right?.quaternion.clone(),left:arms.left?.quaternion.clone()}),[arms]);
-  useEffect(()=>{stride?.start();return()=>{feet?.restore();traversal?.restore();stride?.dispose();avatar.object.traverse(n=>{if(n instanceof Mesh)(n.material as MeshStandardMaterial).dispose();});};},[feet,stride,traversal,avatar.object]);
+  useEffect(()=>{stride?.start();return()=>{weapon?.restore();feet?.restore();traversal?.restore();stride?.dispose();avatar.object.traverse(n=>{if(n instanceof Mesh)(n.material as MeshStandardMaterial).dispose();});};},[feet,stride,traversal,weapon,avatar.object]);
   useFrame((state,dt)=>{
     const b=body?.current,s=useGame.getState(),c=s.combat,remote=network?.current,down=!lobby&&(remote?remote.status!=='alive':mode==='combat'&&c.player.status!=='alive');
-    const p=remote?{...c.player,...remote.pose,status:remote.status,weapon:remote.weapon as typeof c.player.weapon}:c.player,pose=machine.current.update(b,p,c.time,dt,{aim:b?.aiming,interacting:!!p.reviving||!remote&&useAdventure.getState().terminal,victory:!remote&&(s.screen==='complete'||s.adventureSession&&useAdventure.getState().view?.status==='complete'),reducedMotion:useCameraPreferences.getState().reducedMotion});
+    const time=realtime.room?Math.max(0,realtime.serverTime()-(remote ? .1 : 0)):c.time;
+    const p=remote?remotePose:c.player;
+    if(remote) {
+      p.weapon=remote.weapon as typeof p.weapon;
+      p.status=remote.status;
+      p.shotAt=remote.pose?.shotAt??-100;
+      p.hurtAt=remote.pose?.hurtAt??-100;
+      p.pickupAt=remote.pose?.pickupAt??-100;
+      p.revivedAt=remote.pose?.revivedAt??-100;
+      p.reloadUntil=remote.pose?.reloadUntil??0;
+      p.reviving=remote.reviving;
+    }
+    options.aim=!!b?.aiming;
+    options.interacting=!!p.reviving||(!remote&&!!useAdventure.getState().terminal);
+    options.victory=!remote&&(s.screen==='complete'||!!s.adventureSession&&useAdventure.getState().view?.status==='complete');
+    options.reducedMotion=useCameraPreferences.getState().reducedMotion;
+    const pose=machine.current.update(b,p,time,dt,options);
+    weapon?.restore();
     feet?.restore();
     traversal?.restore();
     if(arms.right&&armBase.right)arms.right.quaternion.copy(armBase.right);
     if(arms.left&&armBase.left)arms.left.quaternion.copy(armBase.left);
     if(legs.right&&legBase.right)legs.right.quaternion.copy(legBase.right);if(legs.left&&legBase.left)legs.left.quaternion.copy(legBase.left);
-    const paused=!!(s.paused||s.panel||s.activeChallenge||s.activePuzzle);
+    const paused=!realtime.room&&!!(s.paused||s.panel||s.activeChallenge||s.activePuzzle);
     const phase=stride?.update(pose,paused||down?0:Math.min(dt,.1))??0;
     if(arms.right&&armBase.right)armBase.right.copy(arms.right.quaternion);
     if(arms.left&&armBase.left)armBase.left.copy(arms.left.quaternion);
@@ -115,17 +138,22 @@ export function Character({body,lobby=false,avatar:avatarId='explorer',network,n
       if(pose.state==='vault'||pose.state==='mantle'){
         traversal?.apply(group.current,b,useCameraPreferences.getState().reducedMotion);
       }
+      const distance=state.camera.position.distanceTo(group.current.position);
+      const quality=useGraphics.getState().quality;
       if(feet){
         ground.world=s.world;
         ground.bodyY=b.position[1];
         ground.flat=!!realtime.snapshot?.arena||nexusRoom(realtime.room);
         ground.adventure=s.adventureSession?useAdventure.getState().view:null;
-        const distance=state.camera.position.distanceTo(group.current.position);
-        const weight=network?remoteIKWeight(distance,useGraphics.getState().quality):1;
+        const weight=network?remoteIKWeight(distance,quality):1;
         feet.update(group.current,b,pose,phase,ground.height,paused?0:dt,
           remote?.emote==='celebrate'?0:weight);
       }
-      if(heldWeapon.current)heldWeapon.current.visible=!b.traversal&&(!network||!!remote?.armed);
+      if(weapon){
+        const armed=remote?!!remote.armed&&remote.emote!=='wave':!network&&p.owned.includes(p.weapon);
+        weapon.update(group.current,b,p,armed&&!options.victory,time,paused?0:dt,phase,
+          remote?(b.pitch??0)/100:input.pitch,options.reducedMotion,remote?solveInterval(distance,quality):0);
+      }
       const color=pose.state==='hurt'?'#ffb6bd':tint;if(color!==lastTint.current){avatar.object.traverse(n=>{if(n instanceof Mesh)(n.material as MeshStandardMaterial).color.set(color);});lastTint.current=color;}
 
     }
@@ -146,8 +174,7 @@ export function Character({body,lobby=false,avatar:avatarId='explorer',network,n
       <boxGeometry args={[.024,.38,.04]}/><meshBasicMaterial color="#68deed"/>
     </mesh>)}
     <mesh position={[0,1.37,-.28]}><boxGeometry args={[.23,.035,.025]}/><meshBasicMaterial color="#d7ff7f"/></mesh>
-    {network&&<group ref={heldWeapon} position={[.35,1.1,.5]}><mesh><boxGeometry args={[.18,.22,.7]}/><meshStandardMaterial color="#526c72" metalness={.7}/></mesh><mesh position={[0,0,.38]}><boxGeometry args={[.12,.12,.1]}/><meshBasicMaterial color="#a3eecc"/></mesh></group>}
-    {mode==='combat'&&!network&&!networkProfile&&!lobby&&<group ref={heldWeapon}><WeaponModel/></group>}
+    {weapon&&<primitive object={weapon.root} dispose={null}/>}
   </group>;
 }
 useGLTF.preload('/assets/explorer.glb');

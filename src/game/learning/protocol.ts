@@ -1,3 +1,4 @@
+export const REVIEW_DAYS=[1,3,7,21,30] as const;
 export type MasteryState='Not Started'|'Exploring'|'Practicing'|'Competent'|'Mastered'|'Needs Review';
 export interface Mastery {concept:string;encounters:number;successes:number;mistakes:number;hints:number;independent:number;variants:number;reviewDays:number;interval:number;firstEncounter:string|null;lastReview:string|null;due:string|null;state:MasteryState}
 export interface LabNode {id:string;label:string;detail?:string;active?:boolean;visited?:boolean}

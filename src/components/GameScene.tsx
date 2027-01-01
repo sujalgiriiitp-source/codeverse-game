@@ -15,9 +15,11 @@ import type {ReactNode} from 'react';
 import {Canvas,useFrame,useThree} from '@react-three/fiber';
 import {Sparkles, useProgress} from '@react-three/drei';
 import {Vector3} from 'three';
-import {input,mouseActions,movementInput} from '../game/input';
+import {input,lookBy,mouseActions,movementInput,setSight} from '../game/input';
+import {aimDirection} from '../game/combat/engine';
+import {cameraKick,canSight,sightBlend} from '../game/weapon-handling';
 import {haltMovement} from '../game/locomotion';
-import {spawnBody,stepBody,type Body} from '../game/physics';
+import {spawnBody,stepBody,type Body,type MoveInput} from '../game/physics';
 import {useGame} from '../game/store';
 import {AdaptiveQuality, renderDpr} from '../game/adaptiveQuality';
 import {useGraphics} from '../game/graphicsSettings';
@@ -89,13 +91,13 @@ function Player(){
   const session=useGame(s=>s.session),mode=useGame(s=>s.mode),world=useGame(s=>s.world);
   const complete=useGame(s=>s.world==='dbms'?s.solved.join(','):Object.values(s.universe.puzzles).filter(p=>p?.done).map(p=>p!.id).join(','));
   const localWalls=useMemo(()=>worldColliders(world,complete.split(','),mode==='combat'),[world,complete,mode]);
-  const body=useRef<Body>(spawnBody(SPAWN));
+  const body=useRef<Body>(spawnBody(SPAWN)),ads=useRef(0),shot=useMemo(()=>new Vector3(),[]);
   const {camera,gl}=useThree();
   const clock=useRef(0);
   const target=useMemo(()=>new Vector3(),[]),desired=useMemo(()=>new Vector3(),[]);
   useLayoutEffect(()=>{
     const spawn=useGame.getState().position;
-    body.current=spawnBody(spawn);input.reset();input.yaw=0;input.pitch=mode==='combat'?.08:.25;input.zoom=useCameraPreferences.getState().distance;
+    body.current=spawnBody(spawn);ads.current=0;input.reset();input.yaw=0;input.pitch=mode==='combat'?.08:.25;input.zoom=useCameraPreferences.getState().distance;
     camera.position.set(spawn[0],spawn[1]+4,spawn[2]+6);
   },[session,camera,mode,world]);
   useEffect(()=>{
@@ -111,9 +113,7 @@ function Player(){
       if(active!==e.pointerId)return;
       if(e.pointerType==='mouse')Object.assign(input,mouseActions(e.buttons,mode==='combat'));
       if(input.dragging){
-        const sensitivity=useCameraPreferences.getState().sensitivity;
-        input.yaw-=(e.clientX-lastX)*.005*sensitivity;
-        input.pitch=Math.max(mode==='combat'?-.5:-.13,Math.min(mode==='combat'?.65:.9,input.pitch+(e.clientY-lastY)*.004*sensitivity));
+        lookBy(e.clientX-lastX,e.clientY-lastY,useCameraPreferences.getState().sensitivity,mode==='combat');
       }
       lastX=e.clientX;lastY=e.clientY;
     };
@@ -136,8 +136,9 @@ function Player(){
     if(stopped){input.reset();}
     if(stopped&&!online){haltMovement(body.current);return;}
     const arenaPhase=realtime.snapshot?.arena?.phase,alive=!stopped&&(s.mode!=='combat'||s.combat.player.status==='alive')&&(!arenaPhase||arenaPhase==='active'||arenaPhase==='final');
-    const control=movementInput(alive);
+    const control:MoveInput=movementInput(alive);
     if(online){
+      if(alive&&s.mode==='combat')control.pitch=Math.round(input.pitch*100);
       const predicted=realtime.predict(delta,control);
       if(predicted)body.current=predicted;
     }else{
@@ -158,19 +159,40 @@ function Player(){
     const traversing=!!body.current.traversal;
     input.jump=false;input.slide=false;
     const spectator=realtime.snapshot?.arena?.spectating,p=spectator?(realtime.snapshot?.players.find(p=>p.id===spectator)?.body.position??body.current.position):body.current.position;target.set(p[0],p[1]+(body.current.crouched?1:1.45),p[2]);
-    const prefs=useCameraPreferences.getState(),zoom=!traversing&&input.aim&&prefs.aimCamera?3:input.zoom;
-    desired.set(p[0]+Math.sin(input.yaw)*zoom*Math.cos(input.pitch)+(s.mode==='combat'?Math.cos(input.yaw)*.75:0),p[1]+(body.current.crouched?1.7:2.35)+Math.sin(input.pitch)*zoom,p[2]+Math.cos(input.yaw)*zoom*Math.cos(input.pitch)-(s.mode==='combat'?Math.sin(input.yaw)*.75:0));
+    const prefs=useCameraPreferences.getState();
+    const sight=s.mode==='combat'?canSight(body.current,s.combat.player,s.combat.time):input.aim&&!traversing;
+    setSight(alive&&sight&&s.mode==='combat'&&s.combat.player.owned.includes(s.combat.player.weapon));
+    input.aimBlend=ads.current=sightBlend(ads.current,alive&&sight,delta);
+    const zoom=input.zoom+(3-input.zoom)*(prefs.aimCamera?ads.current:0);
+    // Keep the shoulder in frame on portrait displays, with a clear sight line.
+    const sightWeight=s.mode==='combat'&&prefs.aimCamera?ads.current:0;
+    const shoulder=s.mode==='combat'?(.75+.18*sightWeight)*Math.min(1,frame.size.width/frame.size.height):0;
+    const height=body.current.crouched?1.7-.43*sightWeight:2.35-.61*sightWeight;
+    desired.set(p[0]+Math.sin(input.yaw)*zoom*Math.cos(input.pitch)+Math.cos(input.yaw)*shoulder,
+      p[1]+height+Math.sin(input.pitch)*zoom,
+      p[2]+Math.cos(input.yaw)*zoom*Math.cos(input.pitch)-Math.sin(input.yaw)*shoulder);
     const walls=nexusRoom(realtime.room)?NEXUS_WALLS:realtime.snapshot?.championship?.mode==='coding'?championshipColliders(realtime.snapshot.championship.routeOpen):adventureBridge.walls()??(arena?arenaWalls():realtime.room?worldColliders(s.world,['primary','array','linked'],mode==='combat'):localWalls);
     desired.fromArray(safeCamera(target.toArray(),desired.toArray(),walls));camera.position.lerp(desired,1-Math.exp(-delta*12));
     camera.position.fromArray(safeCamera(target.toArray(),camera.position.toArray(),walls));camera.position.y=Math.max(terrainHeight(s.world,camera.position.x,camera.position.z)+.5,camera.position.y);
     if(!prefs.reducedMotion&&s.mode==='combat'&&s.combat.time-s.combat.player.hurtAt>=0&&s.combat.time-s.combat.player.hurtAt<.2){camera.position.x+=Math.sin(s.combat.time*65)*.045;camera.position.fromArray(safeCamera(target.toArray(),camera.position.toArray(),walls));}
-    if(s.mode==='combat'){target.set(camera.position.x-Math.sin(input.yaw)*20*Math.cos(input.pitch),camera.position.y-Math.sin(input.pitch)*20,camera.position.z-Math.cos(input.yaw)*20*Math.cos(input.pitch));s.combat.player.position=p;}
-    const lens=48+(prefs.reducedMotion?0:body.current.running?4:0)-(!traversing&&input.aim&&prefs.aimCamera?6:0);
+    if(s.mode==='combat'){
+      const pitch=input.pitch-(traversing||spectator?0:cameraKick(s.combat.player,
+        online?realtime.serverTime():s.combat.time,ads.current,prefs.reducedMotion));
+      target.set(camera.position.x-Math.sin(input.yaw)*20*Math.cos(pitch),
+        camera.position.y-Math.sin(pitch)*20,camera.position.z-Math.cos(input.yaw)*20*Math.cos(pitch));
+      s.combat.player.position=p;
+    }
+    const lens=48+(prefs.reducedMotion?0:body.current.running?4:0)-(prefs.aimCamera?6*ads.current:0);
     if('fov' in camera&&Math.abs(camera.fov-lens)>.01){
       camera.fov+=(lens-camera.fov)*(1-Math.exp(-delta*9));
       camera.updateProjectionMatrix();
     }
-    camera.lookAt(target);if(online&&input.fire&&!traversing&&alive&&s.mode==='combat'){const d=new Vector3();camera.getWorldDirection(d);realtime.fire(d.toArray());}
+    camera.lookAt(target);
+    if(online&&input.fire&&!traversing&&alive&&s.mode==='combat'&&realtime.canFire()){
+      camera.getWorldDirection(shot);
+      realtime.fire(aimDirection(s.combat,camera.position.toArray(),shot.toArray(),walls,
+        body.current.crouched,arena?realtime.snapshot?.players:undefined,realtime.userId));
+    }
     clock.current+=delta;if(clock.current>.08){if(s.mode==='learning'||online)s.updatePosition([...p]);clock.current=0;}
     gl.domElement.dataset.player=JSON.stringify({position:p,traversal:body.current.traversal?.kind,progress:body.current.traversal?.progress,heading:body.current.heading,velocity:[body.current.velocityX??0,body.current.velocityZ??0],grounded:body.current.grounded,moving:body.current.moving,running:body.current.running,status:s.mode==='combat'?s.combat.player.status:'alive'});
   },-1); // Advance the body before combat and skeleton sampling.

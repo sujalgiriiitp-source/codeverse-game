@@ -3,6 +3,8 @@ import type {CharacterPose} from './character-state';
 import {sampleSupport, type HeightAt} from './foot-ground';
 import type {GraphicsQuality} from './adaptiveQuality';
 import type {Body} from './physics';
+import {solveTwoLink} from './two-link';
+export {solveTwoLink as solveKnee};
 
 const UP = new Vector3(0, 1, 0);
 const {clamp, smoothstep} = MathUtils;
@@ -10,23 +12,6 @@ const {clamp, smoothstep} = MathUtils;
 export function remoteIKWeight(distance: number, quality: GraphicsQuality) {
   const limit = quality === 'low' ? 14 : quality === 'medium' ? 22 : 30;
   return 1 - smoothstep(distance, limit - 6, limit);
-}
-
-/** Closed-form two-link solve. Keep a small bend at full extension so the
- * knee stays on the same side of the leg even at the reach limit. */
-export function solveKnee(hip: Vector3, target: Vector3, forward: Vector3,
-  thigh: number, shin: number, knee: Vector3, axis: Vector3) {
-  axis.subVectors(target, hip);
-  const length = axis.length();
-  if (length < 1e-6) axis.set(0, -1, 0);
-  else axis.divideScalar(length);
-  const d = clamp(length, Math.abs(thigh - shin) + .01, thigh + shin - .002);
-  target.copy(hip).addScaledVector(axis, d);
-  const along = (thigh * thigh - shin * shin + d * d) / (2 * d);
-  const bend = Math.sqrt(Math.max(0, thigh * thigh - along * along));
-  knee.copy(forward).addScaledVector(axis, -forward.dot(axis));
-  if (knee.lengthSq() < 1e-6) knee.copy(UP).addScaledVector(axis, -axis.y);
-  knee.normalize().multiplyScalar(bend).addScaledVector(axis, along).add(hip);
 }
 
 class Joint {
@@ -179,7 +164,7 @@ class Leg {
     hip.position.y += pelvis;
     knee.position.y += pelvis;
     foot.position.y += pelvis;
-    solveKnee(hip.position, target, forward, this.thigh, this.shin, bend, axis);
+    solveTwoLink(hip.position, target, forward, this.thigh, this.shin, bend, axis);
 
     // Solve in world space, then convert each joint relative to its solved parent.
     this.parent.copy(hip.base).multiply(rotation.copy(hip.world).invert());

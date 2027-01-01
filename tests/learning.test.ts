@@ -1,3 +1,4 @@
+import {handlingTier} from '../src/game/learning/handling';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -95,4 +96,43 @@ test('learning evidence, review schedule, XP and source privacy survive actual d
 });
 test('HTTP learning authorization rejects unauthenticated progress and spoofed context',async()=>{
  const game=await createGameServer({dataDir:'memory://',origins:['http://localhost:5173']});await new Promise<void>(r=>game.server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+(game.server.address() as {port:number}).port;try{assert.equal((await fetch(base+'/api/learning')).status,401);const session=await (await fetch(base+'/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'HTTPlearning','password':'Secure-learning-http-pass!'})})).json() as {access:string};const response=await fetch(base+'/api/learning/start',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access},body:JSON.stringify({concept:'sql-select',world:'dbms',position:[2,0,14]})});assert.equal(response.status,403);}finally{await game.close();}
+});
+
+test('JOIN Tower evidence unlocks Logic Pulse, improves handling after independent review and stays out of Arena',async()=>{
+ const f=await fixture(2);
+ try {
+  const [id,peer]=f.users;
+  async function enter(mode:'combat'|'coop'|'arena') {
+   const room=new RoomSimulation({...f.room.info,mode},f.db,f.room.social,()=>{});
+   await room.add(f.room.player(id).profile);
+   await room.add(f.room.player(peer).profile);
+   assert.equal(room.snapshot(peer).self.combat.handling,undefined);
+   assert.ok(room.snapshot(peer).players.every(p=>!('handling' in p)));
+   return room.snapshot(id).self.combat;
+  }
+  async function solve() {
+   const a=await f.start(id,'sql-join');
+   const result=await f.submit(id,a,'SELECT s.name,m.score FROM students s JOIN marks m ON s.id=m.student_id WHERE m.score >= '+(80+a.variant));
+   assert.equal(result.status,'Accepted');
+  }
+  assert.equal((await enter('combat')).handling,undefined);
+  await solve();
+  const first=await enter('combat');
+  assert.ok(first.owned.includes('logic'));
+  assert.equal(handlingTier(first,'logic'),1);
+  await solve();await solve();
+  assert.equal(handlingTier(await enter('coop'),'logic'),1);
+  f.setDay(1);await solve();
+  assert.equal(handlingTier(await enter('coop'),'logic'),2);
+  for(const days of [3,7,21,30]) {
+   const m=(await f.engine.summary(id)).mastery.find(m=>m.concept==='sql-join')!;
+   assert.equal(m.interval,days);
+   assert.equal(Date.parse(m.due!)-Date.parse(m.lastReview!),days*86400000);
+   f.setDay(days);
+   assert.equal((await f.engine.summary(id)).mastery.find(m=>m.concept==='sql-join')!.state,'Needs Review');
+   assert.equal(handlingTier(await enter('combat'),'logic'),2);
+   await solve();
+  }
+  assert.equal((await enter('arena')).handling,undefined);
+ } finally {await f.db.close();}
 });

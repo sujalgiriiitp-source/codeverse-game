@@ -1,10 +1,11 @@
+import {useCameraPreferences} from '../game/camera';
 import {ChampionshipObjective} from './championships/ChampionshipUI';
 import {AdventureObjective,CameraControls} from './adventure/AdventureUI';
 import {useAdventure} from '../network/adventure-state';
 import {ARENA_TERMINALS} from '../game/arena/map';
 import {ArenaMap} from './arena/ArenaUI';
 import {useArenaView} from '../network/arena-ui';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import type {ReactNode} from 'react';
 import {LayoutGrid,ArrowLeft,ArrowRight,ArrowUp,BookOpen,Check,ChevronRight,Code2,Compass,Cpu,Crosshair,Database,Flag,HeartPulse,HelpCircle,Hexagon,KeyRound,Layers,Lock,Maximize2,Package,Pause,Play,RotateCcw,Settings,Shield,Sparkles,Volume2,VolumeX,Zap} from 'lucide-react';
 import {useGame} from '../game/store';
@@ -22,7 +23,7 @@ import {HubActions,NetworkObjective} from './multiplayer/MultiplayerUI';
 import {onlineBridge} from '../network/bridge';
 import {canRecharge} from '../game/store';
 import {waypoint,bearing} from '../game/waypoint';
-import {input} from '../game/input';
+import {input,lookBy,subscribeAim,readAim} from '../game/input';
 import {sitesFor,WORLDS,type WorldId} from '../game/universe/worlds';
 import {universeXP} from '../game/universe/progress';
 import {UniverseMap,UniverseObjective,universeProximity} from './universe/UniverseUI';
@@ -105,13 +106,21 @@ export function GameHUD(){
 
 function TouchControls(){
   const mode=useGame(s=>s.mode);
+  const aiming=useSyncExternalStore(subscribeAim,readAim,readAim);
+  const trigger=useRef({id:-1,x:0,y:0});
+  function releaseTrigger(e:React.PointerEvent<HTMLButtonElement>){
+    if(trigger.current.id!==e.pointerId)return;
+    trigger.current.id=-1;
+    input.fire=false;
+  }
   const knob=useRef<HTMLDivElement>(null);
   const stickPointer=useRef<number|null>(null),runPointer=useRef<number|null>(null);
   useEffect(()=>{
     const clear=()=>{
+      trigger.current.id=-1;
       stickPointer.current=runPointer.current=null;
       if(knob.current)knob.current.style.transform='';
-      input.stick={x:0,z:0};input.run=false;input.fire=false;
+      input.stick={x:0,z:0};input.run=false;input.fire=false;input.aim=false;
     };
     window.addEventListener('blur',clear);
     return()=>{window.removeEventListener('blur',clear);clear();};
@@ -145,7 +154,23 @@ function TouchControls(){
       onPointerMove={update} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>
       <div className="joystick-cross"/><div className="joystick-knob" ref={knob}/><span>MOVE</span>
     </div>
-    <span className="swipe-hint">SWIPE THE WORLD TO LOOK</span><div className={`touch-actions ${mode==='combat'?'combat-touch-actions':''}`}><button aria-label="Toggle crouch" onClick={()=>{input.crouch=!input.crouch;}}>CROUCH</button><button aria-label="Slide while sprinting" onPointerDown={()=>{input.slide=true;}}>SLIDE</button><button aria-label="Toggle aim camera" onClick={()=>{input.aim=!input.aim;}}>AIM</button>{mode==='combat'&&<button className="attack-action" aria-label="Hold to attack" onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);input.fire=true;}} onPointerUp={()=>{input.fire=false;}} onPointerCancel={()=>{input.fire=false;}} onLostPointerCapture={()=>{input.fire=false;}}><Crosshair size={23}/>FIRE</button>}
+    <span className="swipe-hint">SWIPE THE WORLD TO LOOK</span><div className={`touch-actions ${mode==='combat'?'combat-touch-actions':''}`}><button aria-label="Toggle crouch" onClick={()=>{input.crouch=!input.crouch;}}>CROUCH</button><button aria-label="Slide while sprinting" onPointerDown={()=>{input.slide=true;}}>SLIDE</button><button aria-label="Toggle aim camera" aria-pressed={aiming} onClick={()=>{input.aim=!input.aim;}}>AIM</button>{mode==='combat'&&<button className="attack-action" aria-label="Hold to attack" aria-description="Drag while firing to track a target"
+      onPointerDown={e=>{
+        if(trigger.current.id!==-1)return;
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        const t=trigger.current;
+        t.id=e.pointerId;t.x=e.clientX;t.y=e.clientY;
+        input.fire=true;
+      }}
+      onPointerMove={e=>{
+        const t=trigger.current;
+        if(t.id!==e.pointerId||!input.fire)return;
+        lookBy(e.clientX-t.x,e.clientY-t.y,useCameraPreferences.getState().sensitivity,true);
+        t.x=e.clientX;t.y=e.clientY;
+      }}
+      onPointerUp={releaseTrigger} onPointerCancel={releaseTrigger} onLostPointerCapture={releaseTrigger}>
+      <Crosshair size={23}/>FIRE</button>}
     <button aria-label="Hold to run" style={{touchAction:'none'}} onPointerDown={e=>{
       if(runPointer.current!==null)return;
       e.currentTarget.setPointerCapture(e.pointerId);runPointer.current=e.pointerId;input.run=true;

@@ -3,8 +3,9 @@ import {advanceMovement, WALK_SPEED, type MovementMode} from './locomotion';
 import {intersects, PLAYER_RADIUS, supportUnder} from './collision';
 import {stepTraversal, type Traversal} from './traversal';
 export {intersects, PLAYER_RADIUS};
-export interface Body {traversal?:Traversal;position:V3;velocityX?:number;velocityZ?:number;velocityY:number;grounded:boolean;heading:number;moving:boolean;running:boolean;aiming?:boolean;crouched?:boolean;sliding?:boolean;slideLeft?:number;slideCooldown?:number;slideX?:number;slideZ?:number}
-export interface MoveInput {x:number;z:number;yaw:number;run:boolean;jump:boolean;boost:boolean;aim?:boolean;crouch?:boolean;slide?:boolean}
+// Optional signed centiradians. Presentation only, never used to authorize hits.
+export interface Body {pitch?:number;traversal?:Traversal;position:V3;velocityX?:number;velocityZ?:number;velocityY:number;grounded:boolean;heading:number;moving:boolean;running:boolean;aiming?:boolean;crouched?:boolean;sliding?:boolean;slideLeft?:number;slideCooldown?:number;slideX?:number;slideZ?:number}
+export interface MoveInput {pitch?:number;x:number;z:number;yaw:number;run:boolean;jump:boolean;boost:boolean;aim?:boolean;crouch?:boolean;slide?:boolean}
 export function spawnBody(position:V3,heading=Math.PI):Body {
   return {position:[...position],velocityY:0,grounded:true,heading,moving:false,running:false};
 }
@@ -13,6 +14,7 @@ export function stepBody(body:Body,input:MoveInput,dt:number,colliders:Collider[
   const b={...body,position:[...body.position] as V3};
   const delta=Math.min(Math.max(dt,0),0.1);
   if((b.traversal||input.jump)&&stepTraversal(b,input,delta,colliders,surface,mode))return b;
+  if(mode==='armed'&&input.pitch!==undefined)b.pitch=input.pitch;
   const support=supportUnder(body,colliders);
   const {dx,dz}=advanceMovement(b,input,delta,mode);
   const jump=mode!=='disabled'&&mode!=='waiting'&&input.jump;

@@ -31,6 +31,37 @@ Use BGMI as a reference for responsive movement, spatial awareness, reliable squ
 
 The Game Hub consolidates overlapping menus. The branch adds an objective bearing and distance, adjusts touch layouts, updates lighting, skyline, explorer stance and camera response, handles simultaneous aim/fire releases, aligns the camera with unlocked gates, corrects world-specific Continue state, preserves weapon ownership when entering learning, and restores a way to recharge a spent escape boost. It also fixes the Docker build inputs and Vite entry scan. See [regression cases](../tests/expedition.test.ts). These changes are incremental. Real-device ergonomics, the art pipeline and release infrastructure remain open.
 
+### Education through play • Feature 05 update, 1 January 2027
+
+The goal is for a CS student to recall an idea, explain it and apply it to an unfamiliar problem. Use the quality of movement, animation and feedback to keep the learner engaged. Track independent transfer and delayed recall alongside technical performance. Kills, session length, purchases and time online cannot establish mastery.
+
+**A spatial memory palace.** Keep Nexus as the social and study hub. Give each subject a distinct zone and each concept a stable landmark. Reuse its silhouette, name and spatial relationship in practice, squad missions and revision. Let students predict an outcome, manipulate the system, see a consequence and explain why it happened. Revisits change the data or constraints at the familiar location. Preserve the peaceful route for every learning outcome.
+
+| Zone and landmark | Student action and mental model | Campaign feedback in Feature 05 |
+|---|---|---|
+| DBMS City · JOIN Tower | Connect records through matching keys and retrieve the correct joined rows. | Keep the Logic Pulse unlock. Train its grip at the tower. |
+| DSA Forest · Binary Search Forest | Choose the midpoint and eliminate half the sorted range. | Steady the Energy Blaster, alongside the existing precision reward. |
+| OS Station · CPU Scheduling Arena | Dispatch jobs and reason about the next process and waiting time. | Steady the Plasma Rifle, alongside the existing speed reward. |
+
+The [handling packs](../src/game/learning/handling-packs.json) connect existing challenges to equipment. A first clear reduces visible weapon sway by 10%. Validated mastery increases the reduction to 20% total. All learners get the same responsive controls and complete hand animation. A due review never confiscates earned equipment. The HUD points back to the relevant landmark. See [handling and verification](WEAPON_HANDLING.md).
+
+**Retrieval and ranks.** Schedule the next fresh variant after 1, 3, 7, 21 and then 30 days of spacing. A later independent review day advances the interval. Guided or corrected work schedules another opportunity after one day. Already stored due dates remain intact. Keep Arena rank based on competitive outcomes and Mastery rank based on verified concept evidence. They need separate displays, histories and scoring. Arena evidence can record participation in a validated task. It does not count as an independent lab solution. The two rank displays are a product goal.
+
+**Teach-back revive, planned.** During a cooperative rescue, let the learner explain the relevant concept and let their teammate apply that explanation to a short new example. Offer text and accessible non-voice choices. Keep a timed fallback so a missing teammate, language barrier or incorrect answer cannot strand the squad. Record any guided attempt separately. Credit independent mastery only through a later individual variant. Keep the existing revive flow until accessibility and abuse tests pass.
+
+### Extending the curriculum
+
+Feature 05 provides a versioned, data-only plug-in boundary for **handling rewards**. The current world renderer, lab catalog and validators still enumerate supported worlds and activities. Migrate those systems incrementally before calling whole subjects plug-and-play.
+
+| Contract for a future subject pack | Acceptance rule |
+|---|---|
+| Subject, zone, asset manifest and landmark IDs | Stable IDs, localized labels, reachable coordinates, collision and spawn tests, mobile LODs and a peaceful route. |
+| Concept, prerequisites, misconception, examples and transfer variants | Validate links and prerequisites, reject cycles, require independent faculty review and an accessible hint path. |
+| Challenge kind, evidence schema and rewards | Reference a known server evaluator by ID. Treat packs as data. Validate on the server and issue idempotent personal credit. New evaluator kinds require separate engineering and safety review. |
+| Revision, persistence and compatibility | Share one scheduler and account ledger. Version the content, migrate renamed IDs and pin sessions to a compatible client and server catalog. Reject ambiguous packs before release. |
+
+Extend the same contract to ML, Web, Crypto and Data Analytics. Examples include evaluating a classifier on held-out data, tracing a request through a web service, choosing a safe storage API and identifying bias in a dashboard. These are future subjects. A new concept using a supported validator should need only content, assets and tests. Keep subject-specific branches out of the movement, hand IK, camera and networking loops.
+
 ## 2. Build a mission that teaches through play
 
 **First slice – Restore the city dispatch network.** Reuse Database Breach, JOIN Tower and Index Recovery. In the first 60 seconds, teach movement, a single ping and interacting with a broken dispatch kiosk. Show two residents with the same name. A wrong identifier misroutes a visible delivery drone. A correct identifier powers the gate. Keep attempts reversible, with no loss of learning credit for a teammate's error.
@@ -40,11 +71,11 @@ The Game Hub consolidates overlapping menus. The branch adds an objective bearin
 | DBMS City | Scout finds records. Operator selects a unique key. Analyst joins orders with routes. Validator chooses an index under a lookup budget. Trucks leave for the correct districts. | Check uniqueness including nulls, compare result sets with repeated keys and missing matches, then count simulated page reads. Give each member a different verification case. |
 | DSA Forest | Repair a bridge by fixing links, then dispatch a rescue drone through an unweighted graph. Later add weighted edges. | Validate pointer reachability, BFS queue transitions and shortest hop count. Ask why BFS fails with weighted costs before introducing Dijkstra. |
 | OS Station | Route jobs through a reactor, change a Round Robin quantum, free frames and resolve a circular wait. Power and queue displays respond in real time. | Replay dispatch order, waiting times, page faults and the wait-for graph from a server seed. Accept equivalent valid recovery orders. |
-| Later subjects | Networks relay outages, cache locality, transaction recovery, collaborative debugging. | Build only after measured completion and transfer on the first three worlds. Each subject needs a validator, counterexample, accessible hint and independent review. |
+| Later subjects | ML, Web, Crypto and Data Analytics through subject packs. | Build only after measured completion and transfer on the first three worlds. Each subject needs a validator, counterexample, accessible hint and independent review. |
 
 Rotate roles each stage. Combine jobs for one or two players. On disconnect, reserve the seat briefly, then offer explicit reassignment. Credit only recorded contributions. In solo, keep all actions available sequentially. In combat, pause local hazards during reading or create a protected co-op workstation with another job for active teammates.
 
-**Progression.** Separate campaign unlocks, concept mastery and competitive Elo. Keep first-clear XP idempotent. Award cosmetics for teamwork and repeated practice. Reset competitive loadouts equally. Keep the existing mastery schedule of 1, 3, 7, 14 and 30 days. Preserve the requirement for three independent successes across at least three variants and two days. Hints teach but do not qualify as independent mastery. Show the misconception, a worked example, then an unseen variant. Never promote localStorage XP to ranked progress.
+**Progression.** Separate campaign unlocks, concept mastery and competitive Elo. Keep first-clear XP idempotent. Award cosmetics for teamwork and repeated practice. Reset competitive loadouts equally. Use the shared 1, 3, 7, 21 and 30 day review schedule. Preserve the requirement for three independent successes across at least three variants and two days. Hints teach but do not qualify as independent mastery. Show the misconception, a worked example, then an unseen variant. Never promote localStorage XP to ranked progress.
 
 **Implementation.** Introduce a versioned mission definition with prerequisites, world anchor, role slots, seed, actions, success predicate, retry/checkpoint, hint levels, localized text and evidence version. Put deterministic state transitions in shared TypeScript, keep hidden expected answers on the server, and map validated events to doors, lights, vehicles and UI. Store attempt, evidence and unique reward in one transaction. Add replay fixtures for every mission. Keep the current bounded evaluators. A future general-purpose code judge needs a separately isolated service, no network, resource limits, disposable jobs and its own review.
 
@@ -56,8 +87,8 @@ Keep the web client for the first slice. Rewriting multiplayer, validation and t
 
 1. **Art direction.** Build a 100 m reference district with a rain-darkened transit street, lit terminal interiors, utility alleys and visible extraction tower. Use consistent meter scale, landmark silhouettes and believable signage. Give the forest a canopy, rope bridges and moving water. Give the station pressure doors, service tunnels and readable machinery. Preserve color-independent symbols for interactable objects.
 2. **Asset pipeline.** Author original or licensed modular kits in Blender. Record creator, license and attribution. Export glTF/GLB with pivots, UVs, simple collision proxies and three LODs. Automate mesh optimization, KTX2/Basis textures, asset-size checks and CDN manifests. Load only the current district. Bake ambient occlusion and indirect light. Use environment reflections, one shadowed sun on high and blob shadows on low. Instance foliage and repeating windows. Cull interiors and pool decals, projectiles and effects.
-3. **Character and feel.** Rig idle, directional walk/run, strafe, stop, jump, land, vault, reload, revive and crouch. Blend by floor speed and angular velocity. Add foot placement and hand-to-equipment alignment. Drive gameplay from shared movement rules. Add surface footsteps, spatial cues, occlusion and captions. Use immediate local feedback and server-confirmed hit and reward indicators.
-4. **Input and renderer.** Separate actions from devices. Add remapping, optional pointer lock with Escape, adjustable dead zones, ADS sensitivity, left-handed HUD, movable 44–56 px buttons and optional permission-based gyro. Test simultaneous move/look/fire. Honor safe areas and reduced motion. Keep controls outside the reticle. Use narrow Zustand selectors, typed arrays and pooled vectors. Remove per-frame diagnostic serialization outside QA builds. Replace the one-time 150-frame downgrade with rolling frame-time windows, hysteresis and a user override.
+3. **Character and feel.** Rig idle, directional walk/run, strafe, stop, jump, land, vault, reload, revive and crouch. Blend by floor speed and angular velocity. Validate the implemented foot placement, traversal and two-hand equipment alignment on each new skeleton. Drive gameplay from shared movement rules. Add surface footsteps, spatial cues, occlusion and captions. Use immediate local feedback and server-confirmed hit and reward indicators.
+4. **Input and renderer.** Separate actions from devices. Add remapping, optional pointer lock with Escape, adjustable dead zones, ADS sensitivity, left-handed HUD, movable 44–56 px buttons and optional permission-based gyro. Test simultaneous move/look/fire. Honor safe areas and reduced motion. Keep controls outside the reticle. Use narrow Zustand selectors, typed arrays and pooled vectors. Remove per-frame diagnostic serialization outside QA builds. Retest the adaptive quality controller and manual override on each device tier.
 
 ### Proposed budgets, to be measured on devices
 

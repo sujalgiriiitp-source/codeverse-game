@@ -20,4 +20,5 @@ export interface Ping {id:string;userId:string;position:V3;text:string;until:num
 export interface PartyInfo {id:string;leader:string;capacity:number;privacy:string;world?:WorldId;topic?:string;members:(PublicProfile&{ready:boolean})[]}
 export const QUICK_COMMANDS=['Follow me!','Need help!','SQL challenge here!','Enemy nearby!',"Let’s practice!"] as const;
 export const EMOTES=['wave','celebrate','ready'] as const;
-export function validMove(value:unknown):value is MoveInput {if(!value||typeof value!=='object')return false;const v=value as Record<string,unknown>;return ['x','z','yaw'].every(k=>typeof v[k]==='number'&&Number.isFinite(v[k])&&Math.abs(v[k] as number)<=(k==='yaw'?10000:1))&&['crouch','slide','aim'].every(k=>v[k]===undefined||typeof v[k]==='boolean')&&typeof v.run==='boolean'&&typeof v.jump==='boolean';}
+export function validMove(value:unknown):value is MoveInput {if(!value||typeof value!=='object')return false;const v=value as Record<string,unknown>;if(v.pitch!==undefined && (typeof v.pitch!=='number'||!Number.isInteger(v.pitch)||v.pitch< -50||v.pitch>65))return false;
+ return ['x','z','yaw'].every(k=>typeof v[k]==='number'&&Number.isFinite(v[k])&&Math.abs(v[k] as number)<=(k==='yaw'?10000:1))&&['crouch','slide','aim'].every(k=>v[k]===undefined||typeof v[k]==='boolean')&&typeof v.run==='boolean'&&typeof v.jump==='boolean';}

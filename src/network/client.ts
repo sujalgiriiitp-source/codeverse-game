@@ -48,6 +48,8 @@ export class RealtimeClient {
     jump:enabled&&this.jumpPending,slide:enabled&&this.slidePending,boost:false};
    this.jumpPending=false;
    this.slidePending=false;
+   // Reliable ordered inputs carry pitch only when its quantized value changes.
+   if(prediction.mode!=='armed'||this.body.pitch===input.pitch)delete input.pitch;
    this.body=prediction.step(this.body,input,this.pending.length+1);
    this.pending.push({seq:++this.sequence,input});if(this.pending.length>30){this.body=structuredClone(this.snapshot.players.find(p=>p.id===this.userId)!.body);this.pending=[];this.status='reconnecting';this.emit('status',this.status);this.socket?.close(4000,'Movement resync');this.emit('error',{message:'Network is catching up. Reconnecting to resynchronize movement.'});break;}
   }
@@ -56,6 +58,7 @@ export class RealtimeClient {
  }
  serverTime(){const frame=this.frames.at(-1);return frame?frame.snapshot.time+Math.min(.25,(performance.now()-frame.at)/1000):0;}
  remote(id:string):NetworkPlayer|undefined{if(!this.frames.length)return undefined;const target=performance.now()-100;let a=this.frames[0],b=this.frames.at(-1)!;for(let i=1;i<this.frames.length;i++)if(this.frames[i].at>=target){a=this.frames[i-1];b=this.frames[i];break;}const pa=a.snapshot.players.find(p=>p.id===id),pb=b.snapshot.players.find(p=>p.id===id);if(!pb)return pa;if(!pa)return pb;return interpolatePlayer(pa,pb,b.at>a.at?(target-a.at)/(b.at-a.at):1);}
+ canFire(){return performance.now()>=this.nextFire;}
  fire(direction:number[]){const t=performance.now();if(t<this.nextFire)return;this.nextFire=t+100;this.send('fire',{direction});}
  private clearRoom(){this.room=null;this.snapshot=null;this.body=null;this.pending=[];this.frames=[];this.sequence=0;this.sentSequence=0;this.accumulator=0;this.sendClock=0;this.jumpPending=false;this.slidePending=false;}
  async leave(){if(this.room)await this.api('/api/rooms/leave',{});this.clearRoom();this.emit('leftRoom',{});}

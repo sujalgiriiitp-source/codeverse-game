@@ -6,6 +6,7 @@ import {applyPuzzleAction,createPuzzle,puzzleView} from './universe/puzzles';
 import {completedTopics,parseUniverse,recordLearning,topicReward,UNIVERSE_SAVE_KEY,type Universe} from './universe/progress';
 
 import {CHALLENGES,COMBAT_CHALLENGES,COMBAT_LOOT,ITEM_INFO,LOOT,SPAWN,challengesForMode,distanceXZ,missionById,type ItemKind,type MissionId,type V3} from './world';
+import {handlingRewards} from './learning/handling';
 import {activateSpeed,beginRevive,createCombat,equipWeapon,rechargeShield,recoverCheckpoint,reloadWeapon,restoreOperations,rewardConcept,unlockWeapon,useEMP} from './combat/engine';
 import type {CombatState,Difficulty,OperationId,WeaponId} from './combat/types';
 export type Screen='lobby'|'playing'|'complete';
@@ -55,6 +56,7 @@ export function migrateLegacyProgress(u:Universe,saved:CombatSaved|null):Univers
 }
 const initialSave=readCombatSave(),initialUniverse=migrateLegacyProgress(readUniverse(),initialSave);
 function applyGear(c:CombatState,u:Universe){
+ handlingRewards.restoreSolo(c.player,u.ledger);
  if(u.gear){const g=u.gear;c.player.owned=[...g.owned];c.player.energy=g.energy;c.player.magazine=g.magazine;c.player.reserve=g.reserve;c.player.shield=g.shield;c.player.weapon=g.owned[0]??'blaster';}
  c.shieldUnlocked=u.abilities.includes('shield');c.precision=u.abilities.includes('precision');c.empUnlocked=c.arena==='dbms'||u.abilities.includes('emp');
  if(u.abilities.includes('logic'))unlockWeapon(c,'logic');
@@ -112,6 +114,7 @@ export const useGame=create<State>((set,get)=>({
     const before=s.universe.puzzles[id]??createPuzzle(id);if(before.done)return;
     const after=applyPuzzleAction(before,command);let u={...s.universe,actions:{...s.universe.actions,[id]:after.mistakes===before.mistakes?[...(s.universe.actions[id]??[]),command]:(s.universe.actions[id]??[])},puzzles:{...s.universe.puzzles,[id]:after}};
     if(after.done&&!before.done){u=recordLearning(u,`topic:${id}`,site.world,site.name,site.recap,300);const reward=topicReward(id);
+      handlingRewards.complete(s.combat.player,id);
       if(reward.ability&&!u.abilities.includes(reward.ability))u={...u,abilities:[...u.abilities,reward.ability]};
       if(reward.item)set({inventory:{...s.inventory,[reward.item]:s.inventory[reward.item]+1}});
       if(id==='stack'){s.combat.player.shield=50;set({shield:50});}
@@ -183,6 +186,7 @@ export const useGame=create<State>((set,get)=>({
     const s=get();if(!s.activeChallenge||s.answerCorrect||s.selectedAnswer===null)return;if(onlineBridge.isActive()){onlineBridge.learn(s.activeChallenge,s.selectedAnswer);return;}const c=missionById(s.activeChallenge);
     if(s.selectedAnswer===c.answer){
       if(s.mode==='combat'){rewardConcept(s.combat,c.id);if(c.id==='index')set({inventory:{...s.inventory,boost:(s.inventory.boost??0)+1}});}
+      handlingRewards.complete(s.combat.player,c.id);
       let u=recordLearning(s.universe,`dbms:${c.id}`,'dbms',c.title,c.explanation,250);
       const ability=c.id==='primary'?'shield':c.id==='join'?'logic':null;if(ability&&!u.abilities.includes(ability))u={...u,abilities:[...u.abilities,ability]};
       set({universe:u,solved:[...s.solved,c.id],answerCorrect:true,feedback:c.explanation});get().publishCombat();get().save();

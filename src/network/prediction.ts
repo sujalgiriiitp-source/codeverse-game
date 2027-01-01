@@ -71,6 +71,7 @@ export function interpolatePlayer(a:NetworkPlayer,b:NetworkPlayer,t:number):Netw
   const body:Body={...b.body,
     position:a.body.position.map((v,i)=>v+delta[i]*f) as Body['position'],
     heading:a.body.heading+angleDelta(a.body.heading,b.body.heading)*f};
+  if(b.body.pitch!==undefined) body.pitch=(a.body.pitch??b.body.pitch)*(1-f)+b.body.pitch*f;
   const from=a.body.traversal,to=b.body.traversal;
   if (from || to) {
     const action=to??from!;

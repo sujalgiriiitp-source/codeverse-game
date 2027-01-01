@@ -50,7 +50,7 @@ export function spawnProjectile(s:CombatState,owner:string,weapon:WeaponId|'enem
 }
 export function equipWeapon(s:CombatState,id:WeaponId){
   if(s.player.status!=='alive'||!s.player.owned.includes(id))return false;
-  if(s.player.weapon!==id){s.player.weapon=id;s.player.reloadUntil=0;}
+  if(s.player.weapon!==id){s.player.weapon=id;s.player.reloadUntil=0;s.player.shotAt=-100;}
   return true;
 }
 export function unlockWeapon(s:CombatState,id:WeaponId){
@@ -61,23 +61,38 @@ export function reloadWeapon(s:CombatState){
   const p=s.player;if(p.status!=='alive'||p.weapon!=='plasma'||p.reloadUntil>s.time||p.magazine>=CLIP_SIZE||p.reserve<1)return false;
   p.reloadUntil=s.time+RELOAD_SECONDS;event(s,'notice','Reloading plasma cells…');return true;
 }
-export function firePlayer(s:CombatState,direction:V3){
+function muzzleHeight(crouched:boolean) { return crouched ? .87 : 1.35; }
+
+export function firePlayer(s:CombatState,direction:V3,crouched=false,walls?:Collider[]){
   const p=s.player,w=WEAPONS[p.weapon];
   if(p.status!=='alive'||!p.owned.includes(p.weapon)||p.nextShot>s.time||p.reloadUntil>s.time)return false;
   if(p.weapon==='plasma'&&p.magazine===0){reloadWeapon(s);return false;}
   if(p.energy<w.energy)return false;
   const length=Math.hypot(...direction);if(length<.001||!Number.isFinite(length))return false;
   const dir=direction.map(n=>n/length) as V3;
-  const origin:V3=[p.position[0]+dir[0]*.55,p.position[1]+1.35,p.position[2]+dir[2]*.55];
+  const shoulder:V3=[p.position[0],p.position[1]+muzzleHeight(crouched),p.position[2]];
+  let origin:V3=[shoulder[0]+dir[0]*.55,shoulder[1]+dir[1]*.55,shoulder[2]+dir[2]*.55];
+  // A long muzzle must not spawn a bolt beyond a thin wall at point-blank range.
+  if(walls)for(const wall of walls){
+    if(segmentBox(shoulder,origin,wall,w.radius)!==null){origin=shoulder;break;}
+  }
   if(!spawnProjectile(s,'player',p.weapon,origin,dir,w.damage*(p.logicUntil>s.time?1.5:1),w.speed,w.radius))return false;
   p.energy-=w.energy;if(p.weapon==='plasma')p.magazine--;p.nextShot=s.time+w.cooldown;p.shotAt=s.time;event(s,p.weapon);return true;
 }
 /** Aim along the camera reticle, then converge the muzzle on that world-space point. */
-export function aimDirection(s:CombatState,origin:V3,direction:V3,colliders:Collider[]):V3{
+export function aimDirection(s:CombatState,origin:V3,direction:V3,colliders:Collider[],crouched=false,
+  players?:readonly {id:string;status:string;body:{position:V3}}[],selfId?:string):V3{
   const end=direction.map((d,i)=>origin[i]+d*65) as V3;let nearest=1;
   for(const c of colliders){const t=segmentBox(origin,end,c);if(t!==null)nearest=Math.min(nearest,t);}
   for(const e of s.enemies){if(!e.active||e.state==='dead')continue;const t=segmentSphere(origin,end,enemyCenter(e),e.boss?1.1:.72);if(t!==null)nearest=Math.min(nearest,t);}
-  const target=origin.map((n,i)=>n+(end[i]-n)*nearest) as V3,muzzle=playerCenter(s);muzzle[1]+=.25;
+  if(players)for(const other of players){
+    if(other.id===selfId||other.status==='dead')continue;
+    const [x,y,z]=other.body.position;
+    const hit=segmentSphere(origin,end,[x,y+1.1,z],.5);
+    if(hit!==null)nearest=Math.min(nearest,hit);
+  }
+  const target=origin.map((n,i)=>n+(end[i]-n)*nearest) as V3,muzzle=playerCenter(s);
+  muzzle[1]=s.player.position[1]+muzzleHeight(crouched);
   const vector=target.map((n,i)=>n-muzzle[i]) as V3,length=Math.hypot(...vector);
   return length>.01?vector.map(n=>n/length) as V3:direction;
 }

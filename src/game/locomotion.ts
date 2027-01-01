@@ -99,9 +99,10 @@ export function advanceMovement(body: Body, input: MoveInput, dt: number, mode: 
 
 /** Project actual travel onto the avatar's axes (+Z forward, -X right).
  * A legacy snapshot without horizontal velocity can still play the forward clip. */
-export function gait(body?: Body) {
+export function gait(body?: Body, out={forward:0,right:0,speed:0,run:0}) {
   if (!body?.moving || !body.grounded || body.sliding) {
-    return {forward: 0, right: 0, speed: 0, run: 0};
+    out.forward=out.right=out.speed=out.run=0;
+    return out;
   }
   const sin = Math.sin(body.heading), cos = Math.cos(body.heading);
   const legacy = body.running ? RUN_SPEED : WALK_SPEED;
@@ -110,5 +111,6 @@ export function gait(body?: Body) {
   const forward = vx * sin + vz * cos, right = -vx * cos + vz * sin;
   const total = Math.max(.001, Math.abs(forward) + Math.abs(right));
   const run = Math.min(1, Math.max(0, (speed - WALK_SPEED) / (RUN_SPEED - WALK_SPEED)));
-  return {forward: forward / total, right: right / total, speed, run};
+  out.forward=forward/total; out.right=right/total; out.speed=speed; out.run=run;
+  return out;
 }
