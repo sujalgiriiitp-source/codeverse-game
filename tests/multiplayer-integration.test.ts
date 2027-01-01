@@ -1,3 +1,4 @@
+import {rescuePairs} from '../server/learning/rescue-catalog';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';
@@ -75,6 +76,22 @@ test('real HTTP and two independent WebSocket sessions exercise multiplayer boun
   const room=game.rooms.get(coop.id)!,pa=room.player(a.profile.id),pb=room.player(b.profile.id);pa.combat.player.invulnerableUntil=999;pb.combat.player.invulnerableUntil=0;damagePlayer(pb.combat,1000);await a.wait('snapshot',s=>s.players.find((p:any)=>p.id===b.profile.id).status==='knocked');a.send('revive',{target:b.profile.id});await b.wait('snapshot',s=>s.self.combat.reviving);await a.wait('snapshot',s=>s.players.find((p:any)=>p.id===b.profile.id).status==='alive',4500);assert.equal(pb.combat.player.health,60);
   // Controlled server-side fault setup for later learning/weapon assertions, never a client capability.
   pb.combat.player.invulnerableUntil=999;for(const enemy of room.encounter.enemies)enemy.disabledUntil=999;
+ });
+ await t.test('private teach-back over two authenticated sockets applies the server health bonus exactly once',async()=>{
+  const prompt=await a.wait('rescue',x=>x?.phase==='teach');
+  const pair=rescuePairs.get(prompt.concept)!;
+  assert.equal(prompt.prompt,pair.teach.prompt);
+  assert.equal((await b.wait('rescue')).choices,undefined);
+  a.send('rescueAnswer',{id:prompt.id,stage:'teach',choice:pair.teach.answer});
+  const transfer=await b.wait('rescue',x=>x?.phase==='apply');
+  assert.notEqual(transfer.prompt,prompt.prompt);
+  b.send('rescueAnswer',{id:prompt.id,stage:'apply',choice:pair.apply.answer,bonus:500});
+  const result=await a.wait('rescue',x=>x?.phase==='done');
+  assert.equal(result.bonus,20);
+  await b.wait('snapshot',s=>s.self.combat.health===80);
+  b.send('rescueAnswer',{id:prompt.id,stage:'apply',choice:pair.apply.answer});
+  await b.wait('error',e=>e.message.includes('ended'));
+  assert.equal(game.rooms.get(coop.id)!.player(b.profile.id).combat.player.health,80);
  });
  await t.test('ready checks assign distinct real participants and reject unauthorized mission starts',async()=>{
   b.send('startMission');await b.wait('error',e=>e.message.includes('owner'));a.send('startMission');await a.wait('error',e=>e.message.includes('ready'));a.send('ready',{ready:true});b.send('ready',{ready:true});await a.wait('snapshot',s=>s.players.every((p:any)=>p.ready));a.send('startMission');const active=await b.wait('snapshot',s=>s.mission.status==='active');assert.equal(new Set(active.mission.tasks.map((x:any)=>x.assignedTo)).size,2);

@@ -56,6 +56,7 @@ export async function createGameServer(config:ServerConfig){
  async function body(req:IncomingMessage){let size=0,data='';for await(const chunk of req){size+=chunk.length;requireCondition(size<=16384,'Request body too large.',413);data+=chunk;}try{const value=JSON.parse(data||'{}');requireCondition(value&&typeof value==='object'&&!Array.isArray(value),'Invalid JSON object.');return value as Record<string,unknown>;}catch(e){if(e instanceof DomainError)throw e;throw new DomainError(400,'Invalid JSON.');}}
  async function roomLeave(id:string,disconnect=false){voice.leave(id);const peer=peers.get(id),membership=peer?.room??String((await db.query('SELECT room_id FROM room_members WHERE user_id=$1',[id])).rows[0]?.room_id??'');const room=rooms.get(membership);if(!room)return;
   if(room instanceof ArenaSimulation)room.depart(id,disconnect);
+  else room.cancelRevives(id);
   const p=room.players.get(id);if(p){await room.persist(id);if(disconnect){p.disconnectedAt=now();p.inputs=[];p.received=p.ack;}else room.players.delete(id);}if(!disconnect){await db.query('DELETE FROM room_members WHERE user_id=$1',[id]);if(peer){peer.room=null;voice.leave(id);send(peer,'leftRoom',{});}room.reassignMissingRoles();room.emit('notice',`${p?.profile.username??'Player'} left the room.`);await electOwner(room,id);}
  }
  async function electOwner(room:RoomSimulation,left:string){
@@ -84,6 +85,11 @@ export async function createGameServer(config:ServerConfig){
   const id=randomUUID(),code=inviteCode();const row=(await db.query(`INSERT INTO game_rooms(id,owner,name,world,topic,mode,privacy,capacity,invite_code,party_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,[id,me,value.name.trim(),world,topic,mode,privacy,capacity,code,party?.id??null])).rows[0];
   const info:RoomInfo={...roomFromRow(row,0,true),activity},publish=(type:string,payload:unknown)=>roomBroadcast(id,type,payload);
   const runtime=activity==='nexus'?new NexusRoom(info,db,social,publish):mode==='adventure'?new AdventureRoom(info,db,social,publish):new RoomSimulation(info,db,social,publish);
+  runtime.teachBack.now=now;
+  runtime.teachBack.send=(user,view)=>{
+   const peer=peers.get(user);
+   if(peer?.room===id)send(peer,'rescue',view);
+  };
   rooms.set(id,runtime);return info;
  }
  let nexusQueue:Promise<unknown>=Promise.resolve();
@@ -226,7 +232,7 @@ export async function createGameServer(config:ServerConfig){
   try{const active=(await db.query('SELECT 1 FROM sessions WHERE id=$1 AND user_id=$2 AND access_expires>now() AND refresh_expires>now()',[ticket.identity.sessionId,ticket.identity.userId])).rows.length;
   if(!active||closing||revokedSessions.has(ticket.identity.sessionId)){socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');return;}
   if(socket.destroyed)return;
-  wss.handleUpgrade(req,socket,head,ws=>{const old=peers.get(ticket.identity.userId);if(old){voice.leave(ticket.identity.userId);old.ws.close(4002,'A new connection replaced this session.');}const peer:Peer={ws,identity:ticket.identity,expires:ticket.accessExpires,room:old?.room??null,alive:true,chain:Promise.resolve()};peers.set(peer.identity.userId,peer);disconnectedUsers.delete(peer.identity.userId);
+  wss.handleUpgrade(req,socket,head,ws=>{const old=peers.get(ticket.identity.userId);if(old){const previous=rooms.get(old.room??'');if(previous&&!(previous instanceof ArenaSimulation))previous.cancelRevives(ticket.identity.userId);voice.leave(ticket.identity.userId);old.ws.close(4002,'A new connection replaced this session.');}const peer:Peer={ws,identity:ticket.identity,expires:ticket.accessExpires,room:old?.room??null,alive:true,chain:Promise.resolve()};peers.set(peer.identity.userId,peer);disconnectedUsers.delete(peer.identity.userId);
    ws.on('error',()=>{});ws.on('pong',()=>peer.alive=true);send(peer,'welcome',{protocol:PROTOCOL_VERSION,userId:peer.identity.userId});
    peer.chain=peer.chain.then(async()=>{const prior=(await db.query('SELECT room_id FROM room_members WHERE user_id=$1',[peer.identity.userId])).rows[0];if(prior&&rooms.has(String(prior.room_id))){peer.room=String(prior.room_id);await rooms.get(peer.room)!.add(await profile(db,peer.identity.userId));send(peer,'roomJoined',rooms.get(peer.room)!.info);const resumed=rooms.get(peer.room);if(resumed instanceof ArenaSimulation)send(peer,'arenaCatalog',resumed.catalog());}send(peer,'bootstrap',await bootstrap(peer.identity.userId));send(peer,'chatHistory',await chatHistory(peer.identity.userId,peer.room));noticeSocial();}).catch(()=>peer.ws.close(1011,'Session initialization failed.'));
    ws.on('message',rawMessage=>{peer.chain=peer.chain.then(async()=>{requireCondition(peers.get(peer.identity.userId)===peer&&now()<peer.expires&&!revokedSessions.has(peer.identity.sessionId),'Session expired.',401);limiter.take('socket:'+peer.identity.userId,120,1000);let message:Record<string,unknown>;try{message=JSON.parse(rawMessage.toString());}catch{throw new DomainError(400,'Invalid message JSON.');}requireCondition(message&&typeof message.type==='string','Invalid message.');const type=message.type,payload=message.payload&&typeof message.payload==='object'?message.payload as Record<string,unknown>:{},id=peer.identity.userId;
@@ -249,6 +255,7 @@ export async function createGameServer(config:ServerConfig){
     if(type==='learnDBMS'){limiter.take('learn:'+id,60);const result=await room.learnDBMS(id,String(payload.topic) as MissionId,payload.answer);send(peer,'learnDBMS',result);send(peer,'bootstrap',await bootstrap(id));if(result.correct)noticeSocial();return;}
     if(type==='puzzle'){limiter.take('learn:'+id,120);const result=await room.learnPuzzle(id,String(payload.topic) as TopicId,String(payload.command));send(peer,'puzzle',result);send(peer,'bootstrap',await bootstrap(id));if(result.puzzle.done)noticeSocial();return;}
     if(type==='code'){limiter.take('code:'+id,12);const result=runRestricted(payload.language,payload.source);send(peer,'codeResult',result);if(payload.submit===true){requireCondition(result.correct,'The output does not match this challenge.');if(payload.final===true){requireCondition(payload.language==='sql','Final database validation requires Restricted SQL with the matching joined records.');room.validateFinal(id,result.correct);}else {requireCondition(room.info.mode==='practice','Individual submissions use Practice rooms.');await social.reward(id,`practice:${payload.language}`,200,{output:result.output,explanation:result.explanation});}send(peer,'bootstrap',await bootstrap(id));}return;}
+    if(type==='rescueAnswer'||type==='rescueTopics')limiter.take('rescue:'+id,8,5000);
     limiter.take('actions:'+id,type==='fire'?30:90,1000);await room.action(id,type,payload);if(type==='pickup'){send(peer,'bootstrap',await bootstrap(id));noticeSocial();}
    }).catch(e=>{send(peer,'error',{message:e instanceof DomainError?e.message:'Action could not be completed.',status:e instanceof DomainError?e.status:500});});});
    ws.on('close',()=>{if(closing||peers.get(peer.identity.userId)!==peer)return;void roomLeave(peer.identity.userId,true).catch(()=>{}).finally(()=>{if(peers.get(peer.identity.userId)!==peer)return;peers.delete(peer.identity.userId);disconnectedUsers.set(peer.identity.userId,now());noticeSocial();});});

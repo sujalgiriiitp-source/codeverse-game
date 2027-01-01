@@ -47,7 +47,7 @@ The [handling packs](../src/game/learning/handling-packs.json) connect existing 
 
 **Retrieval and ranks.** Schedule the next fresh variant after 1, 3, 7, 21 and then 30 days of spacing. A later independent review day advances the interval. Guided or corrected work schedules another opportunity after one day. Already stored due dates remain intact. Keep Arena rank based on competitive outcomes and Mastery rank based on verified concept evidence. They need separate displays, histories and scoring. Arena evidence can record participation in a validated task. It does not count as an independent lab solution. The two rank displays are a product goal.
 
-**Teach-back revive, planned.** During a cooperative rescue, let the learner explain the relevant concept and let their teammate apply that explanation to a short new example. Offer text and accessible non-voice choices. Keep a timed fallback so a missing teammate, language barrier or incorrect answer cannot strand the squad. Record any guided attempt separately. Credit independent mastery only through a later individual variant. Keep the existing revive flow until accessibility and abuse tests pass.
+**Feature 09 · teach-back revive.** [Cooperative rescues](TEACH_BACK.md) pair a short rule with a new application question. Normal recovery continues automatically. A limited server-validated health bonus is available for a correct pair. Assisted evidence schedules review without independent mastery credit. Arena and solo rules remain intact.
 
 ### Extending the curriculum
 
@@ -55,7 +55,7 @@ The [handling packs](../src/game/learning/handling-packs.json) connect existing 
 
 **Feature 07 · landmark lock-in and concept cards.** Solo Learning World now connects [a local card collection](CURRICULUM.md) to prerequisite progress, actual location, line of sight and a retrieval question. A tracked marker guides the player to a named place. These cards carry no ranked or account credit.
 
-**Feature 08 · spaced retrieval.** [Review cards](CURRICULUM.md) revisits the landmark with a different question on the shared 1/3/7/21/30-day schedule. The oldest due card is first, hints persist, and guided answers or mistakes return after one day. This is local practice. Server lab evidence remains authoritative. The next proposed learning interaction is teach-back revive.
+**Feature 08 · spaced retrieval.** [Review cards](CURRICULUM.md) revisits the landmark with a different question on the shared 1/3/7/21/30-day schedule. The oldest due card is first, hints persist, and guided answers or mistakes return after one day. This is local practice. Server lab evidence remains authoritative. Feature 09 also connects guided rescue evidence to revision.
 
 Feature 05 provides a versioned, data-only plug-in boundary for **handling rewards**. The current world renderer, lab catalog and validators still enumerate supported worlds and activities. Migrate those systems incrementally before calling whole subjects plug-and-play.
 
@@ -67,6 +67,39 @@ Feature 05 provides a versioned, data-only plug-in boundary for **handling rewar
 | Revision, persistence and compatibility | Share one scheduler and account ledger. Version the content, migrate renamed IDs and pin sessions to a compatible client and server catalog. Reject ambiguous packs before release. |
 
 Extend the same contract to ML, Web, Crypto and Data Analytics. Examples include evaluating a classifier on held-out data, tracing a request through a web service, choosing a safe storage API and identifying bias in a dashboard. These are future subjects. A new concept using a supported validator should need only content, assets and tests. Keep subject-specific branches out of the movement, hand IK, camera and networking loops.
+
+### Feature 12 · realism pass specification
+
+Apply this checklist to each CodeVerse zone and its concept landmarks. For every item record either an implementation or a deliberate graphics-tier gate with measurements. Preserve stable landmark identity, route cues and question legibility.
+
+1. Procedural Noise
+2. Normal Maps
+3. Roughness Map
+4. Ambient Occlusion
+5. HDRI Sky
+6. Soft Shadows
+7. Planar Reflection
+8. Subsurface Scattering
+9. Particles
+10. Volumetric Light
+11. Motion Blur
+12. Color Grade
+
+**Phone budget.** A steady 30 fps on weak phones is the acceptance floor (33.3 ms per frame). Benchmark the same camera path, traversal and combat on low-end physical devices after thermal warm-up. Capture frame times, missed frames, memory and sustained fps. Reduce the cost or gate a step before accepting a regression. Keep Feature 01 adaptive scaling and a low-cost fallback. Use baked ambient occlusion and contact shading, packed material maps, small prefiltered skies, capped instanced particles and simple color transforms for low tiers. Reserve planar reflection, subsurface scattering, volumetric light and motion blur for devices with measured headroom. On weak devices use environment probes, diffuse wrap, depth fog and crisp unblurred motion. Default motion blur off, respect reduced motion and keep UI sharp.
+
+**Scene workflow.** For each landmark in DBMS City, DSA Forest, OS Station and Nexus, choose an approved reference and lock the camera and lighting conditions. Work through these steps in order.
+
+1. Block out a walkable route and silhouette at real dimensions in metres.
+2. Build reusable procedural details on the simple volumes, with separate lightweight collision.
+3. Assign physically based surfaces and calibrate their response to sky illumination.
+4. Instance repeated objects and vegetation. Cull by distance and preserve mobile frame time.
+5. Ground characters and buildings using shadow maps and local contact shading.
+6. Where water belongs, shade it with appropriate reflections and edge foam.
+7. Add controlled emissive lighting and legible night navigation cues.
+8. Budget atmospheric particles such as rain, mist and spray by zone.
+9. Finish with restrained bloom and a consistent color grade.
+
+**After every step** capture matched screenshots on the target tiers, compare them against the chosen reference, write down the three largest differences, correct exactly those three, and repeat the same camera path and performance checks. Keep the comparison and timing evidence. Do not accept the step or move on until movement stays smooth. References and on-device captures must be real and traceable.
 
 ## 2. Build a mission that teaches through play
 

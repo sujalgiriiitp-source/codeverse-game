@@ -1,3 +1,4 @@
+import {TeachBack} from './learning/TeachBack';
 import {handlingRewards,handlingTier} from '../game/learning/handling';
 import {useMultiplayer} from '../network/state';
 import {ArrowRight,Check,Crosshair,HeartPulse,RotateCcw,Shield,Sparkles,Zap} from 'lucide-react';
@@ -20,6 +21,7 @@ export function CombatMissionCard(){
 }
 export function CombatConsole(){
   const aiming=useSyncExternalStore(subscribeAim,readSight,readSight);
+  const team=useMultiplayer(n=>!!n.room);
   const arena=useMultiplayer(n=>n.snapshot?.arena);const s=useGame(),c=s.combat,p=c.player;if(s.mode!=='combat'||arena?.phase==='complete')return null;
   const goal=!arena&&p.owned.includes(p.weapon)?handlingRewards.goal(p.weapon,s.world):undefined;
   const tier=handlingTier(p,p.weapon);
@@ -39,7 +41,9 @@ export function CombatConsole(){
     </div>
     <div className="combat-buffs" aria-live="polite">{c.precision&&<span><Crosshair size={13}/>PRECISION ASSIST</span>}{s.universe.abilities.includes('navigation')&&<span>NAVIGATION</span>}{protection>0&&<span><Shield size={13}/>PROTECTION {Math.ceil(protection)}s</span>}{p.speedUntil>c.time&&<span><Zap size={13}/>SPEED {Math.ceil(p.speedUntil-c.time)}s</span>}{p.logicUntil>c.time&&<span><Sparkles size={13}/>DAMAGE +50%</span>}</div>
     {s.world==='dbms'&&c.operations[0].status==='failed'&&p.status==='alive'&&<div className="operation-retry"><button className="primary-button" onClick={s.recover}>Retry from checkpoint <RotateCcw size={16}/></button></div>}
-    {!arena&&p.status!=='alive'&&<Dialog title={p.status==='knocked'?'Explorer knocked':'Signal lost'} dismissible={false} onClose={()=>undefined}><div className="panel-content recovery-panel"><HeartPulse size={36}/><span className="eyebrow">SINGLE PLAYER RECOVERY</span><h2>{p.status==='knocked'?'Your signal is fading.':'Signal lost.'}</h2><p>{p.status==='knocked'?`${Math.max(0,Math.ceil(p.knockUntil-c.time))} seconds until signal loss. A Revive Token restores 60 health.`:'Recover at the last secured checkpoint to continue.'}</p>
+    {team&&!arena&&<TeachBack/>}
+    {!arena&&p.status!=='alive'&&<Dialog title={p.status==='knocked'?'Explorer knocked':'Signal lost'} dismissible={false} onClose={()=>undefined}><div className="panel-content recovery-panel"><HeartPulse size={36}/><span className="eyebrow">{team?'TEAM RECOVERY':'SINGLE PLAYER RECOVERY'}</span><h2>{p.status==='knocked'?'Your signal is fading.':'Signal lost.'}</h2><p>{p.status==='knocked'?`${Math.max(0,Math.ceil(p.knockUntil-c.time))} seconds until signal loss. A Revive Token restores 60 health.`:'Recover at the last secured checkpoint to continue.'}</p>
+      {team&&p.status==='knocked'&&<p>{p.reviving?'Revival continues automatically. A teammate may send a rule for bonus health.':'A nearby teammate can revive you. Checkpoint recovery is always available.'}</p>}
       {p.reviving?<div className="revive-progress"><i style={{width:`${Math.min(100,100*(1-(p.reviveAt-c.time)/2.5))}%`}}/><span>REVIVING… {Math.max(0,p.reviveAt-c.time).toFixed(1)}s</span></div>:<button className="primary-button" disabled={p.status!=='knocked'||!s.inventory.revive} onClick={s.selfRevive}>Self-revive · {s.inventory.revive??0} token(s) <HeartPulse size={17}/></button>}
       <button className="secondary-button" onClick={s.recover}>Recover at checkpoint <RotateCcw size={17}/></button><p className="fine-print">Completed operations and collected equipment are preserved. The current operation restarts.</p></div></Dialog>}
   </>;

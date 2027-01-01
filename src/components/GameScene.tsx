@@ -1,3 +1,4 @@
+import {useRescue} from '../network/rescue';
 import {ChampionshipWorld} from './championships/ChampionshipWorld';
 import {useChampionship} from '../network/championship-state';
 import {championshipColliders} from '../game/championships/map';
@@ -56,7 +57,7 @@ function gameplayBlocked(s: ReturnType<typeof useGame.getState>) {
   const arena = useArenaView.getState();
   const championship = useChampionship.getState();
   const adventure = useAdventure.getState();
-  return s.screen !== 'playing' || s.paused || !!s.panel || !!s.activeChallenge ||
+  return useRescue.getState().open || s.screen !== 'playing' || s.paused || !!s.panel || !!s.activeChallenge ||
     !!s.activePuzzle || !!useMultiplayer.getState().panel || !!arena.terminal ||
     arena.map || arena.lobby || useLearning.getState().open || championship.open ||
     championship.terminal || adventure.board || adventure.terminal;
@@ -237,6 +238,10 @@ export function GameScene(){
     const visibility=()=>{if(document.hidden)blur();};
     const keydown=(e:KeyboardEvent)=>{
       if((e.target as HTMLElement)?.closest('input,textarea,select'))return;
+      if(useRescue.getState().open){
+        if(e.code==='Escape')useRescue.setState(useRescue.getState().view?.phase==='done'?{view:null,open:false}:{open:false});
+        return;
+      }
       if(useLearning.getState().open||useChampionship.getState().open||useChampionship.getState().terminal||useAdventure.getState().board||useAdventure.getState().terminal)return;
       const s=useGame.getState();if(useMultiplayer.getState().panel){if(e.code==='Escape')useMultiplayer.getState().open(null);return;}if(s.screen==='lobby'&&e.code==='Escape'&&s.panel){s.setPanel(null);return;}if(s.screen!=='playing')return;
       if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();

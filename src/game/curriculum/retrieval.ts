@@ -7,7 +7,7 @@ export interface Revision {
   readonly item:string;
   readonly step:number;
   readonly due:number;
-  readonly outcome:'collected'|'independent'|'guided'|'missed';
+  readonly outcome:'collected'|'independent'|'guided'|'missed'|'rescue';
   // A hint for the pending question survives closing the dialog or reloading.
   readonly pendingHint:boolean;
 }
@@ -28,7 +28,7 @@ export function restoreRevision(entry:Entry,card:Card,value:unknown):Revision|un
     if(at<initialRevision(entry,card).due)return;
     if(outcome==='independent') {
       if(step===0)return;
-    }else if((outcome!=='guided'&&outcome!=='missed')||step!==0)return;
+    }else if((outcome!=='guided'&&outcome!=='missed'&&outcome!=='rescue')||step!==0)return;
   }
   if(!Number.isSafeInteger(due)||due>8.64e15||at>=due)return;
   try {
@@ -71,4 +71,17 @@ export function reviewAction(cards:Cards,shown:Offer,action:'hint'|number,now:nu
   const {due,interval}=scheduleReview(now,step,entry.intervals);
   const review:Revision={at:now,item:question.id,step,due,outcome,pendingHint:false};
   return {cards:replace(review),feedback:{...result,interval,review}};
+}
+
+// A transfer question is distinct from every local item. Only an already-due
+// card moves. Never mint a card or advance an independent interval here.
+export function guidedRescue(cards:Cards,entry:Entry,now:number):Cards {
+  const card=cards.get(entry.node.id);
+  if(!card)return cards;
+  const {revision,question}=offer(entry,card);
+  if(!Number.isSafeInteger(now)||now<revision.due)return cards;
+  const due=scheduleReview(now,0,entry.intervals).due;
+  const review:Revision={at:now,item:revision.pendingHint?question.id:revision.item,step:0,
+    due,outcome:'rescue',pendingHint:false};
+  return new Map(cards).set(card.id,{...card,review});
 }

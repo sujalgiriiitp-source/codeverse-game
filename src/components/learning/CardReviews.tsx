@@ -1,3 +1,4 @@
+import {optedIn,setPriority} from '../../network/rescue';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {curriculum} from '../../game/curriculum';
 import {reviewAction,reviewQueue,type Offer} from '../../game/curriculum/retrieval';
@@ -11,6 +12,7 @@ function When({due}:{due:number}) {
 }
 
 export function CardReviews() {
+  const [priority,setOpt]=useState(optedIn);
   const {cards,notice}=useCards();
   const [now,tick]=useState(Date.now);
   const [selected,select]=useState<Offer>();
@@ -70,6 +72,10 @@ export function CardReviews() {
             <button onClick={()=>respond('hint')}>Show hint · review in 1 day</button>}</>}
         <button onClick={()=>start()}>Back to schedule</button>
       </section>}
+    {!selected&&<label className="rescue-priority"><input type="checkbox" checked={priority} onChange={e=>{
+      if(setPriority(e.target.checked)){setOpt(e.target.checked);setError('');}
+      else setError('Allow local storage to change rescue preferences.');
+    }}/> Prefer my cards for team rescues. Share up to ten concept IDs in review order with the game server. A completed transfer reschedules a due card as guided practice.</label>}
     <small>Local practice only. Server-validated labs have their own review history and mastery.</small>
   </section>;
 }

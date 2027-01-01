@@ -10,7 +10,7 @@
     "prebuild:server": "npm run validate:curriculum",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --import tsx --test --test-concurrency=4 tests/*.test.ts",
+    "test": "node --no-wasm-tier-up --import tsx --test --test-concurrency=4 tests/*.test.ts",
     "dev:server": "tsx watch server/index.ts",
     "start:server": "node build-server/index.mjs",
     "build:server": "tsc -p tsconfig.server.json && node scripts/build-server.mjs",
@@ -19,8 +19,8 @@
     "test:arena": "node --import tsx --test tests/arena*.test.ts",
     "test:arena-load": "node --import tsx scripts/arena-load.ts",
     "test:learning": "node --import tsx --test tests/learning*.test.ts",
-    "test:adventure": "node --import tsx --test --test-concurrency=3 tests/adventure*.test.ts",
-    "test:championships": "node --import tsx --test --test-concurrency=1 tests/championships*.test.ts",
+    "test:adventure": "node --no-wasm-tier-up --import tsx --test --test-concurrency=3 tests/adventure*.test.ts",
+    "test:championships": "node --no-wasm-tier-up --import tsx --test --test-concurrency=1 tests/championships*.test.ts",
     "build:extension": "tsc -p extension/tsconfig.json && node scripts/build-extension.mjs"
   },
   "dependencies": {

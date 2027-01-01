@@ -1,3 +1,4 @@
+import {TeachBack} from './learning/rescue';
 import {randomUUID} from 'node:crypto';
 import {spawnBody,stepBody,type Body} from '../src/game/physics';
 import {SPAWN,distanceXZ,missionById,type Collider,type ItemKind,type MissionId,type V3} from '../src/game/world';
@@ -19,6 +20,15 @@ import type {Social} from './social';
 const emptyInventory=():Record<ItemKind,number>=>({shield:0,health:0,boost:0,hint:0,blaster:0,plasma:0,ammo:0,logicBoost:0,revive:0});
 export interface RuntimePlayer {profile:Profile;body:Body;combat:CombatState;inventory:Record<ItemKind,number>;collected:string[];solved:MissionId[];puzzles:Partial<Record<TopicId,PuzzleState>>;inputs:InputCommand[];lastInputAt?:number;received:number;ack:number;ready:boolean;disconnectedAt:number|null;emote:string;emoteUntil:number}
 export class RoomSimulation {
+ readonly teachBack=new TeachBack(this);
+ cancelRevives(id:string){
+  this.teachBack.leave(id);
+  for(const [target,actor] of this.revives)if(target===id||actor===id){
+   const p=this.players.get(target);
+   if(p)p.combat.player.reviving=false;
+   this.revives.delete(target);
+  }
+ }
  time=0;players=new Map<string,RuntimePlayer>();encounter:CombatState;revives=new Map<string,string>();
  mission:TeamMission={status:'waiting',tasks:[],kills:0,recap:''};round=randomUUID();dirty=new Set<string>();private completing=false;
  constructor(public info:RoomInfo,public db:Database,public social:Social,public emit:(type:string,payload:unknown)=>void){this.encounter=createCombat('easy',info.world);this.encounter.operations.forEach(o=>o.status='locked');}
@@ -81,11 +91,12 @@ export class RoomSimulation {
    for(const e of this.encounter.enemies){if(!targets.length)break;const target=targets.reduce((a,b)=>distanceXZ(a.body.position,e.position)<distanceXZ(b.body.position,e.position)?a:b);this.encounter.player=target.combat.player;updateEnemy(this.encounter,e,step,walls);if(this.info.mode!=='adventure')e.position[1]=terrainHeight(this.info.world,e.position[0],e.position[2]);}
    this.projectiles(step);
   }
-  for(const [targetId,actorId] of this.revives){const target=this.players.get(targetId),actor=this.players.get(actorId);if(!target||!actor||actor.combat.player.status!=='alive'||actor.disconnectedAt!==null||distanceXZ(actor.body.position,target.body.position)>2.8||!visible([actor.body.position[0],actor.body.position[1]+1,actor.body.position[2]],[target.body.position[0],target.body.position[1]+1,target.body.position[2]],walls)){
+  for(const [targetId,actorId] of this.revives){const target=this.players.get(targetId),actor=this.players.get(actorId);if(!target||!actor||target.disconnectedAt!==null||target.combat.player.status==='dead'||actor.combat.player.status!=='alive'||actor.disconnectedAt!==null||distanceXZ(actor.body.position,target.body.position)>2.8||!visible([actor.body.position[0],actor.body.position[1]+1,actor.body.position[2]],[target.body.position[0],target.body.position[1]+1,target.body.position[2]],walls)){
     if(target)target.combat.player.reviving=false;this.revives.delete(targetId);
    }else if(target.combat.player.status==='alive'){this.revives.delete(targetId);this.emit('notice',`${actor.profile.username} revived ${target.profile.username}.`);}
   }
   for(const p of this.players.values())advancePlayerTimers(p.combat);
+  this.teachBack.tick();
  }
  this.mission.kills=this.encounter.kills;
  }
@@ -98,8 +109,10 @@ export class RoomSimulation {
  }}
  async persist(id:string){const p=this.players.get(id);if(!p)return;const c=p.combat.player;await this.db.query(`INSERT INTO player_inventory(user_id,state) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET state=$2,updated_at=now()`,[id,JSON.stringify({inventory:p.inventory,collected:p.collected,owned:c.owned,energy:c.energy,magazine:c.magazine,reserve:c.reserve})]);this.dirty.delete(id);}
  async action(id:string,type:string,value:Record<string,unknown>){const p=this.player(id),c=p.combat,actor=c.player;requireCondition(p.disconnectedAt===null,'Reconnect before acting.',409);
-  if(type==='revive'){const target=this.player(String(value.target));requireCondition(actor.status==='alive'&&target.profile.id!==id&&target.combat.player.status==='knocked'&&distanceXZ(p.body.position,target.body.position)<2.8&&visible([p.body.position[0],p.body.position[1]+1,p.body.position[2]],[target.body.position[0],target.body.position[1]+1,target.body.position[2]],this.colliders()),'Approach a knocked teammate with a clear path.');requireCondition(beginRevive(target.combat,'teammate'),'Revival already in progress.');this.revives.set(target.profile.id,id);this.emit('notice',`${p.profile.username} is reviving ${target.profile.username}.`);return;}
-  if(type==='recover'){requireCondition(actor.status!=='alive','Checkpoint recovery is available after a knock.');p.body=spawnBody(SPAWN,p.body.heading);Object.assign(actor,{position:[...SPAWN],health:100,shield:0,status:'alive',reviving:false,invulnerableUntil:this.time+6});this.dirty.add(id);return;}
+  if(type==='rescueAnswer'){this.teachBack.answer(id,value);return;}
+  if(type==='rescueTopics'){this.teachBack.prefer(id,value.ids);return;}
+  if(type==='revive'){const target=this.player(String(value.target));requireCondition(target.disconnectedAt===null&&!this.revives.has(target.profile.id)&&![...this.revives.values()].includes(id)&&actor.status==='alive'&&target.profile.id!==id&&target.combat.player.status==='knocked'&&distanceXZ(p.body.position,target.body.position)<2.8&&visible([p.body.position[0],p.body.position[1]+1,p.body.position[2]],[target.body.position[0],target.body.position[1]+1,target.body.position[2]],this.colliders()),'Approach a knocked teammate with a clear path.');requireCondition(beginRevive(target.combat,'teammate'),'Revival already in progress.');this.revives.set(target.profile.id,id);void this.teachBack.begin(p,target);this.emit('notice',`${p.profile.username} is reviving ${target.profile.username}.`);return;}
+  if(type==='recover'){requireCondition(actor.status!=='alive','Checkpoint recovery is available after a knock.');this.cancelRevives(id);p.body=spawnBody(SPAWN,p.body.heading);Object.assign(actor,{position:[...SPAWN],health:100,shield:0,status:'alive',reviving:false,invulnerableUntil:this.time+6});this.dirty.add(id);return;}
   if(type==='item'&&value.kind==='revive'){requireCondition(p.inventory.revive>0&&beginRevive(c),'A token and knocked state are required.');p.inventory.revive--;await this.persist(id);return;}
   requireCondition(actor.status==='alive','Recover or ask a teammate for revival first.');
   if(type==='fire'){requireCondition(!p.body.traversal,'Finish climbing before firing.');requireCondition(this.info.mode==='combat'||this.info.mode==='coop'||this.info.mode==='adventure','This is a peaceful room.');const d=value.direction;requireCondition(Array.isArray(d)&&d.length===3&&d.every(v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=1.01),'Invalid aim.');const prior=new Set(c.projectiles.filter(s=>s.active));if(firePlayer(c,d as V3,p.body.crouched,this.colliders()))for(const shot of c.projectiles)if(shot.active&&!prior.has(shot)&&shot.owner==='player')shot.owner=`player:${id}`;this.dirty.add(id);return;}

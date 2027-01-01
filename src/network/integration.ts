@@ -32,7 +32,7 @@ export function installOnlineBridge(){if(installed)return;installed=true;
   }
   if(snapshot.championship?.mode==='coding'){openChampionshipTerminal();return true;}
   if(snapshot.arena){const team=snapshot.arena.leaderboard.find(p=>p.id===realtime.userId)?.team,teammate=snapshot.players.find(p=>p.id!==realtime.userId&&p.status==='knocked'&&snapshot.arena!.leaderboard.find(r=>r.id===p.id)?.team===team&&distanceXZ(p.body.position,s.position)<2.8);if(teammate){realtime.send('revive',{target:teammate.id});return true;}const loot=snapshot.arena.loot.find(l=>distanceXZ(l.position,s.position)<2.8);if(loot){realtime.send('pickup',{id:loot.id});return true;}const terminal=ARENA_TERMINALS.find(t=>snapshot.arena!.challengeIds.includes(t.id)&&distanceXZ(t.position,s.position)<4);if(terminal)useArenaView.setState({terminal:terminal.id});return true;}
-  const teammate=snapshot.players.find(p=>p.id!==realtime.userId&&p.status==='knocked'&&distanceXZ(p.body.position,s.position)<2.8);
+  const teammate=snapshot.players.find(p=>p.id!==realtime.userId&&p.connected&&!p.reviving&&p.status==='knocked'&&distanceXZ(p.body.position,s.position)<2.8);
   if(teammate){realtime.send('revive',{target:teammate.id});return true;}
   const near=worldLoot(s.world,s.mode).find(l=>!snapshot.self.collected.includes(l.id)&&distanceXZ(s.position,l.position)<2.8);
   if(near){realtime.send('pickup',{id:near.id});return true;}return false;

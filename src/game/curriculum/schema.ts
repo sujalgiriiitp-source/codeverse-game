@@ -81,7 +81,7 @@ function distinct(values:readonly string[],path:string) {
     seen.add(key);
   });
 }
-function item(input:unknown,path:string):Assessment {
+export function item(input:unknown,path:string):Assessment {
   const v=record(input,path,'id prompt choices answer hint explanation');
   const choices=array(v.choices,path+'.choices',3,5,(t,p)=>string(t,p,240));
   distinct(choices,path+'.choices');

@@ -1,0 +1,262 @@
+{
+  "dbms.er": {
+    "teach": {
+      "id": "rescue-teach",
+      "prompt": "How do you represent a many-to-many link in relational tables?",
+      "choices": [
+        "Add a link table with both IDs.",
+        "Keep just the first match.",
+        "Make each side unique in the link."
+      ],
+      "answer": 0,
+      "explanation": "Each row in the link table describes one pair. Either ID may recur.",
+      "hint": "Recall the rule at the landmark before applying it."
+    },
+    "apply": {
+      "id": "rescue-apply",
+      "prompt": "A pilot can fly many routes and a route has many pilots. Where should the date of first assignment for each pair go?",
+      "choices": [
+        "Pilot",
+        "Route",
+        "PilotRoute"
+      ],
+      "answer": 2,
+      "explanation": "The date describes a pilot and a route together. Store it on their link.",
+      "hint": "Recall the rule at the landmark before applying it."
+    }
+  },
+  "dbms.keys": {
+    "teach": {
+      "id": "rescue-teach",
+      "prompt": "Which rule explains a candidate key?",
+      "choices": [
+        "Every column must be included.",
+        "The values identify one row and no subset can do so.",
+        "It must be a number."
+      ],
+      "answer": 1,
+      "explanation": "A candidate key is both unique and minimal.",
+      "hint": "Recall the rule at the landmark before applying it."
+    },
+    "apply": {
+      "id": "rescue-apply",
+      "prompt": "Seat numbers repeat across trains. Each train has many seats. Which minimal key identifies a seat?",
+      "choices": [
+        "Train ID and seat number",
+        "Seat number",
+        "Train ID, seat number and color"
+      ],
+      "answer": 0,
+      "explanation": "The train and seat number identify the seat together. Color adds no identifying power.",
+      "hint": "Recall the rule at the landmark before applying it."
+    }
+  },
+  "dbms.normalization": {
+    "teach": {
+      "id": "rescue-teach",
+      "prompt": "Teach how to remove a partial dependency from a table with a two-column key.",
+      "choices": [
+        "Duplicate the dependent value.",
+        "Remove both identifiers.",
+        "Move the fact to a table keyed by the part that determines it."
+      ],
+      "answer": 2,
+      "explanation": "A fact determined by only part of the candidate key belongs with that determinant.",
+      "hint": "Recall the rule at the landmark before applying it."
+    },
+    "apply": {
+      "id": "rescue-apply",
+      "prompt": "Stock(store, product, productName, units) is keyed by store and product. Only product determines productName. Which table should hold the name once?",
+      "choices": [
+        "Store(store, productName)",
+        "Product(product, productName)",
+        "Stock(store, product, productName)"
+      ],
+      "answer": 1,
+      "explanation": "The name depends on product alone. Store it in Product and keep quantities in Stock.",
+      "hint": "Recall the rule at the landmark before applying it."
+    }
+  },
+  "dbms.joins": {
+    "teach": {
+      "id": "rescue-teach",
+      "prompt": "Which rule explains a LEFT JOIN?",
+      "choices": [
+        "Keep every left row, adding NULLs when unmatched.",
+        "Drop unmatched left rows.",
+        "Return only unmatched rows."
+      ],
+      "answer": 0,
+      "explanation": "A left row contributes one row per match or one NULL-extended row if there is no match.",
+      "hint": "Recall the rule at the landmark before applying it."
+    },
+    "apply": {
+      "id": "rescue-apply",
+      "prompt": "Three buses have 0, 2 and 3 matching tickets. How many rows does Buses LEFT JOIN Tickets on bus ID return?",
+      "choices": [
+        "5",
+        "3",
+        "6"
+      ],
+      "answer": 2,
+      "explanation": "The empty bus contributes one row. The other buses add two and three, giving six.",
+      "hint": "Recall the rule at the landmark before applying it."
+    }
+  },
+  "dbms.aggregation": {
+    "teach": {
+      "id": "rescue-teach",
+      "prompt": "Teach how to count only rows with a known score.",
+      "choices": [
+        "COUNT(*) skips NULL scores.",
+        "COUNT(score) skips NULL scores.",
+        "SUM(score) counts all rows."
+      ],
+      "answer": 1,
+      "explanation": "COUNT(expression) counts the non-NULL results of its expression.",
+      "hint": "Recall the rule at the landmark before applying it."
+    },
+    "apply": {
+      "id": "rescue-apply",
+      "prompt": "Readings are 0, NULL, 4, NULL, 4. What is COUNT(reading)?",
+      "choices": [
+        "3",
+        "2",
+        "5"
+      ],
+      "answer": 0,
+      "explanation": "Zero is known and both fours count. Only the two NULL readings are excluded.",
+      "hint": "Recall the rule at the landmark before applying it."
+    }
+  },
+  "dbms.indexing": {
+    "teach": {
+      "id": "rescue-teach",
+      "prompt": "What makes a B+ tree range scan efficient?",
+      "choices": [
+        "Leaves are randomly ordered.",
+        "Each leaf stores only a sum.",
+        "Ordered linked leaves allow sequential traversal."
+      ],
+      "answer": 2,
+      "explanation": "After finding the lower bound, move through the ordered leaf entries.",
+      "hint": "Recall the rule at the landmark before applying it."
+    },
+    "apply": {
+      "id": "rescue-apply",
+      "prompt": "Linked leaves hold [1,4], [7,9] and [12,15]. Which entries are returned for an inclusive range from 4 to 10?",
+      "choices": [
+        "4, 7, 9, 12",
+        "4, 7, 9",
+        "7, 9"
+      ],
+      "answer": 1,
+      "explanation": "Include the lower boundary 4. Stop when the next key 12 exceeds 10.",
+      "hint": "Recall the rule at the landmark before applying it."
+    }
+  },
+  "dbms.acid": {
+    "teach": {
+      "id": "rescue-teach",
+      "prompt": "Which rule explains atomicity?",
+      "choices": [
+        "All changes in the transaction commit together or none do.",
+        "Reads are always sorted.",
+        "A transaction always succeeds."
+      ],
+      "answer": 0,
+      "explanation": "Atomicity excludes partially committed transactions.",
+      "hint": "Recall the rule at the landmark before applying it."
+    },
+    "apply": {
+      "id": "rescue-apply",
+      "prompt": "A transaction books a seat and charges a wallet. Payment fails and the transaction rolls back. What should remain?",
+      "choices": [
+        "Only the seat booking",
+        "Only the charge",
+        "Neither change"
+      ],
+      "answer": 2,
+      "explanation": "Both changes belong to the same aborted transaction, so neither takes effect.",
+      "hint": "Recall the rule at the landmark before applying it."
+    }
+  },
+  "dbms.isolation": {
+    "teach": {
+      "id": "rescue-teach",
+      "prompt": "Which rule prevents dirty reads?",
+      "choices": [
+        "Read the most recent write even before commit.",
+        "Do not read another transaction’s uncommitted writes.",
+        "Allow only one column per query."
+      ],
+      "answer": 1,
+      "explanation": "A dirty read observes a value another transaction may still roll back.",
+      "hint": "Recall the rule at the landmark before applying it."
+    },
+    "apply": {
+      "id": "rescue-apply",
+      "prompt": "Stock was 8. An uncommitted update changes it to 2. Under READ COMMITTED, can a different transaction read that uncommitted 2?",
+      "choices": [
+        "No, it may see 8 or wait.",
+        "Yes, before the writer commits.",
+        "Only if the writer later aborts."
+      ],
+      "answer": 0,
+      "explanation": "The reader may wait or see a prior committed version. The uncommitted change cannot be returned.",
+      "hint": "Recall the rule at the landmark before applying it."
+    }
+  },
+  "dbms.recovery": {
+    "teach": {
+      "id": "rescue-teach",
+      "prompt": "How does write-ahead logging protect a page update?",
+      "choices": [
+        "Flush the page first.",
+        "Wait until the next backup to log it.",
+        "Make the change log durable before flushing the changed page."
+      ],
+      "answer": 2,
+      "explanation": "Recovery needs the log record even if a failure interrupts a write.",
+      "hint": "Recall the rule at the landmark before applying it."
+    },
+    "apply": {
+      "id": "rescue-apply",
+      "prompt": "A committed edit is missing from its data page after restart. The durable log contains the change. Which operation restores it?",
+      "choices": [
+        "Undo the committed edit",
+        "Redo the edit",
+        "Forget the log"
+      ],
+      "answer": 1,
+      "explanation": "Redo reapplies a logged update that should be present in the committed state.",
+      "hint": "Recall the rule at the landmark before applying it."
+    }
+  },
+  "dbms.optimization": {
+    "teach": {
+      "id": "rescue-teach",
+      "prompt": "When can a filter move below an inner join?",
+      "choices": [
+        "When it is deterministic and uses only that input’s columns.",
+        "Only when both inputs are empty.",
+        "Whenever it uses both inputs."
+      ],
+      "answer": 0,
+      "explanation": "A single-input predicate can discard rows before matching without changing the qualifying pairs.",
+      "hint": "Recall the rule at the landmark before applying it."
+    },
+    "apply": {
+      "id": "rescue-apply",
+      "prompt": "Orders INNER JOIN Customers uses customer ID. Which condition can be applied to Customers alone first?",
+      "choices": [
+        "Orders.total > 50",
+        "Orders.city = Customers.city",
+        "Customers.active = TRUE"
+      ],
+      "answer": 2,
+      "explanation": "Only the active flag is available entirely from Customers. Every qualifying match is retained.",
+      "hint": "Recall the rule at the landmark before applying it."
+    }
+  }
+}
