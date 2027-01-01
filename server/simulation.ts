@@ -1,3 +1,4 @@
+import {evaluateDispatch,dispatchStation} from '../src/game/learning/dispatch';
 import {TeachBack} from './learning/rescue';
 import {randomUUID} from 'node:crypto';
 import {spawnBody,stepBody,type Body} from '../src/game/physics';
@@ -127,10 +128,14 @@ export class RoomSimulation {
   requireCondition(false,'Unknown gameplay action.');
  }
  async learnDBMS(id:string,topic:MissionId,answer:unknown){const p=this.player(id),definition=missionById(topic);requireCondition(this.info.world==='dbms'&&definition&&p.combat.player.status==='alive'&&distanceXZ(p.body.position,definition.position)<4,'Approach the DBMS terminal.');
-  const correct=Number.isInteger(answer)&&answer===definition.answer;if(!correct)return {topic,correct:false,feedback:definition.hint};
-  const first=!p.solved.includes(topic);if(first){await this.db.transaction(async tx=>{await tx.query('INSERT INTO learning_progress(user_id,topic,state,completed) VALUES($1,$2,$3,true) ON CONFLICT(user_id,topic) DO UPDATE SET completed=true,state=$3,updated_at=now()',[id,topic,JSON.stringify({correct:true})]);await this.social.reward(id,`concept:${topic}`,250,{recap:definition.explanation},tx);});p.solved.push(topic);handlingRewards.complete(p.combat.player,topic);rewardConcept(p.combat,topic);if(topic==='index')p.inventory.boost++;this.dirty.add(id);await this.persist(id);}
+  const station=dispatchStation(topic,this.info.mode);
+  const dispatch=station?evaluateDispatch(station,answer,id):null;
+  const correct=dispatch?.correct??(Number.isInteger(answer)&&answer===definition.answer);
+  if(!correct)return {topic,correct:false,action:dispatch&&Number.isInteger(answer)?answer:undefined,feedback:dispatch?.feedback??definition.hint};
+  const recap=dispatch?.explanation??definition.explanation;
+  const first=!p.solved.includes(topic);if(first){await this.db.transaction(async tx=>{await tx.query('INSERT INTO learning_progress(user_id,topic,state,completed) VALUES($1,$2,$3,true) ON CONFLICT(user_id,topic) DO UPDATE SET completed=true,state=$3,updated_at=now()',[id,topic,JSON.stringify({correct:true,dispatch:dispatch?.evidence})]);await this.social.reward(id,`concept:${topic}`,250,{recap},tx);});p.solved.push(topic);handlingRewards.complete(p.combat.player,topic);rewardConcept(p.combat,topic);if(topic==='index')p.inventory.boost++;this.dirty.add(id);await this.persist(id);}
   const task=this.mission.tasks.find(t=>t.id===topic);if(task&&!task.complete&&task.assignedTo===id){task.complete=true;task.contribution=p.profile.username;if(topic==='join')for(const teammate of this.players.values())unlockWeapon(teammate.combat,'logic');}
-  return {topic,correct:true,feedback:definition.explanation};
+  return {topic,correct:true,feedback:recap};
  }
  async learnPuzzle(id:string,topic:TopicId,command:string){const p=this.player(id),site=getSite(topic);requireCondition(site&&site.world===this.info.world&&p.combat.player.status==='alive'&&distanceXZ(p.body.position,site.position)<8,'Approach the learning beacon.');requireCondition(typeof command==='string'&&command.length<=80,'Invalid puzzle operation.');const before=p.puzzles[topic]??createPuzzle(topic),after=applyPuzzleAction(before,command);
   await this.db.transaction(async tx=>{await tx.query('INSERT INTO learning_progress(user_id,topic,state,completed) VALUES($1,$2,$3,$4) ON CONFLICT(user_id,topic) DO UPDATE SET state=$3,completed=$4,updated_at=now()',[id,topic,JSON.stringify(after),after.done]);if(after.done&&!before.done)await this.social.reward(id,`topic:${topic}`,300,{recap:site.recap},tx);});p.puzzles[topic]=after;

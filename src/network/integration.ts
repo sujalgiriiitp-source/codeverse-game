@@ -19,6 +19,8 @@ import {NEXUS_SPAWN,nexusPortal,nexusRoom} from '../game/nexus';
 let offline:ReturnType<typeof useGame.getState>|null=null,installed=false;
 export function installOnlineBridge(){if(installed)return;installed=true;
  onlineBridge.isActive=()=>!!realtime.room;
+ onlineBridge.needsContribution=id=>realtime.room?.mode==='coop'&&!!realtime.snapshot?.mission.tasks.some(
+  task=>task.id===id&&!task.complete&&task.assignedTo===realtime.userId);
  onlineBridge.action=(type,payload={})=>{if(type==='finish'){useMultiplayer.getState().open('mission');return;}realtime.send(type,payload);};
  onlineBridge.learn=(topic,answer)=>realtime.send('learnDBMS',{topic,answer});
  onlineBridge.puzzle=(topic,command)=>realtime.send('puzzle',{topic,command});
@@ -40,7 +42,7 @@ export function installOnlineBridge(){if(installed)return;installed=true;
  realtime.on((type,payload)=>{
   if(type==='roomJoined'){
    const room=payload as RoomInfo;if(!offline)offline=useGame.getState();const c=createCombat('easy',room.world);c.operations.forEach(o=>o.status='locked');
-   useGame.setState({adventureSession:room.mode==='adventure',world:room.world,screen:'playing',mode:room.mode==='learning'||room.mode==='practice'||room.mode==='championship'?'learning':'combat',combat:c,universe:newUniverse(),solved:[],collected:[],inventory:{shield:0,health:0,boost:0,hint:0,blaster:0,plasma:0,ammo:0,logicBoost:0,revive:0},panel:null,activePuzzle:null,activeChallenge:null,paused:false,position:nexusRoom(room)?[...NEXUS_SPAWN]:[0,0,17],session:useGame.getState().session+1});input.reset();
+   useGame.setState({terminalPing:null,adventureSession:room.mode==='adventure',world:room.world,screen:'playing',mode:room.mode==='learning'||room.mode==='practice'||room.mode==='championship'?'learning':'combat',combat:c,universe:newUniverse(),solved:[],collected:[],inventory:{shield:0,health:0,boost:0,hint:0,blaster:0,plasma:0,ammo:0,logicBoost:0,revive:0},panel:null,activePuzzle:null,activeChallenge:null,paused:false,position:nexusRoom(room)?[...NEXUS_SPAWN]:[0,0,17],session:useGame.getState().session+1});input.reset();
   }
   if(type==='leftRoom')useArenaView.setState({terminal:null,map:false});
   if(type==='leftRoom'&&offline){const restore=offline;offline=null;useGame.setState({...restore,screen:'lobby',paused:false,panel:null,activePuzzle:null,activeChallenge:null},true);input.reset();}
@@ -50,7 +52,12 @@ export function installOnlineBridge(){if(installed)return;installed=true;
    useGame.setState({health:c.player.health,shield:c.player.shield,inventory:snapshot.self.inventory,collected:snapshot.self.collected,solved:snapshot.self.solved as MissionId[],combatRevision:s.combatRevision+1,position:realtime.body?.position??c.player.position});
   }
   if(type==='bootstrap'&&realtime.room){const b=payload as Bootstrap,s=useGame.getState(),puzzles={...s.universe.puzzles},abilities=[...s.universe.abilities];for(const entry of b.learning){if(entry.topic==='lab:binary-search'&&entry.completed&&!abilities.includes('precision'))abilities.push('precision');if(getSite(entry.topic as TopicId)){puzzles[entry.topic as TopicId]=entry.state as PuzzleState;const ability=entry.completed?topicReward(entry.topic as TopicId).ability:null;if(ability&&!abilities.includes(ability))abilities.push(ability);}if(entry.completed&&entry.topic==='primary'&&!abilities.includes('shield'))abilities.push('shield');if(entry.completed&&entry.topic==='join'&&!abilities.includes('logic'))abilities.push('logic');}useGame.setState({universe:{...s.universe,puzzles,abilities}});}
-  if(type==='learnDBMS'){const result=payload as {topic:MissionId;correct:boolean;feedback:string};if(useGame.getState().activeChallenge===result.topic)useGame.setState({answerCorrect:result.correct,feedback:result.feedback});}
+  if(type==='learnDBMS'){
+   const result=payload as {topic:MissionId;correct:boolean;feedback:string;action?:number},current=useGame.getState();
+   if(current.activeChallenge===result.topic&&!current.answerCorrect&&
+     (result.correct||result.action===undefined||result.action===current.selectedAnswer))
+    useGame.setState({answerCorrect:result.correct,feedback:result.feedback});
+  }
   if(type==='puzzle'){const result=payload as {topic:TopicId;puzzle:PuzzleState},s=useGame.getState();useGame.setState({universe:{...s.universe,puzzles:{...s.universe.puzzles,[result.topic]:result.puzzle}}});}
   if(type==='error'&&realtime.room)useGame.getState().notify((payload as {message:string}).message);
   if(type==='notice'&&realtime.room)useGame.getState().notify(String(payload));

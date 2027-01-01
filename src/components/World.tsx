@@ -1,8 +1,9 @@
+import {DispatchDrone} from './dispatch/DispatchDrone';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Float,Grid,Sparkles} from '@react-three/drei';
 import {CanvasTexture,Color,Group,InstancedMesh,Object3D,SRGBColorSpace,Vector3} from 'three';
-import {BUILDINGS,CITY_COVER,DEPOT_WALLS,ITEM_INFO,challengesForMode,lootForMode,type Building,type MissionId,type V3} from '../game/world';
+import {distanceXZ,missionById,BUILDINGS,CITY_COVER,DEPOT_WALLS,ITEM_INFO,challengesForMode,lootForMode,type Building,type MissionId,type V3} from '../game/world';
 import {onlineBridge} from '../network/bridge';
 import {useGame} from '../game/store';
 
@@ -74,9 +75,11 @@ function Gate(){
 }
 function Terminal({id,position,color}:{id:MissionId;position:V3;color:string}){
   const solved=useGame(s=>s.solved.includes(id));
+  const ping=useGame(s=>s.terminalPing===id&&distanceXZ(s.position,position)>=4);
   const ring=useRef<Group>(null);
   useFrame((_,dt)=>{if(ring.current)ring.current.rotation.y+=dt*.7;});
   return <group position={position}>
+    {ping&&<Sign text={missionById(id).title.toUpperCase()} position={[0,3.6,0]} scale={.68}/>}
     <mesh position={[0,.12,0]} receiveShadow><cylinderGeometry args={[1.2,1.3,.24,20]}/><meshStandardMaterial color="#24343b" metalness={.7} roughness={.4}/></mesh>
     <mesh rotation={[-Math.PI/2,0,0]} position={[0,.25,0]}><ringGeometry args={[1.02,1.12,40]}/><meshBasicMaterial color={solved?'#71e6d5':color} side={2}/></mesh>
     <Box p={[0,.9,0]} s={[.66,1.35,.50]} color="#30434b"/>
@@ -136,6 +139,7 @@ export function City({adventure=false}:{adventure?:boolean}){
       {[-1,1].map(side=><Box key={side} p={[side*(w/2-.18),h/2,0]} s={[.14,h,d-.01]} color="#547080"/>)}
     </group>)}
     {BUILDINGS.filter(b=>!adventure||b.id!=='join-tower').map(b=><CityBuilding key={b.id} b={b}/>)}<Windows adventure={adventure}/><Gate/><Gardens/>
+    {!adventure&&mode==='learning'&&<DispatchDrone/>}
     {challengesForMode(mode).map(c=><Terminal key={c.id} id={c.id} position={c.position} color={c.color}/>)}
     {mode==='combat'&&<Sign text="NORMALIZATION VAULT  /  OPTIONAL SHIELD" position={[-3,4,-20]} color="#ffbd88" scale={.85}/>}
     <LootCaches/><Skyline/>

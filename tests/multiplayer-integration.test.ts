@@ -1,3 +1,4 @@
+import {dispatchSeed} from '../src/game/learning/dispatch';
 import {rescuePairs} from '../server/learning/rescue-catalog';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -107,7 +108,16 @@ test('real HTTP and two independent WebSocket sessions exercise multiplayer boun
   b.send('startMission');await b.wait('error',e=>e.message.includes('owner'));a.send('startMission');await a.wait('error',e=>e.message.includes('ready'));a.send('ready',{ready:true});b.send('ready',{ready:true});await a.wait('snapshot',s=>s.players.every((p:any)=>p.ready));a.send('startMission');const active=await b.wait('snapshot',s=>s.mission.status==='active');assert.equal(new Set(active.mission.tasks.map((x:any)=>x.assignedTo)).size,2);
  });
  await t.test('cooperative learning validates physical proximity and individual contributions',async()=>{
-  a.send('learnDBMS',{topic:'primary',answer:2});await a.wait('error',e=>e.message.includes('Approach'));await a.moveTo(missionById('primary').position);a.send('learnDBMS',{topic:'primary',answer:0});assert.equal((await a.wait('learnDBMS',r=>r.topic==='primary'&&!r.correct)).correct,false);a.send('learnDBMS',{topic:'primary',answer:2});await b.wait('snapshot',s=>s.mission.tasks.find((x:any)=>x.id==='primary')?.complete);
+  a.send('learnDBMS',{topic:'primary',answer:2});await a.wait('error',e=>e.message.includes('Approach'));await a.moveTo(missionById('primary').position);a.send('learnDBMS',{topic:'primary',answer:0});const wrong=await a.wait('learnDBMS',r=>r.topic==='primary'&&!r.correct);
+  assert.equal(wrong.correct,false);
+  const seed=dispatchSeed(a.profile.id);
+  assert.match(wrong.feedback,new RegExp('Misroute to #'+(101+seed*4)+'[.]'));
+  assert.equal(game.rooms.get(coop.id)!.player(a.profile.id).solved.includes('primary'),false);
+  a.send('learnDBMS',{topic:'primary',answer:2,seed:seed+1});
+  await b.wait('snapshot',s=>s.mission.tasks.find((x:any)=>x.id==='primary')?.complete);
+  const record=(await game.db.query('SELECT state FROM learning_progress WHERE user_id=$1 AND topic=$2',[a.profile.id,'primary'])).rows[0];
+  const state=typeof record.state==='string'?JSON.parse(record.state):record.state;
+  assert.deepEqual(state.dispatch,{version:1,concept:'dbms.keys',seed,action:2});
   await a.moveTo(missionById('index').position);a.send('learnDBMS',{topic:'index',answer:1});await a.wait('snapshot',s=>s.mission.tasks.find((x:any)=>x.id==='index')?.complete);
   await b.moveTo(missionById('join').position);b.send('learnDBMS',{topic:'join',answer:0});await a.wait('snapshot',s=>s.mission.tasks.find((x:any)=>x.id==='join')?.complete);assert.ok(game.rooms.get(coop.id)!.player(a.profile.id).combat.player.owned.includes('logic'));
  });

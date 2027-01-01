@@ -1,3 +1,4 @@
+import {onlineBridge} from '../src/network/bridge';
 import {test,beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {stepBody,intersects,type Body,type MoveInput} from '../src/game/physics';
@@ -63,3 +64,26 @@ test('continue restores solved missions and gear; new expedition resets them',()
  state().updatePosition(CHALLENGES[0].position);state().openChallenge('primary');state().chooseAnswer(2);state().submitAnswer();state().closeChallenge();state().updatePosition(LOOT[0].position);state().pickup(LOOT[0].id);state().toLobby();state().start();assert.deepEqual(state().solved,['primary']);assert.equal(state().inventory.hint,1);state().start(true);assert.deepEqual(state().solved,[]);assert.equal(state().inventory.hint,0);
 });
 test('malformed and unsupported saves fail safely; saved values are bounded',()=>{assert.equal(parseSave('invalid'),null);assert.equal(parseSave('{"version":999}'),null);const result=parseSave(JSON.stringify({version:1,solved:['primary','primary','imaginary'],collected:['not-loot'],inventory:{shield:999,health:-3,boost:'a',hint:2},shield:999}));assert.deepEqual(result?.solved,['primary']);assert.deepEqual(result?.collected,[]);assert.equal(result?.inventory.shield,20);assert.equal(result?.inventory.health,0);assert.equal(result?.shield,50);});
+
+test('personal completion never locks a player out of their new squad assignment',()=>{
+ const position=CHALLENGES[0].position;
+ state().updatePosition(position);
+ state().openChallenge('primary');
+ state().chooseAnswer(2);
+ state().submitAnswer();
+ state().closeChallenge();
+ const original={...onlineBridge};
+ const sent:unknown[]=[];
+ try{
+  onlineBridge.isActive=()=>true;
+  onlineBridge.needsContribution=id=>id==='primary';
+  onlineBridge.learn=(id,answer)=>sent.push([id,answer]);
+  state().openChallenge('primary');
+  assert.equal(state().answerCorrect,false);
+  state().chooseAnswer(2);
+  state().submitAnswer();
+  assert.deepEqual(sent,[['primary',2]]);
+  assert.equal(state().answerCorrect,false);
+  assert.deepEqual(state().solved,['primary']);
+ }finally{Object.assign(onlineBridge,original);}
+});

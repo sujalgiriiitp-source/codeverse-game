@@ -51,6 +51,10 @@ The [handling packs](../src/game/learning/handling-packs.json) connect existing 
 
 **Feature 10 · separate ranks.** The authenticated Ranks view reads current-season ranked AlgoArena survival Elo and the ten latest final rating changes. A player without a finalized rating appears as Unranked. Coding tournament ratings remain in championships. Mastery rank counts each registered lab once after three independent successes, three distinct variants and two UTC dates. It carries across seasons and keeps a separate history of recent independent practice days. Review reminders never revoke earned rank. No guild, XP, local card or rescue counters enter either score.
 
+**Feature 11 · restore city dispatch.** Solo Learning World, online learning, practice and co-op now use record-driven trials at the Primary Key Gate, Index Garden and JOIN Tower. Ping a solo objective to label the site. Choose a route and inspect its trace before submitting. Errors are reversible. The courier at the gate and the terminal previews are local visuals. The server recomputes online outcomes and records the first successful plan with an evidence version, account-derived case and curriculum ID in the existing reward transaction. This is guided practice. Action IDs stay compatible with existing clients and never qualify as independent proof or affect Elo.
+
+Case generation uses 64 deterministic variants. Different accounts can share a case. The existing co-op assignments and final validation task remain in place. Explicit role handover, independent unseen transfer cases, shared vehicle simulation and the learner pilot below remain future work.
+
 ### Extending the curriculum
 
 **Feature 06 · concept packs.** [Curriculum v1](CURRICULUM.md) binds ten DBMS City concepts and thirty self-checks to existing locations. The NEX Lab Concepts tab reads versioned JSON through a strict graph validator. New subjects at registered sites can use the same guide. Practice remains separate from validated mastery. External academic review and wider course coverage are pending.

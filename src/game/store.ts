@@ -1,3 +1,4 @@
+import {evaluateDispatch,dispatchStation} from './learning/dispatch';
 import {adventureBridge} from './adventure/bridge';
 import {create} from 'zustand';
 import {onlineBridge} from '../network/bridge';
@@ -70,6 +71,7 @@ interface State {
   adventureSession:boolean;screen:Screen;mode:GameMode;difficulty:Difficulty;combat:CombatState;combatRevision:number;combatCompleted:number;lastCombatEvent:number;
   panel:Panel;position:V3;solved:MissionId[];collected:string[];inventory:Record<ItemKind,number>;
   health:number;shield:number;boostUntil:number;activeChallenge:MissionId|null;feedback:string;answerCorrect:boolean;
+  terminalPing:MissionId|null;
   selectedAnswer:number|null;hintVisible:boolean;paused:boolean;toast:{message:string;at:number}|null;
   muted:boolean;hasSave:boolean;session:number;
   start:(fresh?:boolean,mode?:GameMode)=>void;toLobby:()=>void;setMode:(mode:GameMode)=>void;setDifficulty:(d:Difficulty)=>void;
@@ -89,7 +91,7 @@ export const useGame=create<State>((set,get)=>({
   world:initialUniverse.selected,universe:initialUniverse,activePuzzle:null,
   adventureSession:false,screen:'lobby',mode:'combat',difficulty:'easy',combat:hydrateCombat(initialSave,'easy'),combatRevision:0,combatCompleted:0,lastCombatEvent:0,
   panel:null,position:[...SPAWN],solved:initialSave?.solved??[],collected:initialSave?.collected??[],inventory:initialSave?.inventory??emptyInventory(),health:100,shield:initialSave?.shield??0,boostUntil:0,
-  activeChallenge:null,feedback:'',answerCorrect:false,selectedAnswer:null,hintVisible:false,paused:false,toast:null,
+  terminalPing:null,activeChallenge:null,feedback:'',answerCorrect:false,selectedAnswer:null,hintVisible:false,paused:false,toast:null,
   muted:true,hasSave:initialUniverse.selected==='dbms'?!!initialSave:!!initialUniverse.snapshots[initialUniverse.selected],session:0,
   selectWorld:(world)=>{
     if(get().screen!=='lobby')return;
@@ -133,7 +135,7 @@ export const useGame=create<State>((set,get)=>({
     set({activePuzzle:null,mode,combat,combatRevision:0,combatCompleted:combat.operations.filter(o=>o.status==='complete').length,lastCombatEvent:0,
       screen:'playing',panel:null,paused:false,position:mode==='combat'?[...combat.player.position]:[...SPAWN],activeChallenge:null,
       solved:saved?.solved??[],collected:saved?.collected??[],inventory:!fresh&&get().universe.gear?{...get().universe.gear!.inventory}:saved?.inventory??emptyInventory(),health:100,shield:mode==='learning'?(saved?.shield??0):combat.player.shield,boostUntil:0,
-      session:get().session+1,feedback:'',toast:{message:mode==='combat'?combat.player.owned.length?'Combat checkpoint restored.':'Press E or tap Interact to collect your blaster.':'Welcome to DBMS City. Find loot, then follow the green beacon.',at:Date.now()}});
+      terminalPing:null,session:get().session+1,feedback:'',toast:{message:mode==='combat'?combat.player.owned.length?'Combat checkpoint restored.':'Press E or tap Interact to collect your blaster.':'Welcome to DBMS City. Find loot, then follow the green beacon.',at:Date.now()}});
     get().save();
   },
   setMode:(mode)=>{if(get().screen!=='lobby')return;const saved=mode==='combat'?readCombatSave():readSave();set({mode,hasSave:get().world==='dbms'?!!saved:!!get().universe.snapshots[get().world],solved:saved?.solved??[],collected:saved?.collected??[],inventory:saved?.inventory??emptyInventory()});},
@@ -179,18 +181,21 @@ export const useGame=create<State>((set,get)=>({
     const s=get(),c=challengesForMode(s.mode).find(c=>c.id===id);
     if(s.world!=='dbms'||!c||s.screen!=='playing'||distanceXZ(s.position,c.position)>=4||s.paused||s.panel||s.mode==='combat'&&s.combat.player.status!=='alive')return;
     if(!onlineBridge.isActive()&&s.mode==='learning'&&id!=='primary'&&!s.solved.includes('primary')){s.notify('Unlock the Primary Key Gate first.');return;}
-    set({activeChallenge:id,selectedAnswer:null,feedback:'',hintVisible:false,answerCorrect:s.solved.includes(id)});
+    set({terminalPing:null,activeChallenge:id,selectedAnswer:null,feedback:'',hintVisible:false,answerCorrect:s.solved.includes(id)&&!onlineBridge.needsContribution(id)});
   },
   chooseAnswer:(selectedAnswer)=>{if(!get().answerCorrect)set({selectedAnswer,feedback:''});},
   submitAnswer:()=>{
     const s=get();if(!s.activeChallenge||s.answerCorrect||s.selectedAnswer===null)return;if(onlineBridge.isActive()){onlineBridge.learn(s.activeChallenge,s.selectedAnswer);return;}const c=missionById(s.activeChallenge);
-    if(s.selectedAnswer===c.answer){
+    if(distanceXZ(s.position,c.position)>=4)return;
+    const station=dispatchStation(c.id,s.mode);
+    const dispatch=station?evaluateDispatch(station,s.selectedAnswer):null;
+    if(dispatch?.correct??(s.selectedAnswer===c.answer)){
       if(s.mode==='combat'){rewardConcept(s.combat,c.id);if(c.id==='index')set({inventory:{...s.inventory,boost:(s.inventory.boost??0)+1}});}
       handlingRewards.complete(s.combat.player,c.id);
-      let u=recordLearning(s.universe,`dbms:${c.id}`,'dbms',c.title,c.explanation,250);
+      let u=recordLearning(s.universe,`dbms:${c.id}`,'dbms',c.title,dispatch?.explanation??c.explanation,250);
       const ability=c.id==='primary'?'shield':c.id==='join'?'logic':null;if(ability&&!u.abilities.includes(ability))u={...u,abilities:[...u.abilities,ability]};
-      set({universe:u,solved:[...s.solved,c.id],answerCorrect:true,feedback:c.explanation});get().publishCombat();get().save();
-    }else set({feedback:`That does not fit these records. ${c.hint} Inspect the table and try another answer.`});
+      set({universe:u,solved:[...s.solved,c.id],answerCorrect:true,feedback:dispatch?.explanation??c.explanation});get().publishCombat();get().save();
+    }else set({feedback:dispatch?dispatch.feedback+' Check the records and try another plan.':`That does not fit these records. ${c.hint} Inspect the table and try another answer.`});
   },
   closeChallenge:()=>set({activeChallenge:null,feedback:'',answerCorrect:false,selectedAnswer:null,hintVisible:false}),
   useItem:(kind)=>{
