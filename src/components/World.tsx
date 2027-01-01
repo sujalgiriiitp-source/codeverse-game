@@ -1,3 +1,4 @@
+import {cityShell,lobbySkyline} from '../game/cityGeometry';
 import {Contacts} from './environment/Contacts';
 import {Planting} from './environment/Planting';
 import {Architecture,Lamps,District,Shutter,Street,Batch,type Part} from './environment/CityLayout';
@@ -6,7 +7,7 @@ import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Sparkles} from '@react-three/drei';
 import {CanvasTexture,Group,SRGBColorSpace} from 'three';
-import {distanceXZ,missionById,BUILDINGS,CITY_COVER,DEPOT_WALLS,ITEM_INFO,challengesForMode,lootForMode,type Building,type MissionId,type V3} from '../game/world';
+import {distanceXZ,missionById,BUILDINGS,ITEM_INFO,challengesForMode,lootForMode,type MissionId,type V3} from '../game/world';
 import {onlineBridge} from '../network/bridge';
 import {useGame} from '../game/store';
 
@@ -23,19 +24,23 @@ export function Sign({text,position,color='#d7ff7f',scale=1}:{text:string;positi
   useEffect(()=>()=>texture.dispose(),[texture]);
   return <sprite position={position} scale={[6*scale,1*scale,1]}><spriteMaterial map={texture} transparent depthTest depthWrite={false}/></sprite>;
 }
-function CityBuilding({b}:{b:Building}){
-  return <group>
-    {b.id==='archive-west'?<>
-      {DEPOT_WALLS.map(w=><Box key={w.id} p={[w.x,w.h/2,w.z]} s={[w.w,w.h,w.d]} color={b.color}/>)}
-      <Box p={[b.x,6.3,17]} s={[3,3.4,.4]} color={b.color}/>
-      <Box p={[b.x,.035,b.z]} s={[9,.07,8]} color="#405349"/>
-      <Box p={[b.x,4.5,17.1]} s={[3,.08,.15]} color="#d7ff7f" emissive/>
-      <Sign text="LOOT DEPOT  /  ENTER" position={[b.x,3.6,17.25]} scale={.6}/>
-    </>:<Box p={[b.x,b.h/2,b.z]} s={[b.w,b.h,b.d]} color={b.color}/>}
-    <Box p={[b.x,b.h+.12,b.z]} s={[b.w+.45,.25,b.d+.45]} color="#4b5a64"/>
-    {b.id==='archive-west'&&<Sign text="CITIZEN ARCHIVES" position={[b.x,7,b.z+b.d/2+.15]} scale={1.1}/>}
-    {b.id==='join-tower'&&<Sign text="JOIN TOWER" position={[b.x,18,b.z+b.d/2+.15]} color="#bdabff" scale={1.5}/>}
-  </group>;
+function StaticBoxes({parts}:{parts:ReturnType<typeof cityShell>}){
+  return <>
+    <Batch parts={parts.solid} shadow roughness={.72} metalness={.35}/>
+    <Batch parts={parts.light} light/>
+  </>;
+}
+
+function CityBlocks({adventure}:{adventure:boolean}){
+  const parts=useMemo(()=>cityShell(adventure),[adventure]);
+  const depot=BUILDINGS.find(b=>b.id==='archive-west')!;
+  const tower=BUILDINGS.find(b=>b.id==='join-tower')!;
+  return <>
+    <StaticBoxes parts={parts}/>
+    <Sign text="LOOT DEPOT  /  ENTER" position={[depot.x,3.6,17.25]} scale={.6}/>
+    <Sign text="CITIZEN ARCHIVES" position={[depot.x,7,depot.z+depot.d/2+.15]} scale={1.1}/>
+    {!adventure&&<Sign text="JOIN TOWER" position={[tower.x,18,tower.z+tower.d/2+.15]} color="#bdabff" scale={1.5}/>}
+  </>;
 }
 function Gate(){
   const solved=useGame(s=>onlineBridge.isActive()||s.mode==='combat'||s.solved.includes('primary'));
@@ -43,18 +48,12 @@ function Gate(){
   const door=useRef<Group>(null);
   useFrame((_,dt)=>{if(door.current)door.current.position.y+=( (solved?6.3:0)-door.current.position.y)*Math.min(1,dt*2.5);});
   return <group>
-    {[-5.8,5.8].map(x=><Box key={x} p={[x,3,3]} s={[1.3,6,1.4]} color="#47545a"/>)}
-    <Box p={[0,6,3]} s={[13,.7,1.5]} color="#39454f"/>
     <Box p={[0,6.39,3.1]} s={[11,.06,1]} color={solved?'#71e6d5':'#d7ff7f'} emissive/>
     <Sign text={freeAccess?'EXPLORATION ACCESS  ·  GATE OPEN':solved?'IDENTITY VERIFIED  ·  GATE OPEN':'01   PRIMARY KEY GATE'} position={[0,6,3.94]} scale={.89}/>
     <group ref={door}>
       <Box p={[0,2.7,3]} s={[10.4,5.4,.45]} color="#182b31"/>
       <Shutter/>
     </group>
-    {[-16.5,16.5].map(x=><group key={x}>
-      <Box p={[x,.7,3]} s={[21,1.4,.6]} color="#2d3f46"/>
-      <Box p={[x,4.7,3]} s={[21,.08,.2]} color="#70d7cf" emissive/>
-    </group>)}
   </group>;
 }
 function Terminal({id,position,color}:{id:MissionId;position:V3;color:string}){
@@ -96,31 +95,20 @@ function LootCaches(){
   return caches.boxes.length?<><Batch parts={caches.boxes} shadow/><Batch parts={caches.paint} light/></>:null;
 }
 export function Skyline({lobby=false}:{lobby?:boolean}){
-  const heights=useMemo(()=>Array.from({length:24},(_,i)=>({x:(i-12)*5.5,z:-43-(i%3)*6,h:8+((i*7)%18)})),[]);
-  return <group position={lobby?[0,0,-9]:[0,0,0]}>{heights.map((b,i)=><group key={i}>
-    <Box p={[b.x,b.h/2,b.z]} s={[3.4,b.h,4]} color={i%2?'#23313a':'#1c2b34'}/>
-    <Box p={[b.x,b.h,b.z]} s={[3.5,.07,4.1]} color={i%3?'#446663':'#9bc88a'} emissive/>
-    <Box p={[b.x-1.5,b.h/2,b.z+2.05]} s={[.05,b.h,.05]} color="#477b7a" emissive/>
-  </group>)}</group>;
+  const parts=useMemo(lobbySkyline,[]);
+  return <group position={lobby?[0,0,-9]:[0,0,0]}><StaticBoxes parts={parts}/></group>;
 }
 export function City({adventure=false}:{adventure?:boolean}){
   const mode=useGame(s=>s.mode);
   const extractionReady=useGame(s=>s.mode==='combat'?['active','complete'].includes(s.combat.operations[2].status):['primary','index','join'].every(id=>s.solved.includes(id as MissionId)));
   return <group>
     <Street/><Contacts adventure={adventure}/>
-    {CITY_COVER.map(({id,x,z,w,d,h})=><group key={id} position={[x,0,z]}>
-      <Box p={[0,h/2,0]} s={[w-.04,h,d-.04]} color="#324955"/>
-      <Box p={[0,h-.09,0]} s={[w,.075,d]} color={h<1?'#71e6d5':'#d7ff7f'} emissive/>
-      <Box p={[0,.08,0]} s={[w,.16,d]} color="#142632"/>
-      {[-1,1].map(side=><Box key={side} p={[side*(w/2-.18),h/2,0]} s={[.14,h,d-.01]} color="#547080"/>)}
-    </group>)}
-    {BUILDINGS.filter(b=>!adventure||b.id!=='join-tower').map(b=><CityBuilding key={b.id} b={b}/>)}<Architecture adventure={adventure}/><Gate/><Gardens/>
+    <CityBlocks adventure={adventure}/>
+    <Architecture adventure={adventure}/><Gate/><Gardens/>
     {!adventure&&mode==='learning'&&<DispatchDrone/>}
     {challengesForMode(mode).map(c=><Terminal key={c.id} id={c.id} position={c.position} color={c.color}/>)}
     {mode==='combat'&&<Sign text="NORMALIZATION VAULT  /  OPTIONAL SHIELD" position={[-3,4,-20]} color="#ffbd88" scale={.85}/>}
     <LootCaches/><District/>
-    {[-26.7,26.7].map(x=><Box key={x} p={[x,.45,-5]} s={[.25,.9,56]} color="#6a8c86"/>)}
-    {[-32.7,22.7].map(z=><Box key={z} p={[0,.45,z]} s={[54,.9,.25]} color="#6a8c86"/>)}
     <Sign text="LANDING ZONE  /  DBMS CITY" position={[-6,2.2,21.8]} scale={.62}/>
     <group position={[0,0,-29]}>
       <mesh rotation={[-Math.PI/2,0,0]} position={[0,.05,0]}><ringGeometry args={[2.4,2.65,48]}/><meshBasicMaterial color={extractionReady?'#d7ff7f':'#4b676a'} side={2}/></mesh>

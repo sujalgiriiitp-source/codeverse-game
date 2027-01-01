@@ -5,9 +5,12 @@ import {useGraphics} from '../../game/graphicsSettings';
 import {useLayoutEffect,useMemo,useRef} from 'react';
 import {Color,InstancedMesh,Object3D} from 'three';
 
-export type Part=[x:number,y:number,z:number,w:number,h:number,d:number,color:string,angle?:number];
+import type {Part} from '../../game/cityGeometry';
+export type {Part} from '../../game/cityGeometry';
 
-export function Batch({parts,light=false,shadow=false,energy=1}:{parts:Part[];light?:boolean;shadow?:boolean;energy?:number}){
+export function Batch({parts,light=false,shadow=false,energy=1,roughness=.74,metalness=.14}:{
+  parts:Part[];light?:boolean;shadow?:boolean;energy?:number;roughness?:number;metalness?:number;
+}){
   const ref=useRef<InstancedMesh>(null);
   useLayoutEffect(()=>{
     const mesh=ref.current!,obj=new Object3D(),color=new Color();
@@ -25,7 +28,7 @@ export function Batch({parts,light=false,shadow=false,energy=1}:{parts:Part[];li
   },[parts,energy]);
   return <instancedMesh ref={ref} args={[undefined,undefined,parts.length]} receiveShadow={!light} castShadow={shadow}>
     <boxGeometry/>
-    {light?<meshBasicMaterial/>:<meshStandardMaterial roughness={.74} metalness={.14}/>}
+    {light?<meshBasicMaterial/>:<meshStandardMaterial roughness={roughness} metalness={metalness}/>}
   </instancedMesh>;
 }
 

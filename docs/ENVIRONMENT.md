@@ -49,3 +49,7 @@ In Settings choose Auto, Low, Medium, High or Ultra. Auto starts on Low for coar
 4. Record the scene, device, OS, browser, tiers used and three runs per route. Inspect slow seconds even when the mean exceeds 30 FPS. The slowest second counts frame completions in each of the first 60 non-overlapping active seconds. Average FPS includes the entire final frame interval. The budget counter counts intervals longer than 1/30 s. Median and p95 use nearest-rank 1 ms buckets with a 10 s overflow bucket. The longest frame is recorded separately.
 
 This measures browser frame intervals. It cannot measure GPU presentation, temperature or total memory. Use platform profiling tools for those and repeat on physical low-end devices before accepting a tier.
+
+### Feature 14 · static geometry
+
+The ordinary DBMS shell combines 37 solid sections and five light strips. Adventure omits the two Join Tower sections it replaces. The lobby combines 24 tower bodies and 48 lights. Each scene uses a solid batch with the original metalness, roughness and shadow response, and a separate unlit batch. Door motion, text, state changes and live gameplay objects remain independent. Instancing can submit some off-camera boxes while the group is visible. Check draw calls and triangles together. The collision definitions remain the source of truth for cover and depot dimensions.
