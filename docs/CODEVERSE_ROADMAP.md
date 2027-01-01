@@ -55,6 +55,8 @@ The [handling packs](../src/game/learning/handling-packs.json) connect existing 
 
 **Feature 07 · landmark lock-in and concept cards.** Solo Learning World now connects [a local card collection](CURRICULUM.md) to prerequisite progress, actual location, line of sight and a retrieval question. A tracked marker guides the player to a named place. These cards carry no ranked or account credit.
 
+**Feature 08 · spaced retrieval.** [Review cards](CURRICULUM.md) revisits the landmark with a different question on the shared 1/3/7/21/30-day schedule. The oldest due card is first, hints persist, and guided answers or mistakes return after one day. This is local practice. Server lab evidence remains authoritative. The next proposed learning interaction is teach-back revive.
+
 Feature 05 provides a versioned, data-only plug-in boundary for **handling rewards**. The current world renderer, lab catalog and validators still enumerate supported worlds and activities. Migrate those systems incrementally before calling whole subjects plug-and-play.
 
 | Contract for a future subject pack | Acceptance rule |

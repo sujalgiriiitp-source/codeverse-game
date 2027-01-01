@@ -1,3 +1,4 @@
+import {scheduleReview} from '../../src/game/learning/review';
 import {REVIEW_DAYS,type Mastery} from '../../src/game/learning/protocol';
 export {REVIEW_DAYS};
 export function earnedMastery(row:Record<string,unknown>|undefined) {
@@ -11,6 +12,6 @@ export function masteryView(row:Record<string,unknown>|undefined,concept:string,
 }
 export function reviewAfter(row:Record<string,unknown>,variant:number,independent:boolean,now:number,intervals:readonly number[]=REVIEW_DAYS){
  const day=new Date(now).toISOString().slice(0,10),variants=[...new Set([...(row.variants as number[]),...(independent?[variant]:[])])],days=[...new Set([...(row.review_days as string[]),...(independent?[day]:[])])];
- const interval=independent?intervals[Math.min(Math.max(0,days.length-1),intervals.length-1)]:intervals[0];
- return {variants,days,interval,due:new Date(now+interval*86400000).toISOString()};
+ const {interval,due}=scheduleReview(now,independent?days.length-1:0,intervals);
+ return {variants,days,interval,due:new Date(due).toISOString()};
 }

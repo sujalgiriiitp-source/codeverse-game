@@ -5,6 +5,7 @@ import {WORLDS,type WorldId} from '../../game/universe/worlds';
 import {useField} from './field';
 import {LandmarkCard,Shelf} from './FieldCards';
 import './concepts.css';
+export {CardReviews} from './CardReviews';
 
 export function Practice({entry}:{entry:Entry}) {
   const {node}=entry;

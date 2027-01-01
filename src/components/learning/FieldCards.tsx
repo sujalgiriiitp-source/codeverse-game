@@ -1,7 +1,8 @@
 import {useState} from 'react';
-import {create} from 'zustand';
+import {book,useCards} from './notebook';
+import {offer} from '../../game/curriculum/retrieval';
 import {curriculum} from '../../game/curriculum';
-import {collect,missing,openNotebook} from '../../game/curriculum/cards';
+import {collect,missing} from '../../game/curriculum/cards';
 import {canVisit,inField} from '../../game/curriculum/visit';
 import type {Entry} from '../../game/curriculum/schema';
 import {useGame} from '../../game/store';
@@ -9,8 +10,6 @@ import {useLearning} from '../../network/learning-state';
 import {useMultiplayer} from '../../network/state';
 import {useField} from './field';
 
-const book=openNotebook(curriculum,()=>localStorage);
-export const useCards=create(()=>book.current);
 
 export function Shelf({select}:{select:(e:Entry)=>void}) {
   const {cards,notice}=useCards();
@@ -50,6 +49,7 @@ export function LandmarkCard({entry,testing,onTest}:{entry:Entry;testing:boolean
     <h4>{landmark.name}</h4>
     {feedback&&<p>Correct. {feedback}</p>}
     <strong>Memory cue</strong> {node.objectives[0]}
+    <small>Review cards · {new Date(offer(entry,card).revision.due).toLocaleString()}</small>
   </section>;
   if(required.length)return <p>Collect first · {required.map(id=>curriculum.get(id)!.node.title).join(' · ')}</p>;
   if(!inField(game,online,entry))return <p>Enter solo Learning World in this zone to collect the {landmark.name} card.</p>;

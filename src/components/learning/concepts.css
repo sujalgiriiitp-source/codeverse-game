@@ -33,3 +33,8 @@
 .game-ui .card-waypoint{color:#a5f6ff;border-color:#62dbe8;min-height:44px;max-width:42vw;justify-content:center;flex-wrap:wrap;gap:4px 7px;letter-spacing:0}
 .game-ui .card-waypoint span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:600px) and (orientation:portrait){.game-ui .card-waypoint{max-width:80vw}}
+.reviews h3:focus{outline-offset:3px}
+.review-list{list-style:none;padding:0;display:grid;gap:10px}
+.review-list li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:14px;background:#122d36;border-radius:8px}
+.reviews .concept-check>button{margin:4px 8px 4px 0}
+.reviews button{min-height:44px}

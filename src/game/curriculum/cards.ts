@@ -1,3 +1,4 @@
+import {restoreRevision,type Revision} from './retrieval';
 import {checkAnswer,type Entry,type compileCurriculum} from './schema';
 import {canVisit,type Visit} from './visit';
 
@@ -8,6 +9,7 @@ export interface Card {
   readonly at:number;
   readonly item:string;
   readonly choice:number;
+  readonly review?:Revision;
 }
 export type Cards=ReadonlyMap<string,Card>;
 type Catalog=ReturnType<typeof compileCurriculum>;
@@ -30,16 +32,17 @@ export function collect(cards:Cards,entry:Entry,visit:Visit,online:boolean,item:
 }
 
 function validTime(t:unknown):t is number {
-  return typeof t==='number'&&Number.isSafeInteger(t)&&t>0&&t<=8.64e15;
+  return typeof t==='number'&&Number.isSafeInteger(t)&&t>0&&t<=8.64e15-86_400_000;
 }
 
 // Rebuild only the prerequisite-closed subset whose recorded answers and
 // physical bindings still match this catalog. Never trust a saved unlock flag.
 export function restore(raw:string|null,catalog:Catalog) {
   const cards=new Map<string,Card>();
-  if(raw===null)return {cards,discarded:0};
+  if(raw===null)return {cards,discarded:0,repaired:0};
   const data=JSON.parse(raw);
   if(data?.format!==1||!Array.isArray(data.cards)||data.cards.length>16384)throw new Error('Unreadable notebook.');
+  let repaired=0;
   const byId=new Map<string,Card>();
   for(const c of data.cards) {
     if(typeof c?.id!=='string'||byId.has(c.id))continue;
@@ -50,9 +53,12 @@ export function restore(raw:string|null,catalog:Catalog) {
     if(!c||c.version!==e.pack.version||c.landmark!==e.node.landmark||!validTime(c.at)||
       missing(e,cards).length||!e.node.items.some(i=>i.id===c.item&&i.answer===c.choice))continue;
     const {id,version,landmark,at,item,choice}=c;
-    cards.set(id,{id,version,landmark,at,item,choice});
+    const card={id,version,landmark,at,item,choice};
+    const review=restoreRevision(e,card,c.review);
+    if(c.review!==undefined&&!review)repaired++;
+    cards.set(id,review?{...card,review}:card);
   }
-  return {cards,discarded:data.cards.length-cards.size};
+  return {cards,discarded:data.cards.length-cards.size,repaired};
 }
 
 export function openNotebook(catalog:Catalog,storage:()=>StoragePort) {
@@ -62,6 +68,7 @@ export function openNotebook(catalog:Catalog,storage:()=>StoragePort) {
     raw=storage().getItem(KEY);
     const restored=restore(raw,catalog);
     cards=restored.cards;
+    if(restored.repaired)notice='Invalid review dates were reset to one day after collection.';
     if(restored.discarded)notice='Some saved cards no longer match this course. Revisit their landmarks.';
   } catch {
     writable=false;
