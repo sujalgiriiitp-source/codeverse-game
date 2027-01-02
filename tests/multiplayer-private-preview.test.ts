@@ -5,7 +5,7 @@ import {digest,previewKeyMatches} from '../server/auth';
 import {createGameServer} from '../server/server';
 import {RealtimeClient} from '../src/network/client';
 
-const ORIGIN='http://localhost:5173',KEY='private-preview-test-fixture-only';
+const ORIGIN='http://localhost:5173',PREVIEW='https://codeverse-game-new123-sujalgiriiitp-sources-projects.vercel.app',KEY='private-preview-test-fixture-only';
 const delay=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(check:()=>boolean){for(let n=0;n<200;n++){if(check())return;await delay(15);}assert.ok(check(),'Expected private preview state');}
 
@@ -17,7 +17,7 @@ test('private preview fails closed without a valid hash and bounds key checks',a
 
 test('private preview requires the key for HTTP and socket tickets; the real client keeps it only in memory',{timeout:15000},async()=>{
  const prior=globalThis.WebSocket;
- class BrowserSocket extends WS {constructor(url:string|URL,protocols?:string|string[]){super(url,protocols,{headers:{Origin:ORIGIN}});}}
+ class BrowserSocket extends WS {constructor(url:string|URL,protocols?:string|string[]){super(url,protocols,{headers:{Origin:PREVIEW}});}}
  Object.defineProperty(globalThis,'WebSocket',{value:BrowserSocket,configurable:true,writable:true});
  const game=await createGameServer({dataDir:'memory://',origins:[ORIGIN],privatePreview:true,previewAccessHash:digest(KEY)});await new Promise<void>(resolve=>game.server.listen(0,'127.0.0.1',resolve));
  const base='http://127.0.0.1:'+(game.server.address() as {port:number}).port,client=new RealtimeClient();client.setEndpoint(base);
@@ -29,7 +29,14 @@ test('private preview requires the key for HTTP and socket tickets; the real cli
   const uninvited=await fetch(base+'/api/me',{headers:{Authorization:'Bearer '+registered.access,Origin:ORIGIN}});assert.equal(uninvited.status,401);
   const deniedTicket=await fetch(base+'/api/ws-ticket',{method:'POST',headers:{Authorization:'Bearer '+registered.access,Origin:ORIGIN,'Content-Type':'application/json'},body:'{}'});assert.equal(deniedTicket.status,401);
   const preflight=await fetch(base+'/api/login',{method:'OPTIONS',headers:{Origin:ORIGIN,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'x-codeverse-preview-key'}});assert.equal(preflight.status,204);assert.match(preflight.headers.get('access-control-allow-headers')??'',/X-CodeVerse-Preview-Key/i);
-  await client.connect(registered.access);await until(()=>client.status==='connected'&&client.userId===registered.profile.id);const me=await client.api<{profile:{id:string}}>('/api/me');assert.equal(me.profile.id,registered.profile.id);
+  for(const origin of [PREVIEW,'https://codeverse-game-git-agent-20c593-sujalgiriiitp-sources-projects.vercel.app']){
+    const options=await fetch(base+'/api/register',{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type,x-codeverse-preview-key,authorization'}});
+    assert.equal(options.status,204);assert.equal(options.headers.get('access-control-allow-origin'),origin);assert.equal(options.headers.get('access-control-allow-credentials'),'true');assert.match(options.headers.get('access-control-allow-headers')??'',/Content-Type, Authorization, X-CodeVerse-Preview-Key/i);
+    const missing=await fetch(base+'/api/register',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'});
+    assert.equal(missing.status,401);assert.equal(missing.headers.get('access-control-allow-origin'),origin);assert.equal(missing.headers.get('access-control-allow-credentials'),'true');assert.match((await missing.json()).error,/preview access key/i);
+   }
+   const denied=await fetch(base+'/api/register',{method:'OPTIONS',headers:{Origin:'https://codeverse-game-new123-other-team.vercel.app','Access-Control-Request-Method':'POST'}});assert.equal(denied.status,403);assert.equal(denied.headers.get('access-control-allow-origin'),null);
+   await client.connect(registered.access);await until(()=>client.status==='connected'&&client.userId===registered.profile.id);const me=await client.api<{profile:{id:string}}>('/api/me');assert.equal(me.profile.id,registered.profile.id);
   await client.api('/api/logout',{});await until(()=>client.status==='signed-out');assert.equal(client.previewKey,'');assert.equal(client.access,'');
   client.setPreviewKey(KEY);client.setEndpoint('https://other-preview.example');assert.equal(client.previewKey,'');
  }finally{client.disconnect();await delay(60);await game.close();Object.defineProperty(globalThis,'WebSocket',{value:prior,configurable:true,writable:true});}

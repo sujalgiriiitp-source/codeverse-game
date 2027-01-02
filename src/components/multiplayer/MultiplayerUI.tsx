@@ -34,7 +34,7 @@ export function NetworkObjective(){const s=useMultiplayer(),snapshot=s.snapshot,
 interface FriendsData {friends:(PlayerProfile&{online:boolean})[];requests:{id:string;sender:string;username:string}[];blocked:{target:string}[]}
 function MultiplayerPanel(){
  const s=useMultiplayer(),game=useGame(),tab=s.panel!,profile=s.profile;
- const [backend,setBackend]=useState(s.endpoint||'http://localhost:8080'),[username,setUsername]=useState(''),[password,setPassword]=useState(''),[previewKey,setPreviewKey]=useState(''),[signup,setSignup]=useState(false),[busy,setBusy]=useState(false);
+ const [backend,setBackend]=useState(s.endpoint),[username,setUsername]=useState(''),[password,setPassword]=useState(''),[previewKey,setPreviewKey]=useState(''),[signup,setSignup]=useState(false),[busy,setBusy]=useState(false);
  useEffect(()=>{if(!profile){setPreviewKey('');setPassword('');}},[profile?.id]);
  const [friends,setFriends]=useState<FriendsData>({friends:[],requests:[],blocked:[]}),[query,setQuery]=useState(''),[matches,setMatches]=useState<PublicProfile[]>([]),[invites,setInvites]=useState<{party_id:string;leader:string;capacity:number}[]>([]);
  const [publicParties,setPublicParties]=useState<{id:string;leader:string;world:WorldId;topic:string;capacity:number;count:number}[]>([]);

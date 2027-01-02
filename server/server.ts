@@ -1,6 +1,7 @@
 import {Classroom,checkLaunch} from './classroom';
 import {DROP_HEIGHT} from '../src/game/lobby/drop';
 import {previewGate,privateHeaders} from './preview-access';
+import {frontendOriginAllowed} from './frontend-origin';
 import {servePreview} from './preview-files';
 import {readRanks} from './learning/ranks';
 import {PracticeBridge} from './practice/bridge';
@@ -36,6 +37,7 @@ export async function createGameServer(config:ServerConfig){
  const privatePreview=!!config.privatePreview||!!config.previewAccessHash;
  if(config.production&&config.databaseSchema!==PHASE10_SCHEMA)throw Error('Phase 10 production builds require the isolated Phase 10 database schema.');
  if(isGuardedStagingSchema(config.databaseSchema)&&!privatePreview)throw Error((config.databaseSchema===PHASE9_SCHEMA?'Phase 9':'Phase 10')+' staging requires private preview protection.');
+ const allowedFrontend=(origin:string|undefined)=>frontendOriginAllowed(origin,config.origins,privatePreview);
  const authorizePreview=privatePreview?previewGate(config.previewAccessHash??'',previewKeyMatches):null;
  requireCondition(config.origins.length>0&&!config.origins.includes('*'),'Configure explicit allowed frontend origins.');
  const extensionOrigins=config.extensionOrigins??[];
@@ -162,14 +164,14 @@ export async function createGameServer(config:ServerConfig){
   res.setHeader('Content-Type','application/json');
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Cache-Control','no-store');
+   res.setHeader('Vary','Origin');
   try{
    const url=new URL(req.url??'/','http://server'),path=url.pathname;
    const extensionRoute=path.startsWith(BRIDGE+'/extension/');
-   const allowedOrigin=origin&&(extensionRoute?extensionOrigins.includes(origin):config.origins.includes(origin));
+   const allowedOrigin=origin&&(extensionRoute?extensionOrigins.includes(origin):allowedFrontend(origin));
    if(allowedOrigin&&origin){
     res.setHeader('Access-Control-Allow-Origin',origin);
     res.setHeader('Access-Control-Allow-Credentials','true');
-    res.setHeader('Vary','Origin');
    }
    requireCondition(extensionRoute?allowedOrigin:!origin||allowedOrigin,'Origin not allowed.',403);if(req.method==='OPTIONS'){res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization, X-CodeVerse-Preview-Key');res.setHeader('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, OPTIONS');res.writeHead(204);res.end();return;}
    const ip=req.socket.remoteAddress??'unknown';limiter.take('http:'+ip,240);if(path==='/health'&&req.method==='GET'){reply(200,{ok:true,service:'codeverse-realtime',protocol:PROTOCOL_VERSION,privatePreview,database:config.databaseUrl?'postgresql':'pglite-development',players:peers.size,rooms:rooms.size});return;}
@@ -182,7 +184,7 @@ export async function createGameServer(config:ServerConfig){
     if(await servePreview(config.previewDist??'dist',path,method,res,decision.cookie))return;
    }
    if(path==='/api/register'||path==='/api/login'){requireCondition(req.method==='POST','Use POST.',405);limiter.take('auth:'+ip,8);const data=await body(req),result=path==='/api/register'?await register(db,data.username,data.password):await login(db,data.username,data.password);setRefresh(res,result.refresh,!!config.production);reply(200,{access:result.access,profile:result.profile});return;}
-   if(path==='/api/refresh'){requireCondition(req.method==='POST'&&origin&&config.origins.includes(origin),'Valid frontend origin required.',403);limiter.take('refresh:'+ip,12);const cookie=req.headers.cookie?.split(';').map(s=>s.trim()).find(s=>s.startsWith('cv_refresh='))?.slice(11)??'',result=await refreshSession(db,cookie);setRefresh(res,result.refresh,!!config.production);reply(200,{access:result.access,profile:result.profile});return;}
+   if(path==='/api/refresh'){requireCondition(req.method==='POST'&&origin&&allowedFrontend(origin),'Valid frontend origin required.',403);limiter.take('refresh:'+ip,12);const cookie=req.headers.cookie?.split(';').map(s=>s.trim()).find(s=>s.startsWith('cv_refresh='))?.slice(11)??'',result=await refreshSession(db,cookie);setRefresh(res,result.refresh,!!config.production);reply(200,{access:result.access,profile:result.profile});return;}
    if(extensionRoute){
     requireCondition(req.method==='POST', 'Use POST for extension requests.', 405);
     const data=await body(req);
@@ -209,7 +211,7 @@ export async function createGameServer(config:ServerConfig){
       else if(path===BRIDGE+'/web/record'&&req.method==='POST')result=await practice.record(me,data,'web');
       else if(path===BRIDGE+'/web/topic'&&req.method==='PATCH')result=await practice.edit(me,data.id,data.topic);
       else if(path===BRIDGE+'/web/pair'&&req.method==='POST'){
-        requireCondition(origin&&config.origins.includes(origin), 'Pair from the configured CodeVerse website.', 403);
+        requireCondition(origin&&allowedFrontend(origin), 'Pair from the configured CodeVerse website.', 403);
         limiter.take('bridge-pair:'+me,5);
         result=await practice.issue(who,data.challenge,data.extensionOrigin);
       }else throw new DomainError(404,'Unknown practice action.');
@@ -294,7 +296,7 @@ export async function createGameServer(config:ServerConfig){
  });
  const wss=new WebSocketServer({noServer:true,maxPayload:16384,perMessageDeflate:false,handleProtocols:protocols=>protocols.has('codeverse')?'codeverse':false});
  server.on('upgrade',async(req,socket,head)=>{const origin=req.headers.origin,protocols=String(req.headers['sec-websocket-protocol']??'').split(',').map(s=>s.trim()),raw=protocols.find(s=>s!=='codeverse')??'',ticket=tickets.get(digest(raw));tickets.delete(digest(raw));
-  if(req.url!=='/socket'||!origin||!config.origins.includes(origin)||!ticket||ticket.expires<now()||ticket.accessExpires<now()){socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');return;}
+  if(req.url!=='/socket'||!origin||!allowedFrontend(origin)||!ticket||ticket.expires<now()||ticket.accessExpires<now()){socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');return;}
   try{const active=(await db.query('SELECT 1 FROM sessions WHERE id=$1 AND user_id=$2 AND access_expires>now() AND refresh_expires>now()',[ticket.identity.sessionId,ticket.identity.userId])).rows.length;
   if(!active||closing||revokedSessions.has(ticket.identity.sessionId)){socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');return;}
   if(socket.destroyed)return;

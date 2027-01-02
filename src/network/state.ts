@@ -1,6 +1,7 @@
 import type {ArenaChallenge} from '../game/arena/protocol';
 import {create} from 'zustand';
 import {realtime,type LinkStatus} from './client';
+import {initialRealtimeEndpoint} from './endpoint';
 import type {ChatEntry,PartyInfo,Ping,PublicProfile,RoomInfo,RoomSnapshot} from './protocol';
 import type {PuzzleState} from '../game/universe/puzzles';
 import type {WorldId} from '../game/universe/worlds';
@@ -18,7 +19,7 @@ interface MPState {
 function savedEndpoint(){try{return typeof localStorage!=='undefined'?localStorage.getItem('codeverse-realtime-origin')??'':'';}catch{return '';}}
 let socialEpoch=0;
 const configured=(import.meta as ImportMeta&{env?:Record<string,string|boolean>}).env?.VITE_REALTIME_URL;
-export const useMultiplayer=create<MPState>((set,get)=>({panel:null,endpoint:typeof configured==='string'?configured:savedEndpoint(),status:'offline',profile:null,error:'',notice:'',party:null,room:null,snapshot:null,revision:0,socialRevision:0,chat:[],pings:[],muted:[],rooms:[],arenaCatalog:[],bootstrap:null,codeResult:null,studyWorld:null,
+export const useMultiplayer=create<MPState>((set,get)=>({panel:null,endpoint:initialRealtimeEndpoint(configured,savedEndpoint()),status:'offline',profile:null,error:'',notice:'',party:null,room:null,snapshot:null,revision:0,socialRevision:0,chat:[],pings:[],muted:[],rooms:[],arenaCatalog:[],bootstrap:null,codeResult:null,studyWorld:null,
  open:panel=>set({panel,error:''}),setError:error=>set({error}),setEndpoint:endpoint=>{realtime.setEndpoint(endpoint);set({endpoint:realtime.endpoint});try{localStorage.setItem('codeverse-realtime-origin',realtime.endpoint);}catch{}},
  request:async<T,>(path:string,payload?:unknown,method?:string)=>{try{return await realtime.api<T>(path,payload,method);}catch(e){set({error:e instanceof Error?e.message:'Request failed.'});throw e;}},
  refreshSocial:async()=>{const id=get().profile?.id,epoch=++socialEpoch;if(!id)return;const result=await get().request<{party:PartyInfo|null}>('/api/party');if(epoch===socialEpoch&&get().profile?.id===id)set({party:result.party});},
