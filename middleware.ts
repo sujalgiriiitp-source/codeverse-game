@@ -1,5 +1,5 @@
 import {next} from '@vercel/functions/middleware';
-import {previewGate,privateHeaders} from './server/preview-access';
+import {previewGate,privateHeaders} from './server/preview-access.js';
 
 // Vercel serves the Vite build separately from the realtime API. Protect the
 // document and every asset on configured preview origins, including cache hits.
