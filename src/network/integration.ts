@@ -44,7 +44,7 @@ export function installOnlineBridge(){if(installed)return;installed=true;
    const room=payload as RoomInfo;if(!offline)offline=useGame.getState();const c=createCombat('easy',room.world);c.operations.forEach(o=>o.status='locked');
    useGame.setState({terminalPing:null,adventureSession:room.mode==='adventure',world:room.world,screen:'playing',mode:room.mode==='learning'||room.mode==='practice'||room.mode==='championship'?'learning':'combat',combat:c,universe:newUniverse(),solved:[],collected:[],inventory:{shield:0,health:0,boost:0,hint:0,blaster:0,plasma:0,ammo:0,logicBoost:0,revive:0},panel:null,activePuzzle:null,activeChallenge:null,paused:false,position:nexusRoom(room)?[...NEXUS_SPAWN]:[0,0,17],session:useGame.getState().session+1});input.reset();
   }
-  if(type==='leftRoom')useArenaView.setState({terminal:null,map:false});
+  if(type==='leftRoom')useArenaView.setState({terminal:null});
   if(type==='leftRoom'&&offline){const restore=offline;offline=null;useGame.setState({...restore,screen:'lobby',paused:false,panel:null,activePuzzle:null,activeChallenge:null},true);input.reset();}
   if(type==='snapshot'){
    const snapshot=payload as RoomSnapshot,s=useGame.getState(),c=s.combat;c.time=snapshot.time;c.player={...snapshot.self.combat};c.enemies=snapshot.enemies;c.solved=snapshot.self.solved as MissionId[];c.shieldUnlocked=snapshot.self.arenaAbilities?.shield??(c.solved.includes('primary')||!!s.universe.puzzles.stack?.done);c.empUnlocked=snapshot.self.arenaAbilities?.emp??(s.world==='dbms'||!!s.universe.puzzles.deadlock?.done);c.precision=snapshot.self.arenaAbilities?.precision??(!snapshot.arena&&(!!s.universe.puzzles.binary?.done||s.universe.abilities.includes('precision')));

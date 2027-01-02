@@ -117,6 +117,12 @@ The [active-play check](ENVIRONMENT.md#feature-13--one-minute-gameplay-check) me
 
 The city shell and lobby skyline now each use two instanced material groups. At DBMS spawn, compare the Low draw count with the 100-draw Android budget. Check the depot, Primary Key Gate and adventure layout as well as the open street. Keep the active-play frame and thermal gates separate from the draw count.
 
+### Feature 15 · field map and study waypoints
+
+Tap the minimap or press M to open the current zone. Pin a numbered place or choose its searchable list entry. Drag to pan after zooming, pinch or use the wheel, or focus the chart for +, −, arrow keys and Home. M or Escape returns to play. Clear a waypoint from the HUD or the map. Bearings and distances lead directly to anchors, without computing a walkable route. A tracked card and the current mission remain independent of a temporary map pin.
+
+The north-up SVG reads existing mission targets, scene positions, lab offsets and room snapshots. It samples at most 8 times per second on Low and about 15 on Ultra, with a slower refresh in the dialog. No network messages or extra WebGL passes are required. A visit lasts one run and requires range, height and line of sight. Campaign clears, device cards, due dates and available account lab records remain separate. Opening a lesson at a landmark still uses the normal collection checks. Competitive maps use server-supplied contacts and active terminals only.
+
 ## 2. Build a mission that teaches through play
 
 **First slice – Restore the city dispatch network.** Reuse Database Breach, JOIN Tower and Index Recovery. In the first 60 seconds, teach movement, a single ping and interacting with a broken dispatch kiosk. Show two residents with the same name. A wrong identifier misroutes a visible delivery drone. A correct identifier powers the gate. Keep attempts reversible, with no loss of learning credit for a teammate's error.

@@ -2,6 +2,9 @@ import type {useGame} from './store';
 import {CHALLENGES,distanceXZ,missionById,type V3} from './world';
 import {sitesFor,worldLoot} from './universe/worlds';
 
+export const CITY_EXIT: V3 = [0,0,-29];
+export const SUBJECT_EXIT: V3 = [0,0,-30];
+
 type Session=ReturnType<typeof useGame.getState>;
 export function nearestTopic(s:Session){
   return sitesFor(s.world).filter(site=>!s.universe.puzzles[site.id]?.done)
@@ -23,8 +26,8 @@ export function waypoint(s:Session):V3|null{
       if(gun)return gun.position;
     }
   }
-  if(s.world!=='dbms')return nearestTopic(s)?.position??[0,0,-30];
-  if(s.mode==='learning')return CHALLENGES.find(x=>!s.solved.includes(x.id))?.position??[0,0,-29];
+  if(s.world!=='dbms')return nearestTopic(s)?.position??SUBJECT_EXIT;
+  if(s.mode==='learning')return CHALLENGES.find(x=>!s.solved.includes(x.id))?.position??CITY_EXIT;
   const [defend,assault,escape]=c.operations;
   if(defend.status==='failed')return null;
   if(!c.collected)return remaining[0]?.position??null;
@@ -35,5 +38,5 @@ export function waypoint(s:Session):V3|null{
     if(c.collected<3)return remaining.sort((a,b)=>distanceXZ(a.position,s.position)-distanceXZ(b.position,s.position))[0]?.position??null;
     if(!c.indexBoostActivated||c.player.speedUntil<=c.time)return s.inventory.boost?null:missionById('index').position;
   }
-  return [0,0,-29];
+  return CITY_EXIT;
 }

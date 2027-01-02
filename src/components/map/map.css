@@ -1,0 +1,138 @@
+/* The instruments are outside the WebGL render target. Only the two buttons
+   take input in play. The directional strip never intercepts a camera drag. */
+.nav-chart{display:block;width:100%;height:100%;overflow:hidden}
+.app .game-ui .nav-mini{display:block;padding:4px;touch-action:manipulation;pointer-events:auto;
+  border:1px solid #547777;background:#0b2029f5;border-radius:9px;box-shadow:0 4px 20px #0003}
+.nav-mini .nav-chart{height:auto;aspect-ratio:1}
+.nav-title,.nav-goal{display:flex;align-items:center;justify-content:space-between;color:#e1fcf5;
+  font-weight:700;font-size:12px;line-height:17px;padding:0 4px;font-variant-numeric:tabular-nums}
+.nav-goal{color:#d7ff7f;justify-content:center}
+.nav-edge{position:absolute;inset:22% 42px 24%;pointer-events:none}
+.nav-edge span,.nav-route,.nav-route button{display:flex;align-items:center;gap:4px}
+.nav-edge span{position:absolute;transform:translate(-50%,-50%);color:#ffce83;background:#111e25ee;border-radius:6px;
+  padding:4px 7px;white-space:nowrap;font-size:12px;font-weight:700;box-shadow:0 0 0 1px #ffc27477}
+.nav-route{position:absolute;left:50%;transform:translateX(-50%);top:77px;background:#0a1d26f5;border:1px solid #ffd491;
+  color:#ffcf83;border-radius:9px;max-width:36vw;gap:0;pointer-events:auto}
+.nav-route button{min-height:44px;min-width:44px;justify-content:center;font-size:13px;font-weight:600;touch-action:manipulation}
+.nav-route button:first-child{padding:0 10px;gap:8px;min-width:0}
+.nav-route button+button{border-left:1px solid #ffd49155}
+.nav-route span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-route b,.map-place b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.game-ui:has(.nav-route)>.waypoint{display:none}
+.modal-backdrop:has(.map-body){z-index:80;background:#031119e8;backdrop-filter:none;padding:12px}
+.dialog:has(.map-body){width:min(1020px,100%);height:min(660px,100%);max-height:100%;display:flex;flex-direction:column;
+  background:#10242c;border-color:#537074;border-radius:12px;overflow:hidden}
+.dialog:has(.map-body) .dialog-header{flex:0 0 48px;padding:0 12px 0 20px;background:#0d1e26}
+.dialog:has(.map-body) .dialog-header button{width:44px;height:44px;color:#edfff8}
+.map-body{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);flex:1;min-height:0;color:#e9faf6}
+.map-plot,.map-directory{min-width:0;min-height:0;display:flex;flex-direction:column}
+.map-plot{background:#091b23}
+.map-viewport{flex:1;min-height:0;position:relative;display:grid;place-items:center;container-type:size}
+.map-square{width:min(calc(100cqw - 56px),100cqh);height:min(calc(100cqw - 56px),100cqh);margin-right:46px;cursor:grab;touch-action:none;user-select:none}
+.map-square:active{cursor:grabbing}
+.map-square .nav-chart{pointer-events:none}
+.map-north{position:absolute;top:8px;left:10px;pointer-events:none;font-size:13px;font-weight:800;color:#d5f5ec;
+  background:#091b23d9;padding:3px;border-radius:4px}
+.map-tools{position:absolute;display:flex;flex-direction:column;right:8px;bottom:8px;background:#112b35f5;
+  border:1px solid #57767a;border-radius:8px}
+.map-tools button,.map-clear{display:flex;justify-content:center;align-items:center;min-width:44px;min-height:44px}
+.map-tools button{flex-direction:column;font-size:11px;color:#defff6;font-weight:600}
+.map-tools button+button{border-top:1px solid #496369}
+.map-tools button:disabled{opacity:.5}
+.map-key{display:flex;justify-content:center;flex-wrap:wrap;gap:5px 13px;padding:10px 6px;color:#d4e8ec;font-size:12px;
+  border-top:1px solid #34505c}
+.map-key span:nth-child(2){color:#d7ff7f}
+.map-key span:nth-child(4){color:#8ee9ff}
+.map-key span:nth-child(5){color:#e0baff}
+.map-directory{border-left:1px solid #34505c}
+.map-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 16px 10px}
+.map-heading h2{font:700 24px/1.08 'Barlow Condensed',sans-serif;margin:0}
+.map-heading p,.map-results p{color:#b2d0d3;font-size:13px;margin:5px 0 0;line-height:1.4}
+.map-clear{border:1px solid #ffc57288;color:#ffd491;font-size:12px;border-radius:6px;padding:0 9px;gap:4px}
+.map-directory input{margin:0 16px;min-height:44px;background:#081a21;color:#e2f8ff;border:1px solid #4a717a;
+  padding:8px 12px;font:inherit;font-size:16px;border-radius:6px;user-select:text}
+.map-directory input::placeholder{color:#a3bfc9}
+.map-results{overflow-y:auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#52767e transparent}
+.map-results p,.map-person{margin:10px 16px;font-size:12px}
+.map-place{width:100%;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;
+  align-items:start;padding:14px 16px;border-top:1px solid #2f4b56;text-align:left;line-height:1.35}
+.map-index{display:grid;place-items:center;width:28px;height:28px;background:#dcf5ef;color:#0b2229;border-radius:50%;
+  font-weight:800;font-size:14px}
+.map-index.lab{border-radius:5px;background:#8ee9ff}
+.map-index.travel{background:#e0baff}
+.map-place>span:nth-child(2){display:grid;gap:4px;color:#c5dadd;font-size:13px;overflow-wrap:anywhere}
+.map-place strong{font-size:15px;color:#f1fcfa}
+.map-place small,.map-place b{font-size:12px;color:#c5f7cc}
+.map-place .review-due,.map-place[aria-pressed=true] b{color:#ffce83}
+.map-place[aria-pressed=true]{background:#39372e;box-shadow:inset 3px 0 #ffbe64}
+.map-body button{touch-action:manipulation}
+.map-body button:hover{background-color:#22434f}
+.dialog:has(.map-body) :focus-visible,.nav-route button:focus-visible,.nav-mini:focus-visible{
+  outline:3px solid #ddff8c;outline-offset:-3px}
+@media(max-width:800px) and (orientation:portrait){
+  .app .game-ui .nav-mini{width:104px;top:69px;right:max(10px,env(safe-area-inset-right))}
+  .nav-route{top:214px;max-width:88vw}
+  .mode-combat .nav-route{top:216px}
+  .game-ui:has(.nav-route) .combat-buffs{top:267px}
+  .nav-edge{top:39%;bottom:30%}
+}
+@media(max-width:700px) and (orientation:portrait){
+  .dialog:has(.map-body){height:100%}
+  .map-body{grid-template-columns:100%;grid-template-rows:45% 55%}
+  .map-key{font-size:11px;gap:3px 9px;padding:5px}
+  .map-heading{padding:9px 13px}
+  .map-heading h2{font-size:22px}
+  .map-directory{border-left:0;border-top:1px solid #34505c}
+  .map-place{padding:12px}
+  .map-directory input{margin:0 12px}
+}
+@media(max-height:550px) and (orientation:landscape){
+  .app .game-ui .nav-mini{width:87px;top:49px;right:max(10px,env(safe-area-inset-right));padding:2px}
+  .nav-mini .nav-title,.nav-mini .nav-goal{line-height:14px;font-size:11px}
+  .nav-route{top:46px;max-width:34vw}
+  .nav-edge{top:max(105px,31%);bottom:32%}
+  .map-body{grid-template-columns:1fr 1.1fr}
+  .map-heading{padding:6px 12px}
+  .map-heading h2{font-size:20px}
+  .map-heading p{font-size:12px;margin-top:2px}
+  .map-key{gap:4px 9px;font-size:11px;padding:4px}
+  .map-place{padding:10px 12px}
+  .map-directory input{margin:0 12px}
+}
+@media(max-height:755px) and (orientation:portrait){
+  .nav-route,.mode-combat .nav-route{top:193px}
+  .app .game-ui .nav-mini{width:88px}
+}
+@media(max-width:800px),(max-height:550px){
+  .modal-backdrop:has(.map-body){padding:max(3px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left))}
+}
+
+.dialog:has(.map-body) .eyebrow{font-size:11px;letter-spacing:1.1px;color:#9de5d7}
+@media(max-height:345px) and (orientation:landscape){
+  .app .game-ui .nav-mini{width:73px;top:47px}
+  .map-heading p{display:none}
+}
+@media(max-width:360px) and (orientation:portrait){
+  .map-heading p{display:none}
+  .map-heading{padding:5px 12px}
+  .map-results>p:first-child{display:none}
+  .app .game-ui .nav-mini{width:83px}
+  .nav-route,.mode-combat .nav-route{top:190px}
+}
+
+@media(max-width:800px) and (orientation:portrait){
+  .app .game-ui:has(.nav-route) .objective-card{top:69px;max-height:132px;overflow:auto}
+  .app .game-ui:has(.nav-route) .objective-card p{display:none}
+  .game-ui .nav-edge{top:max(280px,37%);bottom:30%}
+}
+@media(max-height:755px) and (orientation:portrait){
+  .app .game-ui:has(.nav-route) .objective-card{max-height:114px}
+  .game-ui .nav-edge{top:251px;bottom:29%}
+}
+@media(max-width:360px) and (orientation:portrait){
+  .app .game-ui:has(.nav-route) .objective-card{max-height:104px}
+  .app .game-ui:has(.nav-route) .objective-card .tiny-label{display:none}
+}
+@media(min-width:801px) and (min-height:551px){
+  .game-ui:has(.nav-route) .combat-buffs{top:130px}
+}

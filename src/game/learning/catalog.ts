@@ -15,3 +15,9 @@ export const LAB_CONCEPTS:LabConcept[]=[
 ];
 export const labConcept=(id:string)=>LAB_CONCEPTS.find(c=>c.id===id);
 export const labsIn=(world:WorldId)=>LAB_CONCEPTS.filter(c=>c.world==='any'||c.world===world);
+
+// Visible NEX stations stand beside their exercise anchors. Share the offset
+// with cartography while proximity and validation keep the lab anchor.
+export function labOffset(world: WorldId, id: string): V3 {
+  return [world === 'dbms' && id === 'flow-sum' ? -1.8 : 2.5, 0, 1.8];
+}

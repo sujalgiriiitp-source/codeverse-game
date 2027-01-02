@@ -1,3 +1,4 @@
+import {CITY_EXIT} from '../game/waypoint';
 import {cityShell,lobbySkyline} from '../game/cityGeometry';
 import {Contacts} from './environment/Contacts';
 import {Planting} from './environment/Planting';
@@ -110,7 +111,7 @@ export function City({adventure=false}:{adventure?:boolean}){
     {mode==='combat'&&<Sign text="NORMALIZATION VAULT  /  OPTIONAL SHIELD" position={[-3,4,-20]} color="#ffbd88" scale={.85}/>}
     <LootCaches/><District/>
     <Sign text="LANDING ZONE  /  DBMS CITY" position={[-6,2.2,21.8]} scale={.62}/>
-    <group position={[0,0,-29]}>
+    <group position={CITY_EXIT}>
       <mesh rotation={[-Math.PI/2,0,0]} position={[0,.05,0]}><ringGeometry args={[2.4,2.65,48]}/><meshBasicMaterial color={extractionReady?'#d7ff7f':'#4b676a'} side={2}/></mesh>
       <Sign text={extractionReady?(mode==='combat'?'EXTRACTION READY  ·  ENTER RING':'EXTRACTION READY  ·  INTERACT'):mode==='combat'?'EXTRACTION  /  COMPLETE OPERATIONS':'EXTRACTION  /  3 SIGNALS REQUIRED'} position={[0,3,0]} scale={1}/>
       {extractionReady&&<Sparkles count={30} scale={[4,5,4]} size={3} speed={.6} color="#d7ff7f"/>}

@@ -4,6 +4,7 @@ import {distanceXZ} from './world';
 import type {WorldId} from './universe/worlds';
 
 export const NEXUS_NAME = 'Nexus Social Hub';
+export const NEXUS_CORE_SIGN: V3 = [0,3.2,2.06];
 export const NEXUS_SPAWN: V3 = [0,0,12];
 export const NEXUS_PORTALS: {world:WorldId;label:string;position:V3;color:string}[] = [
   {world:'dbms',label:'DBMS · SQL & Data',position:[-12,0,-10],color:'#8cffcb'},

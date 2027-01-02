@@ -11,7 +11,7 @@ import {handlingRewards} from './learning/handling';
 import {activateSpeed,beginRevive,createCombat,equipWeapon,rechargeShield,recoverCheckpoint,reloadWeapon,restoreOperations,rewardConcept,unlockWeapon,useEMP} from './combat/engine';
 import type {CombatState,Difficulty,OperationId,WeaponId} from './combat/types';
 export type Screen='lobby'|'playing'|'complete';
-export type Panel='hub'|'inventory'|'guide'|'settings'|'progress'|'future'|'help'|null;
+export type Panel='map'|'hub'|'inventory'|'guide'|'settings'|'progress'|'future'|'help'|null;
 export type GameMode='learning'|'combat';
 export const SAVE_KEY='codeverse-progress-v1';
 export const COMBAT_SAVE_KEY='codeverse-combat-v2';

@@ -1,3 +1,4 @@
+import {facing} from '../game/map/navigation';
 import {Grade} from './environment/Grade';
 import {Particles} from './environment/Volume';
 import {Daylight} from './environment/Daylight';
@@ -64,7 +65,7 @@ function gameplayBlocked(s: ReturnType<typeof useGame.getState>) {
   const adventure = useAdventure.getState();
   return useRescue.getState().open || s.screen !== 'playing' || s.paused || !!s.panel || !!s.activeChallenge ||
     !!s.activePuzzle || !!useMultiplayer.getState().panel || !!arena.terminal ||
-    arena.map || arena.lobby || useLearning.getState().open || championship.open ||
+    arena.lobby || useLearning.getState().open || championship.open ||
     championship.terminal || adventure.board || adventure.terminal;
 }
 
@@ -220,6 +221,7 @@ function Player(){
         body.current.crouched,arena?realtime.snapshot?.players:undefined,realtime.userId));
     }
     clock.current+=delta;if(clock.current>.08){if(s.mode==='learning'||online)s.updatePosition([...p]);clock.current=0;}
+    facing.heading=body.current.heading;
     gl.domElement.dataset.player=JSON.stringify({position:p,traversal:body.current.traversal?.kind,progress:body.current.traversal?.progress,heading:body.current.heading,velocity:[body.current.velocityX??0,body.current.velocityZ??0],grounded:body.current.grounded,moving:body.current.moving,running:body.current.running,status:s.mode==='combat'?s.combat.player.status:'alive'});
   },-1); // Advance the body before combat and skeleton sampling.
   return dead?null:<><Character body={body} avatar={avatar}/>{!nexusRoom(realtime.room)&&<CombatWorld body={body}/>}</>;
@@ -279,10 +281,23 @@ export function GameScene(){
       }
       if(useLearning.getState().open||useChampionship.getState().open||useChampionship.getState().terminal||useAdventure.getState().board||useAdventure.getState().terminal)return;
       const s=useGame.getState();if(useMultiplayer.getState().panel){if(e.code==='Escape')useMultiplayer.getState().open(null);return;}if(s.screen==='lobby'&&e.code==='Escape'&&s.panel){s.setPanel(null);return;}if(s.screen!=='playing')return;
-      if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
-      if(e.code==='Escape'&&!e.repeat&&(useArenaView.getState().terminal||useArenaView.getState().map||useArenaView.getState().lobby)){useArenaView.setState({terminal:null,map:false,lobby:false});input.reset();return;}
+      if(useGame.getState().panel!=='map'&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+      if(e.code==='Escape'&&!e.repeat&&(useArenaView.getState().terminal||useArenaView.getState().lobby)){useArenaView.setState({terminal:null,lobby:false});input.reset();return;}
+      if (s.panel === 'map') {
+        if (e.code === 'KeyM' || e.code === 'Escape') {
+          e.preventDefault();
+          if (!e.repeat) s.setPanel(null);
+        }
+        return;
+      }
+      if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !gameplayBlocked(s)) {
+        e.preventDefault();
+        input.reset();
+        s.setPanel('map');
+        return;
+      }
       if(e.code==='Escape'&&!e.repeat){input.reset();if(s.mode==='combat'&&s.combat.player.status!=='alive')return;if(s.activePuzzle)s.closePuzzle();else if(s.activeChallenge)s.closeChallenge();else if(s.panel)s.setPanel(null);else s.setPaused(!s.paused);return;}
-      if(useArenaView.getState().terminal||useArenaView.getState().map||useArenaView.getState().lobby||s.activeChallenge||s.activePuzzle)return;
+      if(useArenaView.getState().terminal||useArenaView.getState().lobby||s.activeChallenge||s.activePuzzle)return;
       if(s.panel==='hub')return;
       if(e.code==='KeyI'&&!e.repeat){s.setPanel(s.panel==='inventory'?null:'inventory');input.reset();return;}
       if(e.code==='KeyN'&&!e.repeat){s.setPanel(s.panel==='guide'?null:'guide');input.reset();return;}

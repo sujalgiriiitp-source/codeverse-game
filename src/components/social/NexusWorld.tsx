@@ -1,5 +1,5 @@
 import {Surface} from '../environment/Surfaces';
-import {NEXUS_NAME,NEXUS_PORTALS,NEXUS_WALLS} from '../../game/nexus';
+import {NEXUS_CORE_SIGN,NEXUS_NAME,NEXUS_PORTALS,NEXUS_WALLS} from '../../game/nexus';
 import {Sign} from '../World';
 
 export function NexusWorld(){
@@ -15,7 +15,7 @@ export function NexusWorld(){
       <octahedronGeometry args={[1.3]}/><meshBasicMaterial color="#8fffe6" wireframe/>
     </mesh>
     <Sign text={NEXUS_NAME.toUpperCase()} position={[0,6,-4]} color="#c7ffec" scale={1.2}/>
-    <Sign text="NEX · COMMUNITY CORE" position={[0,3.2,2.06]} color="#8fffe6" scale={.55}/>
+    <Sign text="NEX · COMMUNITY CORE" position={NEXUS_CORE_SIGN} color="#8fffe6" scale={.55}/>
     {NEXUS_PORTALS.map(portal=><group key={portal.world} position={portal.position}>
       <mesh rotation={[-Math.PI/2,0,0]} position={[0,.025,0]}>
         <ringGeometry args={[2.15,2.26,40]}/><meshBasicMaterial color={portal.color}/>
