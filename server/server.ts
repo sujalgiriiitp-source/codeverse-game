@@ -25,6 +25,8 @@ export interface ServerConfig {databaseUrl?:string;dataDir?:string;origins:strin
 export async function createGameServer(config:ServerConfig){
  if(config.production&&!config.databaseUrl)throw Error('Production requires DATABASE_URL for PostgreSQL.');
  const privatePreview=!!config.privatePreview||!!config.previewAccessHash;
+ // Only private staging accepts generated previews for this CodeVerse project/team.
+ const allowedFrontend=(origin:string|undefined)=>!!origin&&(config.origins.includes(origin)||(privatePreview&&/^https:\/\/codeverse-game-[a-z0-9]+(?:-[a-z0-9]+)*-sujalgiriiitp-sources-projects\.vercel\.app$/.test(origin)));
  if(config.databaseSchema===PHASE9_SCHEMA&&!privatePreview)throw Error('Phase 9 staging requires private preview protection.');
  if(privatePreview&&!/^[a-f0-9]{64}$/i.test(config.previewAccessHash??''))throw Error('Private preview requires a valid PREVIEW_ACCESS_HASH SHA-256 digest.');
  requireCondition(config.origins.length>0&&!config.origins.includes('*'),'Configure explicit allowed frontend origins.');
@@ -86,20 +88,20 @@ export async function createGameServer(config:ServerConfig){
   res.setHeader('Content-Type','application/json');
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Cache-Control','no-store');
+   res.setHeader('Vary','Origin');
   try{
    const url=new URL(req.url??'/','http://server'),path=url.pathname;
    const extensionRoute=path.startsWith(BRIDGE+'/extension/');
-   const allowedOrigin=origin&&(extensionRoute?extensionOrigins.includes(origin):config.origins.includes(origin));
+   const allowedOrigin=origin&&(extensionRoute?extensionOrigins.includes(origin):allowedFrontend(origin));
    if(allowedOrigin&&origin){
     res.setHeader('Access-Control-Allow-Origin',origin);
     res.setHeader('Access-Control-Allow-Credentials','true');
-    res.setHeader('Vary','Origin');
    }
    requireCondition(extensionRoute?allowedOrigin:!origin||allowedOrigin,'Origin not allowed.',403);if(req.method==='OPTIONS'){res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization, X-CodeVerse-Preview-Key');res.setHeader('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, OPTIONS');res.writeHead(204);res.end();return;}
    const ip=req.socket.remoteAddress??'unknown';limiter.take('http:'+ip,240);if(path==='/health'&&req.method==='GET'){reply(200,{ok:true,service:'codeverse-realtime',protocol:PROTOCOL_VERSION,privatePreview,database:config.databaseUrl?'postgresql':'pglite-development',players:peers.size,rooms:rooms.size});return;}
    requireCondition(!privatePreview||previewKeyMatches(req.headers['x-codeverse-preview-key'],config.previewAccessHash!), 'Private preview access key required.',401);
    if(path==='/api/register'||path==='/api/login'){requireCondition(req.method==='POST','Use POST.',405);limiter.take('auth:'+ip,8);const data=await body(req),result=path==='/api/register'?await register(db,data.username,data.password):await login(db,data.username,data.password);setRefresh(res,result.refresh,!!config.production);reply(200,{access:result.access,profile:result.profile});return;}
-   if(path==='/api/refresh'){requireCondition(req.method==='POST'&&origin&&config.origins.includes(origin),'Valid frontend origin required.',403);limiter.take('refresh:'+ip,12);const cookie=req.headers.cookie?.split(';').map(s=>s.trim()).find(s=>s.startsWith('cv_refresh='))?.slice(11)??'',result=await refreshSession(db,cookie);setRefresh(res,result.refresh,!!config.production);reply(200,{access:result.access,profile:result.profile});return;}
+   if(path==='/api/refresh'){requireCondition(req.method==='POST'&&origin&&allowedFrontend(origin),'Valid frontend origin required.',403);limiter.take('refresh:'+ip,12);const cookie=req.headers.cookie?.split(';').map(s=>s.trim()).find(s=>s.startsWith('cv_refresh='))?.slice(11)??'',result=await refreshSession(db,cookie);setRefresh(res,result.refresh,!!config.production);reply(200,{access:result.access,profile:result.profile});return;}
    if(extensionRoute){
     requireCondition(req.method==='POST', 'Use POST for extension requests.', 405);
     const data=await body(req);
@@ -126,7 +128,7 @@ export async function createGameServer(config:ServerConfig){
       else if(path===BRIDGE+'/web/record'&&req.method==='POST')result=await practice.record(me,data,'web');
       else if(path===BRIDGE+'/web/topic'&&req.method==='PATCH')result=await practice.edit(me,data.id,data.topic);
       else if(path===BRIDGE+'/web/pair'&&req.method==='POST'){
-        requireCondition(origin&&config.origins.includes(origin), 'Pair from the configured CodeVerse website.', 403);
+        requireCondition(origin&&allowedFrontend(origin), 'Pair from the configured CodeVerse website.', 403);
         limiter.take('bridge-pair:'+me,5);
         result=await practice.issue(who,data.challenge,data.extensionOrigin);
       }else throw new DomainError(404,'Unknown practice action.');
@@ -175,7 +177,7 @@ export async function createGameServer(config:ServerConfig){
  });
  const wss=new WebSocketServer({noServer:true,maxPayload:16384,perMessageDeflate:false,handleProtocols:protocols=>protocols.has('codeverse')?'codeverse':false});
  server.on('upgrade',async(req,socket,head)=>{const origin=req.headers.origin,protocols=String(req.headers['sec-websocket-protocol']??'').split(',').map(s=>s.trim()),raw=protocols.find(s=>s!=='codeverse')??'',ticket=tickets.get(digest(raw));tickets.delete(digest(raw));
-  if(req.url!=='/socket'||!origin||!config.origins.includes(origin)||!ticket||ticket.expires<now()||ticket.accessExpires<now()){socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');return;}
+  if(req.url!=='/socket'||!origin||!allowedFrontend(origin)||!ticket||ticket.expires<now()||ticket.accessExpires<now()){socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');return;}
   try{const active=(await db.query('SELECT 1 FROM sessions WHERE id=$1 AND user_id=$2 AND access_expires>now() AND refresh_expires>now()',[ticket.identity.sessionId,ticket.identity.userId])).rows.length;
   if(!active||closing||revokedSessions.has(ticket.identity.sessionId)){socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');return;}
   if(socket.destroyed)return;
