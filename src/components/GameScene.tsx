@@ -22,7 +22,9 @@ import type {ReactNode} from 'react';
 import {Canvas,useFrame,useThree} from '@react-three/fiber';
 import {Sparkles, useProgress} from '@react-three/drei';
 import {Vector3} from 'three';
-import {input,lookBy,mouseActions,movementInput,setSight} from '../game/input';
+import {togglePerformanceHud,useControls} from '../game/controlSettings';
+import {LiveMeter,useLiveMeter} from '../game/liveMeter';
+import {input,lookBy,mouseActions,movementInput,setSight,touch} from '../game/input';
 import {aimDirection} from '../game/combat/engine';
 import {cameraKick,canSight,sightBlend} from '../game/weapon-handling';
 import {haltMovement} from '../game/locomotion';
@@ -72,13 +74,29 @@ function gameplayBlocked(s: ReturnType<typeof useGame.getState>) {
 function FrameMonitor({scene}: {scene: string}) {
   const [monitor] = useState(() => new AdaptiveQuality());
   const active = useRef(false);
+  const live = useRef<LiveMeter | null>(null);
+  function resetLive() {
+    live.current?.reset();
+    if (useLiveMeter.getState().sample) useLiveMeter.setState({sample: null});
+  }
   const {gl} = useThree();
   useLayoutEffect(()=>{
     const previous=gl.info.autoReset;
     gl.info.autoReset=false;
-    document.addEventListener('visibilitychange', performanceCheck.pause);
+    const configure = () => {
+      resetLive();
+      live.current = useControls.getState().performanceHud ? new LiveMeter() : null;
+    };
+    configure();
+    const unsubscribe = useControls.subscribe((next, prev) => {
+      if (next.performanceHud !== prev.performanceHud) configure();
+    });
+    const hide = () => { resetLive(); performanceCheck.pause(); };
+    document.addEventListener('visibilitychange', hide);
     return ()=>{
-      document.removeEventListener('visibilitychange', performanceCheck.pause);
+      unsubscribe();
+      resetLive();
+      document.removeEventListener('visibilitychange', hide);
       performanceCheck.pause();
       gl.info.autoReset=previous;
       delete gl.domElement.dataset.graphics;
@@ -92,6 +110,7 @@ function FrameMonitor({scene}: {scene: string}) {
     if (document.hidden || useProgress.getState().active || gameplayBlocked(useGame.getState())) {
       if (active.current) {
         monitor.reset();
+        resetLive();
         performanceCheck.pause();
       }
       active.current = false;
@@ -99,6 +118,10 @@ function FrameMonitor({scene}: {scene: string}) {
     }
     active.current = true;
     const graphics = useGraphics.getState();
+    if (live.current) {
+      const sample = live.current.frame(dt, calls, triangles, graphics.quality, graphics.preference === 'auto');
+      if (sample) useLiveMeter.setState({sample});
+    }
     performanceCheck.frame(dt, graphics.quality, scene);
     const report = monitor.sample(dt, graphics.quality, graphics.preference==='auto');
     if (!report) return;
@@ -130,26 +153,37 @@ function Player(){
   useEffect(()=>{
     const canvas=gl.domElement;let lastX=0,lastY=0,active:number|null=null;
     const down=(e:PointerEvent)=>{
+      if (gameplayBlocked(useGame.getState())) return;
+      if (e.pointerType !== 'mouse') {
+        if (!touch.begin(e.pointerId, 'look', e.clientX, e.clientY)) return;
+        try { canvas.setPointerCapture(e.pointerId); }
+        catch { touch.end(e.pointerId, true); }
+        return;
+      }
       if(active!==null||e.button!==0&&e.button!==2)return;
       active=e.pointerId;lastX=e.clientX;lastY=e.clientY;
-      if(e.pointerType==='mouse')Object.assign(input,mouseActions(e.buttons,mode==='combat'));
-      else input.dragging=true;
+      Object.assign(input,mouseActions(e.buttons,mode==='combat'));
       canvas.setPointerCapture(e.pointerId);
     };
     const move=(e:PointerEvent)=>{
+      if (e.pointerType !== 'mouse') {
+        touch.move(e.pointerId, e.clientX, e.clientY, useCameraPreferences.getState().sensitivity, mode === 'combat');
+        return;
+      }
       if(active!==e.pointerId)return;
-      if(e.pointerType==='mouse')Object.assign(input,mouseActions(e.buttons,mode==='combat'));
+      Object.assign(input,mouseActions(e.buttons,mode==='combat'));
       if(input.dragging){
         lookBy(e.clientX-lastX,e.clientY-lastY,useCameraPreferences.getState().sensitivity,mode==='combat');
       }
       lastX=e.clientX;lastY=e.clientY;
     };
     const up=(e:PointerEvent)=>{
+      if (e.pointerType !== 'mouse') { touch.end(e.pointerId); return; }
       if(active!==e.pointerId)return;
       active=null;input.dragging=false;
-      if(e.pointerType==='mouse'){input.aim=false;input.fire=false;}
+      input.aim=false;input.fire=touch.held('fire');
     };
-    const cancel=()=>{active=null;input.dragging=false;input.aim=false;input.fire=false;};
+    const cancel=()=>{active=null;input.dragging=false;touch.reset();};
     const unsub=useGame.subscribe(s=>{if(s.panel||s.paused||s.activeChallenge||s.activePuzzle)cancel();});
     canvas.addEventListener('lostpointercapture',up);
     window.addEventListener('blur',cancel);
@@ -288,6 +322,11 @@ export function GameScene(){
           e.preventDefault();
           if (!e.repeat) s.setPanel(null);
         }
+        return;
+      }
+      if (e.code === 'KeyP' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !gameplayBlocked(s)) {
+        e.preventDefault();
+        togglePerformanceHud();
         return;
       }
       if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !gameplayBlocked(s)) {

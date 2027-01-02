@@ -1,3 +1,4 @@
+import {TouchInput} from './touch';
 let aiming=false,sighted=false;
 const aimListeners=new Set<()=>void>();
 export function subscribeAim(fn:()=>void) {
@@ -23,8 +24,10 @@ export const input = {
     aiming=value;
     for(const notify of aimListeners)notify();
   },
-  reset(){this.keys.clear();this.stick={x:0,z:0};this.jump=false;this.run=false;this.dragging=false;this.fire=false;this.crouch=false;this.slide=false;this.aim=false;setSight(false);this.aimBlend=0;},
+  reset(){this.keys.clear();touch.reset();this.dragging=false;setSight(false);this.aimBlend=0;},
 };
+
+export const touch = new TouchInput(input,lookBy);
 
 // The canvas and the captured fire thumb use identical angular units.
 export function lookBy(dx:number,dy:number,sensitivity:number,combat:boolean) {

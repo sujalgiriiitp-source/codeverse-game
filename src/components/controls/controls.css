@@ -1,0 +1,171 @@
+.setting-row.control-option{gap:10px;padding-block:14px}
+.control-option small{color:#bfced4;font-size:13px;line-height:1.35}
+.control-option button,.control-option input{min-height:44px;min-width:62px;flex-shrink:0}
+.control-option button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.control-option input{width:min(25vw,140px);accent-color:var(--accent);cursor:pointer}
+.live-meter{
+  font:600 12px/15px ui-monospace,monospace;letter-spacing:0;color:#e6f5fa;
+  padding:4px 9px;background:#071721ed;border-radius:6px;border-left:2px solid #bdf57d;
+  display:grid;grid-template-columns:auto 72px;column-gap:10px;pointer-events:none;
+  font-variant-numeric:tabular-nums;white-space:nowrap
+}
+.live-meter b{color:#caff93}
+.live-meter span{grid-column:1;text-transform:capitalize}
+.live-meter svg{width:72px;height:32px;grid-area:1/2/4/3;align-self:center;background:#17303a}
+@media(pointer:coarse),(max-width:800px),(max-height:550px) and (orientation:landscape){
+  /* One safe rectangle for the entire HUD. All child coordinates and control
+     sizes are relative to that rectangle, including after a rotation. */
+  .app .game-ui[data-left-handed]{
+    inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    container-type:size;
+    --pad:clamp(8px,2.6cqmin,18px);
+    --gap:clamp(4px,1.35cqmin,8px);
+    --key:clamp(44px,13cqmin,56px);
+    --stick:clamp(92px,28cqmin,128px);
+    --dock:calc(3 * var(--key) + 2 * var(--gap));
+    --move-x:var(--pad);--move-end:auto;--action-x:auto;--action-end:var(--pad)
+  }
+  .app .game-ui[data-left-handed=true]{
+    --move-x:auto;--move-end:var(--pad);--action-x:var(--pad);--action-end:auto
+  }
+  .game-ui .game-header{height:54px;padding:0 var(--pad);gap:5px}
+  .game-ui .game-header:has(.live-meter) .brand{display:none}
+  .game-ui .game-header .game-location{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .game-ui .game-header .hud-buttons{gap:2px;margin-left:auto}
+  .game-ui .game-header .hud-buttons .icon-button{width:44px;height:44px;color:#e2f5f4;border-radius:7px}
+  .game-ui .hud-buttons .icon-button:last-child{background:#0a232ded;border-color:#8cb1be}
+  .live-meter{font-size:11px;line-height:14px;padding:3px 6px;column-gap:6px}
+  .app .game-ui .touch-controls{display:block;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .game-ui .touch-controls :is(.joystick,.touch-actions button){opacity:var(--control-alpha);touch-action:none}
+  .touch-controls :is(.joystick,.touch-actions button)>*{pointer-events:none}
+  .app .game-ui .touch-controls .joystick{
+    width:var(--stick);height:var(--stick);bottom:calc(var(--pad) + 7px);
+    left:var(--move-x);right:var(--move-end);margin-inline:9px;background:#0b2436ad;
+    border-color:#bfeae1aa;box-shadow:inset 0 0 0 5px #152d3580,0 2px 10px #0004
+  }
+  .game-ui .joystick:after{inset:12%;border-color:#c4f6de80}
+  .game-ui .joystick .joystick-cross:before,.game-ui .joystick .joystick-cross:after{width:80%;left:10%;background:#beead852}
+  .game-ui .joystick .joystick-knob{width:39%;height:39%;background:#a2ccc6cc;border-color:#efffff}
+  .game-ui .joystick>span{
+    display:flex;align-items:center;gap:2px;bottom:calc(100% - 6px);font-size:10px;letter-spacing:1px;
+    background:#0d2330;color:#ecffff;padding:2px 7px;border-radius:7px
+  }
+  .game-ui .joystick[data-running=true]>span,.game-ui .joystick[data-running=true] .joystick-knob{
+    background:#c5ff80;color:#091e23
+  }
+  .app .game-ui .touch-controls .touch-actions{
+    grid-template-columns:repeat(3,var(--key));grid-auto-rows:var(--key);
+    gap:var(--gap);bottom:var(--pad);left:var(--action-x);right:var(--action-end)
+  }
+  .app .game-ui[data-left-handed=true] .touch-actions{direction:rtl}
+  .app .game-ui .touch-controls .touch-actions button{
+    width:100%;height:100%;min-width:44px;min-height:44px;gap:2px;padding:0;
+    font-size:10px;line-height:1.1;text-transform:uppercase;font-weight:700;letter-spacing:0;
+    border-radius:12px;color:#f4fcff;border:1px solid #90bec9;background:#0b222eee;direction:ltr
+  }
+  .game-ui .touch-controls .touch-actions button svg{width:20px;height:20px}
+  .app .game-ui .touch-controls .touch-actions .attack-action{background:#943f2d;border-color:#ffc598}
+  .app .game-ui .touch-controls .touch-actions .touch-interact{background:#365928;border-color:#d6ffa0}
+  .app .game-ui .touch-controls .combat-touch-actions .touch-interact{grid-column:1/-1;flex-direction:row;gap:7px}
+  .app .game-ui .touch-controls .touch-actions button:is(:active,[aria-pressed=true],[data-held=true]){
+    opacity:1;background:#d0ffa1;color:#071f25;border-color:white;box-shadow:inset 0 0 0 2px #294233
+  }
+  .app .game-ui[data-left-handed] .status-bar{
+    left:var(--move-x);right:var(--move-end);bottom:calc(var(--stick) + var(--pad) + 30px);
+    width:min(180px,100cqw - var(--dock) - 3 * var(--pad));background:#071921de;padding:5px 8px;border-radius:6px
+  }
+  .status-bar .vitals{min-width:0}
+  .status-bar .vitals strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+  .status-bar .vitals small{font-size:10px;color:white;margin-top:2px}
+  .app .game-ui[data-left-handed] .combat-console{
+    left:var(--move-x);right:var(--move-end);bottom:calc(var(--stick) + var(--pad) + 94px);
+    width:min(210px,100cqw - var(--dock) - 2 * var(--pad) - 6px);
+    transform:none;padding:4px;backdrop-filter:none;background:#081923ee
+  }
+  .game-ui .weapon-readout strong,.game-ui .weapon-readout span{font-size:10px}
+  .game-ui .weapon-rack{gap:2px;margin-top:4px}
+  .game-ui .combat-console .weapon-rack button{font-size:9px;min-height:44px;padding:0}
+  .app .game-ui[data-left-handed] .interact-prompt{
+    left:50%;bottom:calc(var(--stick) + var(--pad) + 194px);min-height:44px;max-width:88%;
+    /* Re-anchor immediately on rotation, without sliding across the stick. */
+    transition:none;transform:translateX(-50%);
+    padding:6px 10px;gap:6px;font-size:12px
+  }
+  .game-ui .interact-prompt kbd,.game-ui .desktop-controls,.game-ui .swipe-hint{display:none}
+  .app .game-ui[data-left-handed] .nav-mini{top:58px;right:var(--pad)}
+  .app .game-ui[data-left-handed] .objective-card{left:var(--pad);top:58px}
+  .app .game-ui[data-left-handed] .waypoint,.app .game-ui[data-left-handed] .nav-route{top:205px;max-width:88cqw}
+  .app .game-ui[data-left-handed] button.waypoint{min-height:44px}
+  .game-ui button:focus-visible,.control-option :focus-visible{outline:2px solid #edffb5;outline-offset:1px}
+  .app .modal-backdrop:has(.pause-panel,.control-option){
+    padding:max(5px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right))
+      max(5px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))
+  }
+  .app .dialog:has(.pause-panel,.control-option){max-height:100%}
+  .app .dialog:has(.pause-panel,.control-option) .dialog-header{min-height:46px}
+  .app .dialog:has(.pause-panel,.control-option) .icon-button{width:44px;height:44px}
+}
+@container (width < 465px){
+  .game-header .live-meter{grid-template-columns:auto 42px;column-gap:3px;font-size:10px;letter-spacing:-.25px;padding-inline:4px}
+  .game-header .live-meter svg{width:42px}
+}
+@container (width < 390px){
+  .game-header .live-meter{grid-template-columns:auto;column-gap:0;max-width:calc(100cqw - 2 * var(--pad) - 187px)}
+  .game-header .live-meter svg{display:none}
+}
+@container (width < 367px){
+  .game-header .live-meter{font-size:10px;letter-spacing:-.35px;padding-inline:3px}
+  .app .game-ui .game-header .hud-buttons{gap:0}
+}
+@container (orientation:portrait){
+  .app .game-ui[data-left-handed] .nav-mini{width:104px}
+  .app .game-ui[data-left-handed] .objective-card{width:min(300px,100cqw - 104px - 3 * var(--pad));max-height:140px}
+  .app .game-ui[data-left-handed] .nav-edge{top:270px;bottom:38%}
+  .app .game-ui[data-left-handed] .combat-buffs{top:258px}
+  .app.mode-learning .game-ui[data-left-handed] .interact-prompt{bottom:calc(var(--stick) + var(--pad) + 110px)}
+}
+@container (orientation:portrait) and (height < 735px){
+  .app .game-ui[data-left-handed] .nav-mini{width:83px}
+  .app .game-ui[data-left-handed] .waypoint,.app .game-ui[data-left-handed] .nav-route{top:180px}
+  .app .game-ui[data-left-handed] .nav-edge{top:244px;bottom:42%}
+  .app .game-ui[data-left-handed] .objective-card{max-height:116px;overflow:auto}
+  .app .game-ui[data-left-handed] .objective-card p,.game-ui .combat-buffs{display:none}
+  .app .game-ui[data-left-handed] .interact-prompt{
+    left:auto;right:var(--pad);transform:none;bottom:calc(4 * var(--key) + 4 * var(--gap) + var(--pad));
+    max-width:var(--dock);white-space:normal
+  }
+  .app .game-ui[data-left-handed=true] .interact-prompt{left:var(--pad);right:auto}
+  .app .game-ui .interact-prompt span{white-space:normal}
+}
+@container (orientation:landscape){
+  .app .game-ui .game-header{height:48px}
+  .app .game-ui[data-left-handed] .nav-mini{
+    left:var(--action-x);right:var(--action-end);top:51px;padding:2px;width:clamp(58px,100cqh - 3 * var(--key) - 2 * var(--gap) - var(--pad) - 85px,105px)
+  }
+  .app .game-ui .nav-mini :is(.nav-title,.nav-goal){font-size:10px;line-height:13px}
+  .app .game-ui[data-left-handed] .objective-card{top:51px;left:var(--move-x);right:var(--move-end);width:28%;padding:6px 9px}
+  .game-ui .objective-card h3{font-size:14px;margin:0}
+  .game-ui .objective-card p,.game-ui .objective-card .tiny-label,.game-ui .combat-buffs{display:none}
+  .app .game-ui[data-left-handed] .waypoint,.app .game-ui[data-left-handed] .nav-route{
+    top:51px;max-width:35cqw;font-size:11px;letter-spacing:0
+  }
+  .app .game-ui[data-left-handed] .nav-edge{inset:116px 34% 40%}
+  .app .game-ui .touch-controls .combat-touch-actions{grid-template-columns:repeat(4,var(--key))}
+  .app .game-ui .touch-controls .combat-touch-actions .touch-interact{grid-column:1/3;grid-row:3}
+  .app .game-ui .touch-controls .combat-touch-actions .attack-action{grid-column:4;grid-row:2/4}
+  .app .game-ui[data-left-handed] .status-bar{bottom:var(--pad);width:min(25cqw,160px)}
+  .app .game-ui .touch-controls .joystick{bottom:calc(var(--pad) + 65px)}
+  .app .game-ui[data-left-handed] .combat-console{
+    left:50%;right:auto;bottom:var(--pad);transform:translateX(-50%);width:clamp(146px,28cqw,218px)
+  }
+  .app .game-ui[data-left-handed] .interact-prompt{bottom:calc(var(--pad) + 104px);max-width:28cqw}
+}
+@container (orientation:landscape) and (width < 660px){
+  .app .game-ui[data-left-handed] :is(.combat-console,.interact-prompt){left:46%}
+  .app .game-ui[data-left-handed=true] :is(.combat-console,.interact-prompt){left:54%}
+  .game-ui .interact-prompt span{white-space:normal}
+}
+@container (orientation:landscape) and (height < 350px){
+  .game-ui .objective-card h3{font-size:12px}
+  .app .game-ui[data-left-handed] .nav-edge{top:113px;bottom:50%}
+}

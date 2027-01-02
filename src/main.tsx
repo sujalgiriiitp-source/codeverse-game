@@ -6,3 +6,4 @@ import './expedition.css';
 import './components/learning/teach-back.css';
 import './components/learning/ranks.css';
 import './components/dispatch/dispatch.css';
+import './components/controls/controls.css';

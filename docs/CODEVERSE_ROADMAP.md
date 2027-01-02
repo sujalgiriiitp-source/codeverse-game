@@ -123,6 +123,14 @@ Tap the minimap or press M to open the current zone. Pin a numbered place or cho
 
 The north-up SVG reads existing mission targets, scene positions, lab offsets and room snapshots. It samples at most 8 times per second on Low and about 15 on Ultra, with a slower refresh in the dialog. No network messages or extra WebGL passes are required. A visit lasts one run and requires range, height and line of sight. Campaign clears, device cards, due dates and available account lab records remain separate. Opening a lesson at a landmark still uses the normal collection checks. Competitive maps use server-supplied contacts and active terminals only.
 
+### Feature 16 · mobile controls and live performance
+
+Drag the stick to move, push past the rim to sprint or hold Sprint. Swipe the world to look. Drag Fire to track targets with the firing thumb. A separate look finger takes priority while both are down. Jump also triggers traversal at suitable cover. Interact uses the same nearby target as E. Study here remains available at a reachable pinned concept. Pause → Settings lets you switch hands, adjust touch opacity and toggle the performance HUD. Preferences stay on this browser.
+
+Press P during play to toggle the HUD. It starts off. Each update covers at least a third of a second of active play. FPS is frame count divided by elapsed time. Frame time is the mean interval in milliseconds. Draws and triangles cover the last completed renderer frame. The graph, where space allows, shows up to 24 samples with a dashed 33.3 ms reference. The live display clears across menus, loading and visibility changes. Use the separate one-minute check for sustained measurements.
+
+Before phone sign-off, test both hands and orientations with screen cutouts, move and aim while firing, interrupt play with a system gesture, reopen a pinned lesson and confirm inputs are released. Compare warm runs with the HUD enabled and disabled on physical devices.
+
 ## 2. Build a mission that teaches through play
 
 **First slice – Restore the city dispatch network.** Reuse Database Breach, JOIN Tower and Index Recovery. In the first 60 seconds, teach movement, a single ping and interacting with a broken dispatch kiosk. Show two residents with the same name. A wrong identifier misroutes a visible delivery drone. A correct identifier powers the gate. Keep attempts reversible, with no loss of learning credit for a teammate's error.

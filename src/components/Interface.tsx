@@ -3,15 +3,17 @@ import {dispatchStation} from '../game/learning/dispatch';
 import {useField} from './learning/field';
 import {canVisit,inField} from '../game/curriculum/visit';
 import {useLearning} from '../network/learning-state';
-import {useCameraPreferences} from '../game/camera';
+import {useControls} from '../game/controlSettings';
+import {secondaryTap,TouchControls} from './controls/TouchControls';
+import {ControlSettings,Instruments} from './controls/Instruments';
 import {ChampionshipObjective} from './championships/ChampionshipUI';
 import {AdventureObjective,CameraControls} from './adventure/AdventureUI';
 import {useAdventure} from '../network/adventure-state';
 import {ARENA_TERMINALS} from '../game/arena/map';
 import {useArenaView} from '../network/arena-ui';
-import {lazy,Suspense,useEffect,useRef,useState,useSyncExternalStore} from 'react';
+import {lazy,Suspense,useEffect,useState} from 'react';
 import type {ComponentType,ReactNode} from 'react';
-import {LayoutGrid,ArrowLeft,ArrowRight,ArrowUp,BookOpen,Check,ChevronRight,Code2,Compass,Cpu,Crosshair,Database,Flag,HeartPulse,HelpCircle,Hexagon,KeyRound,Layers,Lock,Package,Pause,Play,RotateCcw,Settings,Shield,Sparkles,Volume2,VolumeX,Zap} from 'lucide-react';
+import {LayoutGrid,ArrowLeft,ArrowRight,ArrowUp,BookOpen,Check,ChevronRight,Code2,Compass,Cpu,Crosshair,Database,Flag,HeartPulse,HelpCircle,Hexagon,Layers,Lock,Package,Pause,Play,RotateCcw,Settings,Shield,Sparkles,Volume2,VolumeX,Zap} from 'lucide-react';
 import {useGame} from '../game/store';
 import type {GameMode,Panel} from '../game/store';
 import type {Difficulty} from '../game/combat/types';
@@ -27,7 +29,7 @@ import {HubActions,NetworkObjective} from './multiplayer/MultiplayerUI';
 import {onlineBridge} from '../network/bridge';
 import {canRecharge} from '../game/store';
 import {waypoint,bearing} from '../game/waypoint';
-import {input,lookBy,subscribeAim,readAim} from '../game/input';
+import {input} from '../game/input';
 import {sitesFor,WORLDS,type WorldId} from '../game/universe/worlds';
 import {universeXP} from '../game/universe/progress';
 import {UniverseObjective,universeProximity} from './universe/UniverseUI';
@@ -105,7 +107,9 @@ export function GameHUD(){
   const pin=useField(state=>state.target);
   const tracked=pin&&inField(s,!!online.room,pin)?pin:null;
   const goal=tracked?[...tracked.landmark.position] as [number,number,number]:!online.room&&!s.adventureSession?waypoint(s):null;
-  return <div className="game-ui">
+  const leftHanded = useControls(c => c.leftHanded);
+  const meter = useControls(c => c.performanceHud);
+  return <div className="game-ui" onPointerUp={secondaryTap} data-left-handed={leftHanded}>
     {tracked&&goal?<button className="waypoint card-waypoint" onClick={()=>{
       input.reset();
       useField.setState(f=>({request:f.request+1}));
@@ -126,7 +130,7 @@ export function GameHUD(){
       <ArrowUp size={17} style={{transform:`rotate(${bearing(s.position,goal,input.yaw)}deg)`}}/>
       {Math.ceil(distanceXZ(s.position,goal))} m
     </div>}
-    <header className="game-header"><Brand/><div className="game-location"><span className="live-dot"/> {nexus?'NEXUS SOCIAL HUB':online.snapshot?.arena?'ALGOARENA':WORLDS[s.world].name.toUpperCase()} <small>{online.room?'ONLINE':'SOLO'} · {nexus?'SOCIAL CAMPUS':online.snapshot?.arena?'BATTLE ROYALE':s.adventureSession?'ADVENTURE':s.mode==='combat'?'COMBAT OPERATIONS':'LEARNING WORLD'}</small></div><div className="hud-buttons"><button className="icon-button" aria-label="Game hub" onClick={()=>s.setPanel('hub')}><LayoutGrid size={18}/></button><button className="icon-button" aria-label="Open field guide" onClick={()=>s.setPanel('guide')}><BookOpen size={19}/></button><button className="icon-button" aria-label="Open inventory" onClick={()=>s.setPanel('inventory')}><Package size={19}/>{count>0&&<b>{count}</b>}</button><button className="icon-button" aria-label="Pause game" onClick={()=>s.setPaused(true)}><Pause size={19}/></button></div></header>
+    <header className="game-header"><Brand/>{meter ? <Instruments/> : <div className="game-location"><span className="live-dot"/> {nexus?'NEXUS SOCIAL HUB':online.snapshot?.arena?'ALGOARENA':WORLDS[s.world].name.toUpperCase()} <small>{online.room?'ONLINE':'SOLO'} · {nexus?'SOCIAL CAMPUS':online.snapshot?.arena?'BATTLE ROYALE':s.adventureSession?'ADVENTURE':s.mode==='combat'?'COMBAT OPERATIONS':'LEARNING WORLD'}</small></div>}<div className="hud-buttons"><button className="icon-button" aria-label="Game hub" onClick={()=>s.setPanel('hub')}><LayoutGrid size={18}/></button><button className="icon-button" aria-label="Open field guide" onClick={()=>s.setPanel('guide')}><BookOpen size={19}/></button><button className="icon-button" aria-label="Open inventory" onClick={()=>s.setPanel('inventory')}><Package size={19}/>{count>0&&<b>{count}</b>}</button><button className="icon-button" aria-label="Pause game" onClick={()=>s.setPaused(true)}><Pause size={19}/></button></div></header>
     {online.snapshot?.championship?.mode==='coding'?<ChampionshipObjective/>:s.adventureSession?<AdventureObjective/>:online.room?<NetworkObjective/>:s.world!=='dbms'?<UniverseObjective/>:s.mode==='combat'?<CombatMissionCard/>:<section className="objective-card"><div className="tiny-label">CURRENT OBJECTIVE <span>{s.solved.length} / 3</span></div><h3>{next?next.objective:'Reach the extraction beacon'}</h3><p>{next?(next.id==='primary'?'Move with WASD or the stick. Ping the terminal, then tap Interact or press E.':next.id==='index'?'Go west to the garden. Restore fast record lookups.':'Go northeast to the tower. Reconnect the tables.'):'All signals restored. Head north to finish your expedition.'}</p><div className="objective-progress">{CHALLENGES.map(c=><i key={c.id} className={s.solved.includes(c.id)?'done':''}/>)}</div></section>}
     <Suspense fallback={s.panel==='map' ? <Dialog title="Loading field map" onClose={()=>s.setPanel(null)}>
       <div className="panel-content" role="status">Loading field map…</div></Dialog> : null}>
@@ -141,82 +145,6 @@ export function GameHUD(){
     <div className="desktop-controls"><span><Kbd>W</Kbd><Kbd>A</Kbd><Kbd>S</Kbd><Kbd>D</Kbd> MOVE</span><span><Kbd>SHIFT</Kbd> RUN · C CROUCH · X SLIDE</span><span><Kbd>SPACE</Kbd> JUMP / CLIMB</span><span>{s.mode==='combat'?'RIGHT DRAG · LOOK / LEFT CLICK · ATTACK / R · RELOAD / Q · EMP':'DRAG TO LOOK · SCROLL TO ZOOM'}</span></div>
     {s.mode==='combat'&&<CombatConsole/>}{!s.panel&&!s.activeChallenge&&!s.activePuzzle&&!s.paused&&(s.mode==='learning'||s.combat.player.status==='alive')&&<TouchControls/>}
   </div>;
-}
-
-function TouchControls(){
-  const mode=useGame(s=>s.mode);
-  const aiming=useSyncExternalStore(subscribeAim,readAim,readAim);
-  const trigger=useRef({id:-1,x:0,y:0});
-  function releaseTrigger(e:React.PointerEvent<HTMLButtonElement>){
-    if(trigger.current.id!==e.pointerId)return;
-    trigger.current.id=-1;
-    input.fire=false;
-  }
-  const knob=useRef<HTMLDivElement>(null);
-  const stickPointer=useRef<number|null>(null),runPointer=useRef<number|null>(null);
-  useEffect(()=>{
-    const clear=()=>{
-      trigger.current.id=-1;
-      stickPointer.current=runPointer.current=null;
-      if(knob.current)knob.current.style.transform='';
-      input.stick={x:0,z:0};input.run=false;input.fire=false;input.aim=false;
-    };
-    window.addEventListener('blur',clear);
-    return()=>{window.removeEventListener('blur',clear);clear();};
-  },[]);
-  function update(e:React.PointerEvent<HTMLDivElement>){
-    if(stickPointer.current!==e.pointerId)return;
-    const rect=e.currentTarget.getBoundingClientRect();
-    const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2;
-    const radius=Math.min(37,rect.width*.34);
-    const scale=Math.max(radius,Math.hypot(x,y));
-    input.stick={x:x/scale,z:y/scale};
-    if(knob.current)knob.current.style.transform=`translate(${input.stick.x*radius}px,${input.stick.z*radius}px)`;
-  }
-  function release(e:React.PointerEvent){
-    if(stickPointer.current!==e.pointerId)return;
-    stickPointer.current=null;
-    if(knob.current)knob.current.style.transform='';
-    input.stick={x:0,z:0};
-  }
-  function stopRun(e:React.PointerEvent){
-    if(runPointer.current!==e.pointerId)return;
-    runPointer.current=null;input.run=false;
-  }
-  return <div className="touch-controls">
-    <div className="joystick" role="application" aria-label="Movement joystick"
-      onPointerDown={e=>{
-        if(stickPointer.current!==null)return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        stickPointer.current=e.pointerId;update(e);
-      }}
-      onPointerMove={update} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>
-      <div className="joystick-cross"/><div className="joystick-knob" ref={knob}/><span>MOVE</span>
-    </div>
-    <span className="swipe-hint">SWIPE THE WORLD TO LOOK</span><div className={`touch-actions ${mode==='combat'?'combat-touch-actions':''}`}><button aria-label="Toggle crouch" onClick={()=>{input.crouch=!input.crouch;}}>CROUCH</button><button aria-label="Slide while sprinting" onPointerDown={()=>{input.slide=true;}}>SLIDE</button><button aria-label="Toggle aim camera" aria-pressed={aiming} onClick={()=>{input.aim=!input.aim;}}>AIM</button>{mode==='combat'&&<button className="attack-action" aria-label="Hold to attack" aria-description="Drag while firing to track a target"
-      onPointerDown={e=>{
-        if(trigger.current.id!==-1)return;
-        e.preventDefault();
-        e.currentTarget.setPointerCapture(e.pointerId);
-        const t=trigger.current;
-        t.id=e.pointerId;t.x=e.clientX;t.y=e.clientY;
-        input.fire=true;
-      }}
-      onPointerMove={e=>{
-        const t=trigger.current;
-        if(t.id!==e.pointerId||!input.fire)return;
-        lookBy(e.clientX-t.x,e.clientY-t.y,useCameraPreferences.getState().sensitivity,true);
-        t.x=e.clientX;t.y=e.clientY;
-      }}
-      onPointerUp={releaseTrigger} onPointerCancel={releaseTrigger} onLostPointerCapture={releaseTrigger}>
-      <Crosshair size={23}/>FIRE</button>}
-    <button aria-label="Hold to run" style={{touchAction:'none'}} onPointerDown={e=>{
-      if(runPointer.current!==null)return;
-      e.currentTarget.setPointerCapture(e.pointerId);runPointer.current=e.pointerId;input.run=true;
-    }} onPointerUp={stopRun} onPointerCancel={stopRun} onLostPointerCapture={stopRun}>
-      <Zap size={20}/>RUN
-    </button>
-    <button aria-label="Jump" aria-description="Face low cover to vault or climb" onClick={e=>{if(e.detail===0)input.jump=true;}} onPointerDown={()=>{input.jump=true;}}><ArrowUp size={21}/>JUMP</button><button className="touch-interact" aria-label="Interact with nearest object" onClick={()=>useGame.getState().interact()}><KeyRound size={22}/>INTERACT</button>{mode==='combat'&&<><button aria-label="Reload weapon" onClick={()=>useGame.getState().reload()}><Package size={20}/>RELOAD</button><button aria-label="Use EMP ability" onClick={()=>useGame.getState().special()}><Zap size={20}/>EMP</button><button aria-label="Use shield ability" onClick={()=>useGame.getState().defense()}><Shield size={20}/>SHIELD</button></>}</div></div>;
 }
 
 export function ChallengeDialog(){
@@ -241,10 +169,10 @@ export function PanelDialog(){
     </div></>}
     {panel==='inventory'&&<><p>Loot is collected in the world. Use gear here or from your quick slots.</p>{s.mode==='combat'&&<div className="weapon-rack inventory-weapons" aria-label="Inventory weapons">{(Object.keys(WEAPONS) as WeaponId[]).map(w=><button key={w} disabled={!s.combat.player.owned.includes(w)} onClick={()=>s.equip(w)} className={s.combat.player.weapon===w?'equipped':''}>{WEAPONS[w].name}</button>)}</div>}<div className="inventory-grid">{(Object.keys(ITEM_INFO) as ItemKind[]).filter(k=>s.mode==='combat'||['shield','health','boost','hint'].includes(k)).map(k=><div className="inventory-item" key={k}><span style={{color:ITEM_INFO[k].color}}><ItemIcon kind={k} size={30}/><b>×{s.inventory[k]}</b></span><h3>{ITEM_INFO[k].name}</h3><p>{ITEM_INFO[k].description}</p><button className="secondary-button" disabled={!s.inventory[k]} onClick={()=>s.useItem(k)}>Use item <ArrowRight size={15}/></button></div>)}</div><p className="fine-print">{s.mode==='combat'?'Weapon pickups equip without being consumed. Ammo packs add to reserve; use Revive Tokens while knocked.':'Learning World remains a peaceful expedition. Med kits are kept when health is full.'}</p></>}
     {panel==='guide'&&<><div className="guide-intro"><NexIcon/><p>I’m Nex. I connect the city’s places with the concepts behind them. My guidance in this alpha is scripted and works offline after the game loads.</p></div><div className="guide-missions">{concepts.map((c,i)=><article key={c.id}><span style={{color:c.color}}>0{i+1}</span><div><h3>{c.title} {s.solved.includes(c.id)&&<Check size={15}/>}</h3><p>{s.solved.includes(c.id)?c.explanation:c.id==='primary'?'Start at the gate north of the landing zone. Inspect the table and find the column that uniquely identifies a citizen.':c.id==='index'?'Head west to the garden. Help the drone choose an efficient record lookup.':c.id==='normalization'?'The optional vault is west of northern extraction. Remove an update anomaly for temporary protection.': 'Head to the tall tower in the northeast. Match Students and Marks using their shared ID.'}</p></div></article>)}</div><div className="guide-footer"><BookOpen size={17}/><p>Find glowing purple hint cards around the city. Use one inside a terminal for a deeper explanation.</p></div><div className="asset-credit">Character adapted from Cesium Man © Cesium, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Original explorer materials; source logo omitted. World and UI are original.</div></>}
-    {panel==='settings'&&<><p>Keep your expedition comfortable.</p><CameraControls/>{s.mode==='combat'&&<div className="setting-row"><div><strong>Combat difficulty</strong><small>Choose before launching. Easy gives more reaction time.</small></div><select aria-label="Combat difficulty" value={s.difficulty} disabled={s.screen!=='lobby'} onChange={e=>s.setDifficulty(e.target.value as Difficulty)}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></div>}<GraphicsControl playing={s.screen==='playing'}/><div className="setting-row"><div><strong>Interaction sounds</strong><small>Short tones for pickups and completed missions.</small></div><button className="secondary-button" onClick={s.toggleMute}>{s.muted?<VolumeX size={16}/>:<Volume2 size={16}/>} {s.muted?'Off':'On'}</button></div><div className="setting-row"><div><strong>Local progress</strong><small>Missions and gear save on this browser. No account needed.</small></div><Check size={20}/></div></>}
+    {panel==='settings'&&<><p>Keep your expedition comfortable.</p><ControlSettings/><CameraControls/>{s.mode==='combat'&&<div className="setting-row"><div><strong>Combat difficulty</strong><small>Choose before launching. Easy gives more reaction time.</small></div><select aria-label="Combat difficulty" value={s.difficulty} disabled={s.screen!=='lobby'} onChange={e=>s.setDifficulty(e.target.value as Difficulty)}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></div>}<GraphicsControl playing={s.screen==='playing'}/><div className="setting-row"><div><strong>Interaction sounds</strong><small>Short tones for pickups and completed missions.</small></div><button className="secondary-button" onClick={s.toggleMute}>{s.muted?<VolumeX size={16}/>:<Volume2 size={16}/>} {s.muted?'Off':'On'}</button></div><div className="setting-row"><div><strong>Local progress</strong><small>Missions and gear save on this browser. No account needed.</small></div><Check size={20}/></div></>}
     {panel==='progress'&&<><p>Each restored signal turns exploration into understanding.</p><div className="progress-overview"><strong>{s.solved.length}<span>/ {concepts.length}</span></strong><div><h3>DBMS concepts connected</h3><p>{s.solved.length*250+s.collected.length*10+(s.mode==='combat'?s.combatCompleted*600:0)} XP earned in this expedition</p></div></div><div className="guide-missions">{concepts.map((c,i)=><article key={c.id}><span>{s.solved.includes(c.id)?<Check size={24}/>:<Lock size={21}/>}</span><div><h3>0{i+1} / {c.title}</h3><p>{s.solved.includes(c.id)?c.explanation:'Explore DBMS City to restore this signal.'}</p></div></article>)}</div></>}
     {panel==='future'&&<><p>The first expedition is single-player. These dimensions are planned for later releases.</p><div className="future-grid"><article><Code2 size={25}/><h3>DSA Forest</h3><p>Algorithms, structures and real coding challenges.</p></article><article><Cpu size={25}/><h3>OS Station</h3><p>Explore scheduling, memory and synchronization.</p></article><article><Hexagon size={25}/><h3>AlgoArena</h3><p>Real multiplayer, squads and competitive learning.</p></article></div><p className="fine-print">AlgoArena has no live players or matchmaking yet. Combat Operations uses local enemy AI and works without an online AI service.</p><button className="primary-button" onClick={()=>{s.setPanel(null);if(s.screen==='lobby')s.start(false,s.mode);}}>Explore DBMS City <ArrowRight size={17}/></button></>}
-    {panel==='help'&&<div className="briefing-layout"><div><MiniMap large/><div className="map-legend"><span><i/> You</span><span><i/> Mission terminal</span><span><i/> Extraction</span></div></div><div><p>{s.mode==='combat'?'Collect the blaster near spawn. Decode Primary Key and defend its terminal. Decode JOIN and defeat tower defenders. Solve Index, use a Speed Boost, then escape north. Normalization is an optional protection reward. The whole city is open for exploration.':'Begin at the landing zone in the south. Pick up gear, unlock the Primary Key Gate, then restore the garden and tower. Return to the northern extraction beacon after all three missions.'}</p><p>Face low cover and press Space or tap Jump to vault a rail or climb a ledge. Stand up and release aim first.</p><div className="control-list"><div><span>Move</span><span><Kbd>W</Kbd><Kbd>A</Kbd><Kbd>S</Kbd><Kbd>D</Kbd> / Arrow keys</span></div><div><span>Run / Jump</span><span><Kbd>SHIFT</Kbd> / <Kbd>SPACE</Kbd></span></div><div><span>Camera</span><span>{s.mode==='combat'?'Right drag · Scroll to zoom':'Drag mouse · Scroll to zoom'}</span></div>{s.mode==='combat'&&<><div><span>Attack / Reload</span><span>Left click / <Kbd>R</Kbd></span></div><div><span>EMP / Shield</span><span><Kbd>Q</Kbd> / <Kbd>F</Kbd></span></div><div><span>Weapon slots</span><span><Kbd>1</Kbd><Kbd>2</Kbd><Kbd>3</Kbd></span></div></>}<div><span>Interact</span><span><Kbd>E</Kbd> / Onscreen prompt</span></div><div><span>Inventory / Nex</span><span><Kbd>I</Kbd> / <Kbd>N</Kbd></span></div><div><span>Field map</span><Kbd>M</Kbd></div><div><span>Pause / Back</span><Kbd>ESC</Kbd></div></div><div className="mobile-note"><Compass size={18}/><p>On mobile, use the left joystick to move, swipe the world to look, and tap the action buttons. Landscape gives you more room.</p></div>{s.screen==='lobby'&&<button className="primary-button" onClick={()=>s.start(false,s.mode)}>Enter DBMS City <ArrowRight size={17}/></button>}</div></div>}
+    {panel==='help'&&<div className="briefing-layout"><div><MiniMap large/><div className="map-legend"><span><i/> You</span><span><i/> Mission terminal</span><span><i/> Extraction</span></div></div><div><p>{s.mode==='combat'?'Collect the blaster near spawn. Decode Primary Key and defend its terminal. Decode JOIN and defeat tower defenders. Solve Index, use a Speed Boost, then escape north. Normalization is an optional protection reward. The whole city is open for exploration.':'Begin at the landing zone in the south. Pick up gear, unlock the Primary Key Gate, then restore the garden and tower. Return to the northern extraction beacon after all three missions.'}</p><p>Face low cover and press Space or tap Jump to vault a rail or climb a ledge. Stand up and release aim first.</p><div className="control-list"><div><span>Move</span><span><Kbd>W</Kbd><Kbd>A</Kbd><Kbd>S</Kbd><Kbd>D</Kbd> / Arrow keys</span></div><div><span>Run / Jump</span><span><Kbd>SHIFT</Kbd> / <Kbd>SPACE</Kbd></span></div><div><span>Camera</span><span>{s.mode==='combat'?'Right drag · Scroll to zoom':'Drag mouse · Scroll to zoom'}</span></div>{s.mode==='combat'&&<><div><span>Attack / Reload</span><span>Left click / <Kbd>R</Kbd></span></div><div><span>EMP / Shield</span><span><Kbd>Q</Kbd> / <Kbd>F</Kbd></span></div><div><span>Weapon slots</span><span><Kbd>1</Kbd><Kbd>2</Kbd><Kbd>3</Kbd></span></div></>}<div><span>Interact</span><span><Kbd>E</Kbd> / Onscreen prompt</span></div><div><span>Inventory / Nex</span><span><Kbd>I</Kbd> / <Kbd>N</Kbd></span></div><div><span>Field map</span><Kbd>M</Kbd></div><div><span>Pause / Back</span><Kbd>ESC</Kbd></div></div><div className="mobile-note"><Compass size={18}/><p>On mobile, drag the stick beyond its rim to sprint. Swipe the world or drag Fire to look. In Settings, switch hands, adjust opacity or turn on the performance HUD (P).</p></div>{s.screen==='lobby'&&<button className="primary-button" onClick={()=>s.start(false,s.mode)}>Enter DBMS City <ArrowRight size={17}/></button>}</div></div>}
   </div></Dialog>;
 }
 
