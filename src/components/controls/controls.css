@@ -3,7 +3,10 @@
 .control-option button,.control-option input{min-height:44px;min-width:62px;flex-shrink:0}
 .control-option button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
 .control-option input{width:min(25vw,140px);accent-color:var(--accent);cursor:pointer}
+/* Keep text and graph repaints in a small layer. Stable dimensions keep
+   changing digit counts from laying out the rest of the game header. */
 .live-meter{
+  contain:strict;will-change:transform;transform:translateZ(0);width:280px;height:53px;
   font:600 12px/15px ui-monospace,monospace;letter-spacing:0;color:#e6f5fa;
   padding:4px 9px;background:#071721ed;border-radius:6px;border-left:2px solid #bdf57d;
   display:grid;grid-template-columns:auto 72px;column-gap:10px;pointer-events:none;
@@ -34,7 +37,7 @@
   .game-ui .game-header .hud-buttons{gap:2px;margin-left:auto}
   .game-ui .game-header .hud-buttons .icon-button{width:44px;height:44px;color:#e2f5f4;border-radius:7px}
   .game-ui .hud-buttons .icon-button:last-child{background:#0a232ded;border-color:#8cb1be}
-  .live-meter{font-size:11px;line-height:14px;padding:3px 6px;column-gap:6px}
+  .live-meter{width:256px;height:48px;font-size:11px;line-height:14px;padding:3px 6px;column-gap:6px}
   .app .game-ui .touch-controls{display:block;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   .game-ui .touch-controls :is(.joystick,.touch-actions button){opacity:var(--control-alpha);touch-action:none}
   .touch-controls :is(.joystick,.touch-actions button)>*{pointer-events:none}
@@ -106,15 +109,16 @@
   .app .dialog:has(.pause-panel,.control-option) .icon-button{width:44px;height:44px}
 }
 @container (width < 465px){
-  .game-header .live-meter{grid-template-columns:auto 42px;column-gap:3px;font-size:10px;letter-spacing:-.25px;padding-inline:4px}
+  .game-header .live-meter{width:min(192px,100cqw - 2 * var(--pad) - 187px);grid-template-columns:auto 42px;column-gap:3px;font-size:10px;letter-spacing:-.25px;padding-inline:4px}
   .game-header .live-meter svg{width:42px}
 }
 @container (width < 390px){
-  .game-header .live-meter{grid-template-columns:auto;column-gap:0;max-width:calc(100cqw - 2 * var(--pad) - 187px)}
+  .game-header .live-meter{width:min(158px,100cqw - 2 * var(--pad) - 187px);grid-template-columns:auto;column-gap:0}
   .game-header .live-meter svg{display:none}
 }
 @container (width < 367px){
   .game-header .live-meter{font-size:10px;letter-spacing:-.35px;padding-inline:3px}
+  .game-header .live-meter span{font-size:9px;letter-spacing:-.55px}
   .app .game-ui .game-header .hud-buttons{gap:0}
 }
 @container (orientation:portrait){
