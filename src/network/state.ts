@@ -16,18 +16,19 @@ interface MPState {
  refreshSocial:()=>Promise<void>;refreshRooms:()=>Promise<void>;signIn:(username:string,password:string,signup:boolean)=>Promise<void>;logout:()=>Promise<void>;request:<T=unknown>(path:string,payload?:unknown,method?:string)=>Promise<T>;
 }
 function savedEndpoint(){try{return typeof localStorage!=='undefined'?localStorage.getItem('codeverse-realtime-origin')??'':'';}catch{return '';}}
+let socialEpoch=0;
 const configured=(import.meta as ImportMeta&{env?:Record<string,string|boolean>}).env?.VITE_REALTIME_URL;
 export const useMultiplayer=create<MPState>((set,get)=>({panel:null,endpoint:typeof configured==='string'?configured:savedEndpoint(),status:'offline',profile:null,error:'',notice:'',party:null,room:null,snapshot:null,revision:0,socialRevision:0,chat:[],pings:[],muted:[],rooms:[],arenaCatalog:[],bootstrap:null,codeResult:null,studyWorld:null,
  open:panel=>set({panel,error:''}),setError:error=>set({error}),setEndpoint:endpoint=>{realtime.setEndpoint(endpoint);set({endpoint:realtime.endpoint});try{localStorage.setItem('codeverse-realtime-origin',realtime.endpoint);}catch{}},
  request:async<T,>(path:string,payload?:unknown,method?:string)=>{try{return await realtime.api<T>(path,payload,method);}catch(e){set({error:e instanceof Error?e.message:'Request failed.'});throw e;}},
- refreshSocial:async()=>{if(!get().profile)return;const result=await get().request<{party:PartyInfo|null}>('/api/party');set({party:result.party});},
+ refreshSocial:async()=>{const id=get().profile?.id,epoch=++socialEpoch;if(!id)return;const result=await get().request<{party:PartyInfo|null}>('/api/party');if(epoch===socialEpoch&&get().profile?.id===id)set({party:result.party});},
  refreshRooms:async()=>{if(!get().profile)return;set({rooms:await get().request<RoomInfo[]>('/api/rooms')});},
  signIn:async(username,password,signup)=>{const current=get();if(!realtime.endpoint){if(!current.endpoint)throw Error('Set the backend address. The public Phase 3 game is offline until a backend is connected.');realtime.setEndpoint(current.endpoint);}const result=await current.request<{access:string;profile:PlayerProfile}>(signup?'/api/register':'/api/login',{username,password});set({profile:result.profile,error:''});await realtime.connect(result.access);},
  logout:async()=>{try{await get().request('/api/logout',{});}finally{realtime.disconnect();set({profile:null,party:null,room:null,snapshot:null,chat:[],bootstrap:null});}},
 }));
 realtime.on((type,payload)=>{const s=useMultiplayer.getState();
  if(type==='arenaCatalog')useMultiplayer.setState({arenaCatalog:payload as ArenaChallenge[]});
- if(type==='status')useMultiplayer.setState({status:payload as LinkStatus,...(payload==='signed-out'?{profile:null}:{})});
+ if(type==='status')useMultiplayer.setState({status:payload as LinkStatus,...(payload==='signed-out'?{profile:null,bootstrap:null,party:null}:{})});
  if(type==='error')useMultiplayer.setState({error:(payload as {message:string}).message});
  if(type==='notice')useMultiplayer.setState({notice:String(payload)});
  if(type==='bootstrap'){const b=payload as Bootstrap;useMultiplayer.setState({profile:b.profile,bootstrap:b});}

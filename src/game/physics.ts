@@ -4,7 +4,7 @@ import {intersects, PLAYER_RADIUS, supportUnder} from './collision';
 import {stepTraversal, type Traversal} from './traversal';
 export {intersects, PLAYER_RADIUS};
 // Optional signed centiradians. Presentation only, never used to authorize hits.
-export interface Body {pitch?:number;traversal?:Traversal;position:V3;velocityX?:number;velocityZ?:number;velocityY:number;grounded:boolean;heading:number;moving:boolean;running:boolean;aiming?:boolean;crouched?:boolean;sliding?:boolean;slideLeft?:number;slideCooldown?:number;slideX?:number;slideZ?:number}
+export interface Body {dropFloor?:number;pitch?:number;traversal?:Traversal;position:V3;velocityX?:number;velocityZ?:number;velocityY:number;grounded:boolean;heading:number;moving:boolean;running:boolean;aiming?:boolean;crouched?:boolean;sliding?:boolean;slideLeft?:number;slideCooldown?:number;slideX?:number;slideZ?:number}
 export interface MoveInput {pitch?:number;x:number;z:number;yaw:number;run:boolean;jump:boolean;boost:boolean;aim?:boolean;crouch?:boolean;slide?:boolean}
 export function spawnBody(position:V3,heading=Math.PI):Body {
   return {position:[...position],velocityY:0,grounded:true,heading,moving:false,running:false};
@@ -13,6 +13,20 @@ export function spawnBody(position:V3,heading=Math.PI):Body {
 export function stepBody(body:Body,input:MoveInput,dt:number,colliders:Collider[],surface:(x:number,z:number)=>number=()=>0,mode:MovementMode='free'):Body {
   const b={...body,position:[...body.position] as V3};
   const delta=Math.min(Math.max(dt,0),0.1);
+  // Only an authorized spawn sets dropFloor. The approach stays inside the
+  // reserved column even if a jump, slide or stale stick input arrives.
+  if(b.dropFloor!==undefined){
+    const remaining=b.position[1]-b.dropFloor;
+    b.velocityY=Math.max(b.velocityY-20*delta,-Math.min(10,2+remaining*2));
+    b.position[1]+=b.velocityY*delta;
+    if(b.position[1]<=b.dropFloor){
+      b.position[1]=b.dropFloor;
+      b.velocityY=0;
+      b.grounded=true;
+      delete b.dropFloor;
+    }
+    return b;
+  }
   if((b.traversal||input.jump)&&stepTraversal(b,input,delta,colliders,surface,mode))return b;
   if(mode==='armed'&&input.pitch!==undefined)b.pitch=input.pitch;
   const support=supportUnder(body,colliders);

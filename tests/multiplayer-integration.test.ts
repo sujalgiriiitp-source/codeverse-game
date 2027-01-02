@@ -137,3 +137,90 @@ test('real HTTP and two independent WebSocket sessions exercise multiplayer boun
  if(game.rooms.get(coop?.id)?.mission.status==='complete')console.log('Protocol acceptance evidence: independent NetAlice and NetBob accounts, HTTP authentication, real TCP WebSockets, shared snapshots/chat, input-driven travel, server projectiles, cooperative roles, timed revival and reconnect. Not two rendered human/browser sessions.');
  }finally{for(const client of [a,b,c,d])client.ws?.terminate();await delay(80);await game.close();await rm(dir,{recursive:true,force:true});}
 });
+
+test('classroom · real private squad, synchronized drop and server-earned banner',{timeout:60000},async t=>{
+ let now=Date.now();
+ const game=await createGameServer({dataDir:'memory://',origins:[ORIGIN],now:()=>now});
+ await new Promise<void>(r=>game.server.listen(0,'127.0.0.1',r));
+ const base='http://127.0.0.1:'+(game.server.address() as {port:number}).port;
+ const a=new RealClient(base),b=new RealClient(base),c=new RealClient(base);
+ const party=async(client:RealClient)=>(await client.api('/api/party')).party;
+ const destination={world:'dbms',mode:'learning',landmark:'primary'};
+ let revision='',code='';
+ try{
+  await a.register('StudyHost');await b.register('StudyPartner');await c.register('StudyGuest');
+  await t.test('expired or replaced codes fail and host-only invites respect capacity',async()=>{
+   await a.api('/api/party/create',{capacity:2,privacy:'private'});
+   const first=await a.api('/api/party/code',{});
+   await b.api('/api/party/enter',{code:'short'},400);
+   now=first.expires;
+   await b.api('/api/party/enter',{code:first.code},404);
+   now=Date.now();
+   code=(await a.api('/api/party/code',{})).code;
+   await b.api('/api/party/enter',{code:first.code},404);
+   await b.api('/api/party/enter',{code:' '+code.toLowerCase()+' '});
+   assert.equal((await party(b)).invite,undefined);
+   await b.api('/api/party/code',{},403);
+   await b.api('/api/party/enter',{code},409);
+   await c.api('/api/party/enter',{code},409);
+   assert.equal((await party(a)).members.length,2);
+  });
+  await t.test('only host publishes a valid target, changing it invalidates prior consent',async()=>{
+   await b.api('/api/party/plan',destination,403);
+   await a.api('/api/party/plan',{...destination,landmark:'array'},400);
+   const old=await a.api('/api/party/plan',{...destination,landmark:'join'});
+   await b.api('/api/party/ready',{ready:true,revision:old.revision});
+   const result=await a.api('/api/party/plan',{...destination,position:[0,999,0]});
+   revision=result.revision;
+   assert.equal(result.position,undefined);
+   assert.ok((await party(b)).members.every((m:{ready:boolean})=>!m.ready));
+   await b.api('/api/party/ready',{ready:true,revision:old.revision},409);
+   await a.api('/api/party/ready',{ready:true,revision});
+   await a.api('/api/party/drop',{revision},403);
+   await b.api('/api/party/ready',{ready:true,revision});
+   await b.api('/api/party/drop',{revision},403);
+   await a.api('/api/party/drop',{revision:old.revision},409);
+   await a.api('/api/party/matchmake',{world:'dsa'},409);
+  });
+  await t.test('both authenticated clients descend together, land apart and cannot relaunch',async()=>{
+   const room=await a.api('/api/party/drop',{revision,world:'os',landmark:'array'});
+   assert.equal(room.world,'dbms');
+   const one=await a.wait('roomJoined'),two=await b.wait('roomJoined');
+   assert.equal(one.id,two.id);assert.equal(one.arrival.landmark,'primary');
+   assert.equal(one.arrival.position[1],18);
+   assert.notDeepEqual(one.arrival.position,two.arrival.position);
+   await a.api('/api/party/drop',{revision},403);
+   const snapshot=await a.wait('snapshot',s=>s.players.length===2&&s.players.every((p:any)=>p.body.grounded));
+   for(const player of snapshot.players)assert.ok(distance(player.body.position,missionById('primary').position)<4);
+   assert.equal(game.rooms.size,1);
+  });
+  await t.test('server ignores forged progress and credits just one concurrent claim after a real solution',async()=>{
+   const claim={badge:'First Light',count:50};
+   await a.api('/api/mastery-pass',claim,403);
+   await a.api('/api/mastery-pass',{badge:'Unlisted'},400);
+   a.send('learnDBMS',{topic:'primary',answer:2});
+   await a.wait('learnDBMS',r=>r.correct);
+   const xp=(await a.api('/api/me')).profile.xp;
+   const attempts=await Promise.all([1,2].map(()=>fetch(base+'/api/mastery-pass',{method:'POST',
+    headers:{Origin:ORIGIN,'Content-Type':'application/json',Authorization:'Bearer '+a.access},body:JSON.stringify(claim)})));
+   assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409]);
+   assert.deepEqual(await a.api('/api/mastery-pass'),{count:1,claimed:['First Light']});
+   assert.equal((await a.api('/api/me')).profile.xp,xp);
+   assert.deepEqual(await b.api('/api/mastery-pass'),{count:0,claimed:[]});
+   assert.equal((await party(b)).members.find((m:{id:string})=>m.id===a.profile.id).banner,'First Light');
+  });
+  await t.test('host departure promotes the remaining member and revokes goal and code',async()=>{
+   await a.api('/api/rooms/leave',{});await b.api('/api/rooms/leave',{});
+   await a.api('/api/party/leave',{});
+   const remaining=await party(b);
+   assert.equal(remaining.leader,b.profile.id);
+   assert.equal(remaining.plan,undefined);assert.equal(remaining.invite,undefined);
+   await c.api('/api/party/enter',{code},404);
+   await b.api('/api/party/leave',{});
+   assert.equal(await party(b),null);
+  });
+ }finally{
+  for(const client of [a,b,c])client.ws?.terminate();
+  await delay(80);await game.close();
+ }
+});

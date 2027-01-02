@@ -1,3 +1,5 @@
+import {Classroom,checkLaunch} from './classroom';
+import {DROP_HEIGHT} from '../src/game/lobby/drop';
 import {previewGate,privateHeaders} from './preview-access';
 import {servePreview} from './preview-files';
 import {readRanks} from './learning/ranks';
@@ -47,7 +49,7 @@ export async function createGameServer(config:ServerConfig){
  let closing=false;const disconnectedUsers=new Map<string,number>(),revokedSessions=new Map<string,number>();
  const tickets=new Map<string,{identity:Identity;expires:number;accessExpires:number}>(),social=new Social(db,id=>peers.has(id)),now=config.now??Date.now;
  // Rooms are bounded process instances. A process restart closes ephemeral encounters, not account progress.
- await db.transaction(async tx=>{await tx.query("UPDATE arena_matches SET status='cancelled',ended_at=now(),result=jsonb_build_object('reason','Server restarted; no placement awarded') WHERE status IN ('waiting','active')");await tx.query("UPDATE adventure_runs SET status='suspended' WHERE status='active'");await tx.query('DELETE FROM room_members');await tx.query("UPDATE game_rooms SET status='closed' WHERE status<>'closed'");});
+ await db.transaction(async tx=>{await tx.query("UPDATE arena_matches SET status='cancelled',ended_at=now(),result=jsonb_build_object('reason','Server restarted; no placement awarded') WHERE status IN ('waiting','active')");await tx.query("UPDATE adventure_runs SET status='suspended' WHERE status='active'");await tx.query('DELETE FROM room_members');await tx.query('UPDATE party_members SET ready=false');await tx.query("UPDATE game_rooms SET status='closed' WHERE status<>'closed'");});
  const send=(peer:Peer,type:string,payload:unknown)=>{if(peer.ws.readyState===WebSocket.OPEN&&peer.ws.bufferedAmount<512000)peer.ws.send(JSON.stringify({type,payload}));};
  const sendTo=(id:string,type:string,payload:unknown)=>{const peer=peers.get(id);if(peer)send(peer,type,payload);};
  const activeRoom=(id:string)=>{const peer=peers.get(id),room=rooms.get(peer?.room??'');return peer?.ws.readyState===WebSocket.OPEN&&room?.players.get(id)?.disconnectedAt===null?room:undefined;};
@@ -68,7 +70,8 @@ export async function createGameServer(config:ServerConfig){
   const next=[...room.players.values()].find(p=>p.disconnectedAt===null)??[...room.players.values()][0];
   room.info.owner=next.profile.id;await db.query('UPDATE game_rooms SET owner=$1 WHERE id=$2',[next.profile.id,room.info.id]);room.emit('notice',`${next.profile.username} is now room owner.`);
  }
- async function joinRoom(id:string,roomId:string,code?:string){requireCondition(uuid(roomId),'Invalid room ID.');const peer=peers.get(id);requireCondition(peer,'Connect to the realtime server first.',409);const runtime=rooms.get(roomId);requireCondition(runtime,'Room is no longer running.',404);if(runtime instanceof ChampionshipRoom)requireCondition(runtime.allowed.has(id),'Only the registered tournament roster may enter.',403);if(runtime instanceof ArenaSimulation)requireCondition(runtime.assignments.has(id),'Use arena matchmaking with a complete party.',403);if(runtime instanceof AdventureRoom&&runtime.adventure?.status==='active')requireCondition(runtime.adventure.roster.some(p=>p.id===id),'The adventure roster is already assigned. Join a waiting mission.',409);
+ const staging=new Set<string>();
+ async function joinRoom(id:string,roomId:string,code?:string){requireCondition(uuid(roomId)&&!staging.has(roomId),'Invalid room ID.');const peer=peers.get(id);requireCondition(peer,'Connect to the realtime server first.',409);const runtime=rooms.get(roomId);requireCondition(runtime,'Room is no longer running.',404);if(runtime instanceof ChampionshipRoom)requireCondition(runtime.allowed.has(id),'Only the registered tournament roster may enter.',403);if(runtime instanceof ArenaSimulation)requireCondition(runtime.assignments.has(id),'Use arena matchmaking with a complete party.',403);if(runtime instanceof AdventureRoom&&runtime.adventure?.status==='active')requireCondition(runtime.adventure.roster.some(p=>p.id===id),'The adventure roster is already assigned. Join a waiting mission.',409);
   if(peer.room===roomId){const p=runtime.player(id);p.disconnectedAt=null;send(peer,'roomJoined',runtime.info);return;}
   requireCondition(!peer.room,'Leave your current room first.',409);
   await db.transaction(async tx=>{const row=(await tx.query('SELECT * FROM game_rooms WHERE id=$1 FOR UPDATE',[roomId])).rows[0];requireCondition(row&&row.status!=='closed','Room unavailable.',404);
@@ -81,7 +84,7 @@ export async function createGameServer(config:ServerConfig){
    }
   });await runtime.add(await profile(db,id));peer.room=roomId;send(peer,'roomJoined',{...runtime.info,inviteCode:runtime.info.inviteCode});if(runtime instanceof ArenaSimulation)send(peer,'arenaCatalog',runtime.catalog());send(peer,'bootstrap',await bootstrap(id));send(peer,'chatHistory',await chatHistory(id,roomId));roomBroadcast(roomId,'notice','A real player joined your instance.');
  }
- async function createRoom(me:string,value:Record<string,unknown>,activity?:RoomInfo['activity']){requireCondition(rooms.size<100,'Server room limit reached. Try later.',503);requireCondition(typeof value.name==='string'&&value.name.trim().length>=3&&value.name.length<=40,'Room name must be 3–40 characters.');
+ async function createRoom(me:string,value:Record<string,unknown>,activity?:RoomInfo['activity'],stage=false){requireCondition(rooms.size<100,'Server room limit reached. Try later.',503);requireCondition(typeof value.name==='string'&&value.name.trim().length>=3&&value.name.length<=40,'Room name must be 3–40 characters.');
   const world=String(value.world),mode=String(value.mode),privacy=String(value.privacy),capacity=Number(value.capacity),topic=String(value.topic??'general');requireCondition(Object.hasOwn(WORLDS,world)&&['learning','combat','coop','practice','adventure'].includes(mode)&&['public','private','friends','squad'].includes(privacy)&&[1,2,3,4].includes(capacity),'Invalid room settings.');requireCondition(topic==='general'||(world==='dbms'?['sql','primary','join','index','normalization'].includes(topic):SITES.some(s=>s.world===world&&s.id===topic)),'Unknown subject community.');requireCondition(mode!=='coop'||world==='dbms'&&capacity>=2,'Database Restoration needs DBMS City and at least two slots.');
   requireCondition((await db.query("SELECT count(*) AS n FROM game_rooms WHERE owner=$1 AND status<>'closed'",[me])).rows[0].n as number<2,'Close or leave an existing room before creating another.',409);
   const party=await social.party(me);if(privacy==='squad')requireCondition(party&&party.leader===me,'The squad leader creates squad rooms.',403);
@@ -93,7 +96,42 @@ export async function createGameServer(config:ServerConfig){
    const peer=peers.get(user);
    if(peer?.room===id)send(peer,'rescue',view);
   };
+  if(stage)staging.add(id);
   rooms.set(id,runtime);return info;
+ }
+ const classroom = new Classroom(db,now);
+ async function launchDrop(me:string,revision:unknown){
+  const {party,plan,place,slots}=checkLaunch(await social.party(me),me,revision);
+  const connected=(id:string)=>peers.get(id)?.ws.readyState===WebSocket.OPEN&&!peers.get(id)?.room;
+  requireCondition(party.members.every(m=>connected(m.id)),'Everyone must be connected and outside a room.',409);
+  const room=await createRoom(me,{name:place.name.slice(0,40),world:plan.world,mode:plan.mode,
+   capacity:party.members.length,privacy:'squad'},undefined,true);
+  const runtime=rooms.get(room.id)!;
+  try{
+   for(const [i,m] of party.members.entries()){
+    const player=await runtime.add(await profile(db,m.id));
+    const [x,y,z]=slots[i];
+    player.body.position=[x,y+DROP_HEIGHT,z];
+    player.body.grounded=false;
+    player.body.dropFloor=y;
+    player.combat.player.position=[...player.body.position];
+   }
+   await classroom.reserve(me,party,room,connected);
+  }catch(error){
+   rooms.delete(room.id);
+   await db.query('DELETE FROM game_rooms WHERE id=$1',[room.id]);
+   throw error;
+  }finally{staging.delete(room.id);}
+  room.count=party.members.length;
+  for(const m of party.members){
+   const peer=peers.get(m.id),player=runtime.player(m.id);
+   if(!peer){player.disconnectedAt=now();continue;}
+   peer.room=room.id;
+   send(peer,'roomJoined',{...room,arrival:{landmark:plan.landmark,position:player.body.position}});
+   void bootstrap(m.id).then(data=>{if(peer.room===room.id)send(peer,'bootstrap',data);}).catch(()=>{});
+  }
+  noticeSocial();
+  return room;
  }
  let nexusQueue:Promise<unknown>=Promise.resolve();
  function enterNexus(me:string){
@@ -213,19 +251,36 @@ export async function createGameServer(config:ServerConfig){
     limiter.take('study-accept:'+me,12);
     await studyInvites.accept(me,data.id,room=>joinRoom(me,room.id,room.inviteCode));
    }
+   else if(path==='/api/mastery-pass' && req.method==='GET')result=await classroom.pass(me);
+   else if(path==='/api/mastery-pass' && req.method==='POST'){
+    requireCondition(typeof data.badge==='string','Choose a banner.');
+    result=await classroom.pass(me,data.badge);
+    for(const member of (await social.party(me))?.members??[])sendTo(member.id,'socialChanged',{});
+    sendTo(me,'bootstrap',await bootstrap(me));
+   }
+   else if(path==='/api/party/code' && req.method==='POST'){
+    limiter.take('squad-code:'+me,10);result=await classroom.issue(me);noticeSocial();
+   }
+   else if(path==='/api/party/enter' && req.method==='POST'){
+    limiter.take('squad-entry:'+me,10);await classroom.enter(me,data.code);noticeSocial();
+   }
+   else if(path==='/api/party/plan' && req.method==='POST'){
+    result=await classroom.plan(me,data);noticeSocial();
+   }
+   else if(path==='/api/party/drop' && req.method==='POST')result=await launchDrop(me,data.revision);
    else if(path==='/api/party'&&req.method==='GET')result={party:await social.party(me),invitations:await social.invitations(me),publicParties:await social.publicParties(me)};
    else if(path==='/api/party/create'&&req.method==='POST'){result=await social.createParty(me,Number(data.capacity),String(data.privacy),String(data.world??'dbms'),String(data.topic??'general'));noticeSocial();}
    else if(path==='/api/party/invite'&&req.method==='POST'){await social.invite(me,String(data.target));noticeSocial();}
    else if(path==='/api/party/accept'&&req.method==='POST'){result=await social.acceptInvite(me,String(data.id));noticeSocial();}
    else if(path==='/api/party/join'&&req.method==='POST'){result=await social.joinPublicParty(me,String(data.id));noticeSocial();}
    else if(path==='/api/party/leave'&&req.method==='POST'){await social.leaveParty(me);noticeSocial();}
-   else if(path==='/api/party/ready'&&req.method==='POST'){requireCondition(typeof data.ready==='boolean','Invalid ready state.');await social.readyParty(me,data.ready);noticeSocial();}
+   else if(path==='/api/party/ready'&&req.method==='POST'){requireCondition(typeof data.ready==='boolean','Invalid ready state.');await classroom.ready(me,data.ready,data.revision);noticeSocial();}
    else if(path==='/api/rooms'&&req.method==='GET'){const rows=(await db.query("SELECT r.*,(SELECT count(*) FROM room_members m WHERE m.room_id=r.id) AS count FROM game_rooms r WHERE r.status<>'closed' ORDER BY created_at DESC LIMIT 100")).rows,party=await social.party(me);result=[] as RoomInfo[];
     for(const row of rows){const runtime=rooms.get(String(row.id));if(runtime?.info.activity==='nexus')continue;const own=row.owner===me,allowed=own||row.privacy==='public'||row.privacy==='friends'&&await friends(db,me,String(row.owner))||row.privacy==='squad'&&party?.id===row.party_id;if(allowed&&!await blocked(db,me,String(row.owner)))(result as RoomInfo[]).push({...roomFromRow(row,Number(row.count),own),activity:runtime?.info.activity});}}
    else if(path==='/api/rooms/create'&&req.method==='POST'){result=await createRoom(me,data);noticeSocial();}
    else if(path==='/api/rooms/join'&&req.method==='POST'){await joinRoom(me,String(data.id),typeof data.code==='string'?data.code:undefined);}
    else if(path==='/api/rooms/code'&&req.method==='POST'){requireCondition(typeof data.code==='string'&&data.code.length<=12,'Invalid invite code.');const row=(await db.query('SELECT id FROM game_rooms WHERE invite_code=$1 AND status<>\'closed\'',[data.code.toUpperCase()])).rows[0];requireCondition(row,'Room code not found.',404);await joinRoom(me,String(row.id),data.code.toUpperCase());}
-   else if(path==='/api/party/matchmake'&&req.method==='POST'){const party=await social.party(me);requireCondition(party&&party.leader===me&&party.members.every(p=>p.ready&&peers.has(p.id)),'All squad members must be online and ready; only the leader starts.',403);requireCondition(party.members.every(p=>!peers.get(p.id)?.room),'All teammates must leave their current rooms first.',409);const room=await createRoom(me,{...data,capacity:party.capacity,privacy:'squad'});for(const p of party.members)await joinRoom(p.id,room.id);result=room;}
+   else if(path==='/api/party/matchmake'&&req.method==='POST'){const party=await social.party(me);requireCondition(!party?.plan,'Launch the selected squad drop or clear it in the classroom.',409);requireCondition(party&&party.leader===me&&party.members.every(p=>p.ready&&peers.has(p.id)),'All squad members must be online and ready; only the leader starts.',403);requireCondition(party.members.every(p=>!peers.get(p.id)?.room),'All teammates must leave their current rooms first.',409);const room=await createRoom(me,{...data,capacity:party.capacity,privacy:'squad'});for(const p of party.members)await joinRoom(p.id,room.id);result=room;}
    else if(path==='/api/rooms/leave'&&req.method==='POST'){await roomLeave(me);}
    else if(path==='/api/reports'&&req.method==='POST'){
     limiter.take('reports:'+me,5);requireCondition(uuid(data.target)&&typeof data.reason==='string'&&data.reason.length>=3&&data.reason.length<=500,'Choose a player and give a 3–500 character reason.');
@@ -272,7 +327,7 @@ export async function createGameServer(config:ServerConfig){
    ws.on('close',()=>{if(closing||peers.get(peer.identity.userId)!==peer)return;void roomLeave(peer.identity.userId,true).catch(()=>{}).finally(()=>{if(peers.get(peer.identity.userId)!==peer)return;peers.delete(peer.identity.userId);disconnectedUsers.set(peer.identity.userId,now());noticeSocial();});});
   });}catch{if(!socket.destroyed)socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');}
  });
- let maintenance=false,lastTick=performance.now(),simulationDebt=0,snapshotDebt=0;const interval=setInterval(()=>{const current=performance.now(),elapsed=Math.min(.15,Math.max(0,(current-lastTick)/1000));lastTick=current;simulationDebt+=elapsed;snapshotDebt+=elapsed;while(simulationDebt>=.05){for(const room of rooms.values())room.tick();simulationDebt-=.05;}if(snapshotDebt>=.1){snapshotDebt%=.1;for(const peer of peers.values()){const room=rooms.get(peer.room??'');if(room?.players.has(peer.identity.userId))send(peer,'snapshot',room.snapshot(peer.identity.userId));}}
+ let maintenance=false,lastTick=performance.now(),simulationDebt=0,snapshotDebt=0;const interval=setInterval(()=>{const current=performance.now(),elapsed=Math.min(.15,Math.max(0,(current-lastTick)/1000));lastTick=current;simulationDebt+=elapsed;snapshotDebt+=elapsed;while(simulationDebt>=.05){for(const room of rooms.values())if(!staging.has(room.info.id))room.tick();simulationDebt-=.05;}if(snapshotDebt>=.1){snapshotDebt%=.1;for(const peer of peers.values()){const room=rooms.get(peer.room??'');if(room?.players.has(peer.identity.userId))send(peer,'snapshot',room.snapshot(peer.identity.userId));}}
   if(!maintenance){maintenance=true;void(async()=>{for(const room of rooms.values()){const prior=room.mission.status;await room.checkCompletion();if(prior!=='complete'&&room.mission.status==='complete'){for(const peer of peers.values())if(peer.room===room.info.id)send(peer,'bootstrap',await bootstrap(peer.identity.userId));noticeSocial();}for(const [id,p] of room.players){if(p.disconnectedAt!==null&&now()-p.disconnectedAt>(config.reconnectGraceMs??30000)){if(room instanceof ArenaSimulation)room.depart(id,false);await room.persist(id);room.players.delete(id);await db.query('DELETE FROM room_members WHERE user_id=$1',[id]);await electOwner(room,id);room.reassignMissingRoles();room.emit('notice',room instanceof AdventureRoom?`${p.profile.username} disconnected. Adventure checkpoint saved; reform the squad before retrying.`:`${p.profile.username} disconnected; unfinished roles were reassigned.`);}else if(room.dirty.has(id)&&Math.floor(room.time*20)%100===0)await room.persist(id);}}
    await championships.tick();
    for(const [id,at] of disconnectedUsers)if(!peers.has(id)&&now()-at>(config.reconnectGraceMs??30000)){await social.leaveParty(id);disconnectedUsers.delete(id);noticeSocial();}

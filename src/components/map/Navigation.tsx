@@ -171,7 +171,7 @@ function Navigation() {
   const zone = useMultiplayer(s => nexusRoom(s.room) ? 'nexus' : s.room?.mode === 'arena' || s.snapshot?.arena ? 'arena' : world);
   const survey = useSurvey(zone, open);
   const {map, reading, states} = survey;
-  const [selected, setSelected] = useState<string>();
+  const [selected, setSelected] = useState<string|undefined>(()=>useGame.getState().arrival);
   const current = map.places.find(p => p.id === selected);
   const nav = current && direction(reading.position, current.position, reading.yaw);
   const goal = reading.objective && direction(reading.position, reading.objective, reading.yaw);

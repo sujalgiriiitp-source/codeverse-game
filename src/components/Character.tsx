@@ -73,6 +73,7 @@ export function Character({body,lobby=false,avatar:avatarId='explorer',network,n
     }
     return {object,...avatarPlacement(object)};
   },[gltf.scene,tint]);
+  const fins=useRef<Group>(null);
   const shadow=useRef<Mesh>(null);
   const group=useRef<Group>(null),machine=useRef(new CharacterMachine()),lastTint=useRef('');
   const stride=useMemo(()=>!lobby&&gltf.animations[0]?createStride(avatar.object,gltf.animations[0]):null,
@@ -127,7 +128,15 @@ export function Character({body,lobby=false,avatar:avatarId='explorer',network,n
     }
     else if(b){
       group.current.position.set(...b.position);
-      if(shadow.current)shadow.current.visible=!b.traversal;
+      if(shadow.current)shadow.current.visible=!b.traversal&&b.dropFloor===undefined;
+      if(fins.current){
+        fins.current.visible=b.dropFloor!==undefined;
+        if(b.dropFloor!==undefined){
+          const extension=Math.min(1,Math.max(0,(b.position[1]-b.dropFloor)/2.4));
+          fins.current.scale.x=extension;
+          fins.current.rotation.x=-.15*extension;
+        }
+      }
       // Simulation and remote interpolation already turn by the shortest arc.
       group.current.rotation.set(pose.lean,b.heading,pose.roll,'YXZ');
       group.current.position.y-=pose.lower;
@@ -175,6 +184,16 @@ export function Character({body,lobby=false,avatar:avatarId='explorer',network,n
       <boxGeometry args={[.024,.38,.04]}/><meshBasicMaterial color="#68deed"/>
     </mesh>)}
     <mesh position={[0,1.37,-.28]}><boxGeometry args={[.23,.035,.025]}/><meshBasicMaterial color="#d7ff7f"/></mesh>
+    {!lobby&&<group ref={fins} visible={false} position={[0,1.42,-.25]}>
+      {[-1,1].map(side=><group key={side} rotation={[0,side*.32,side*.34]}>
+        <mesh position={[side*.43,0,0]}><boxGeometry args={[.72,.058,.29]}/>
+          <meshStandardMaterial color="#356576" metalness={.48} roughness={.33}/></mesh>
+        <mesh position={[side*.43,.02,-.14]}><boxGeometry args={[.72,.042,.038]}/>
+          <meshBasicMaterial color="#bcec65"/></mesh>
+        <mesh position={[side*.76,.07,0]}><boxGeometry args={[.04,.18,.32]}/>
+          <meshStandardMaterial color="#76dceb"/></mesh>
+      </group>)}
+    </group>}
     {weapon&&<primitive object={weapon.root} dispose={null}/>}
   </group>;
 }

@@ -1,3 +1,4 @@
+import {Classroom} from './lobby/Classroom';
 import {DispatchMission} from './dispatch/DispatchMission';
 import {dispatchStation} from '../game/learning/dispatch';
 import {useField} from './learning/field';
@@ -8,12 +9,10 @@ import {secondaryTap,TouchControls} from './controls/TouchControls';
 import {ControlSettings,Instruments} from './controls/Instruments';
 import {ChampionshipObjective} from './championships/ChampionshipUI';
 import {AdventureObjective,CameraControls} from './adventure/AdventureUI';
-import {useAdventure} from '../network/adventure-state';
 import {ARENA_TERMINALS} from '../game/arena/map';
-import {useArenaView} from '../network/arena-ui';
 import {lazy,Suspense,useEffect,useState} from 'react';
 import type {ComponentType,ReactNode} from 'react';
-import {LayoutGrid,ArrowLeft,ArrowRight,ArrowUp,BookOpen,Check,ChevronRight,Code2,Compass,Cpu,Crosshair,Database,Flag,HeartPulse,HelpCircle,Hexagon,Layers,Lock,Package,Pause,Play,RotateCcw,Settings,Shield,Sparkles,Volume2,VolumeX,Zap} from 'lucide-react';
+import {LayoutGrid,ArrowLeft,ArrowRight,ArrowUp,BookOpen,Check,ChevronRight,Code2,Compass,Cpu,Crosshair,Flag,HeartPulse,Hexagon,Lock,Package,Pause,Play,RotateCcw,Settings,Shield,Sparkles,Volume2,VolumeX,Zap} from 'lucide-react';
 import {useGame} from '../game/store';
 import type {GameMode,Panel} from '../game/store';
 import type {Difficulty} from '../game/combat/types';
@@ -30,7 +29,7 @@ import {onlineBridge} from '../network/bridge';
 import {canRecharge} from '../game/store';
 import {waypoint,bearing} from '../game/waypoint';
 import {input} from '../game/input';
-import {sitesFor,WORLDS,type WorldId} from '../game/universe/worlds';
+import {WORLDS} from '../game/universe/worlds';
 import {universeXP} from '../game/universe/progress';
 import {UniverseObjective,universeProximity} from './universe/UniverseUI';
 
@@ -53,24 +52,7 @@ function ItemIcon({kind,size=20}:{kind:ItemKind;size?:number}){return kind==='bl
 function NexIcon(){return <div className="nex-icon"><Hexagon size={38} strokeWidth={1.25}/><span>••</span></div>;}
 function Kbd({children}:{children:ReactNode}){return <kbd>{children}</kbd>;}
 
-export function Lobby(){
-  const world=useGame(s=>s.world),universe=useGame(s=>s.universe),selectWorld=useGame(s=>s.selectWorld),w=WORLDS[world];
-  const topicCount=sitesFor(world).filter(site=>universe.puzzles[site.id]?.done).length;
-  const mode=useGame(s=>s.mode),setMode=useGame(s=>s.setMode);
-  const start=useGame(s=>s.start),hasSave=useGame(s=>s.hasSave),setPanel=useGame(s=>s.setPanel),muted=useGame(s=>s.muted),toggleMute=useGame(s=>s.toggleMute);
-  return <div className="lobby-ui">
-    <header className="lobby-header"><Brand/><nav aria-label="Main navigation"><button className="nav-active" onClick={()=>setPanel('hub')}>GAME HUB</button><button onClick={()=>setPanel('progress')}>PROGRESS</button><button onClick={()=>setPanel('guide')}>FIELD GUIDE <span className="new-dot"/></button></nav><div className="header-right"><button className="online-entry" onClick={()=>useMultiplayer.getState().open('rooms')}>PLAY ONLINE</button><button className="icon-button" aria-label="Settings" onClick={()=>setPanel('settings')}><Settings size={19}/></button><div className="profile">EX</div></div></header>
-    <main className="lobby-main">
-      <section className="hero-copy"><div className="eyebrow"><span/> EXPEDITION 0{world==='dbms'?1:world==='dsa'?2:3} · {w.name.toUpperCase()}</div><h1>{world==='dbms'?'THE CITY':world==='dsa'?'THE FOREST':'THE STATION'} IS<br/>YOUR <span>CLASSROOM.</span></h1><p>Drop into a living world of computer science.<br className="desktop-break"/> Explore. Manipulate. Understand. Level up.</p>
-        <div className="mode-switch"><button onClick={()=>useAdventure.setState({board:true})}><Compass size={19}/><span>STORY ADVENTURE<small>Explore · Restore · Survive</small></span><ArrowRight size={14}/></button><button aria-pressed={mode==='learning'} className={mode==='learning'?'mode-active':''} onClick={()=>setMode('learning')}><Compass size={19}/><span>LEARNING WORLD<small>Explore at your own pace</small></span><Check size={16}/></button><button aria-pressed={mode==='combat'} className={mode==='combat'?'mode-active':''} onClick={()=>setMode('combat')}><Crosshair size={19}/><span>COMBAT OPERATIONS<small>Learn. Equip. Defend.</small></span><Check size={16}/></button><button onClick={()=>useArenaView.setState({lobby:true})}><Hexagon size={19}/><span>ALGOARENA<small>Real PvP · Contested knowledge</small></span><ArrowRight size={14}/></button></div>
-        <div className="mission-count"><span className="stacked-icon"><Layers size={17}/></span><div><strong>{world==='dbms'?'Three signals. One connected city.':`${sitesFor(world).length} interactive learning locations.`}</strong><small>{w.subtitle}</small></div></div>
-      </section>
-      <aside className="brief-card"><div className="card-label"><span>YOUR NEXT DESTINATION</span><span>{world==='dbms'?'01':world==='dsa'?'02':'03'} / 03</span></div><div className="city-graphic"><div className="graphic-grid"/>{[42,65,38,88,55,106,48].map((h,i)=><i key={i} style={{height:h,left:`${7+i*13}%`,opacity:.5+i*.06}}/>)}<span className="graphic-pin">{world==='dbms'?<Database size={24}/>:world==='dsa'?<Code2 size={24}/>:<Cpu size={24}/>}</span><div className="graphic-coordinates">SECTOR 0{world==='dbms'?1:world==='dsa'?2:3} <span>{w.name.toUpperCase()}</span></div></div><div className="brief-content"><span className="tiny-label">EXPLORATION MAP</span><h2>{w.name.toUpperCase()}<span>OPEN</span></h2><p>{w.difficulty}<br/>{w.rewards}</p><div className="brief-details"><span><Flag size={13}/> {world==='dbms'?`${universe.history.filter(h=>/^dbms:(primary|index|join)$/.test(h.id)).length} / 3`:`${topicCount} / ${sitesFor(world).length}`} missions</span><span><Package size={13}/> Shared gear</span></div><button className="text-button" onClick={()=>setPanel('help')}>View mission briefing <ArrowRight size={15}/></button></div><div className="brief-footer"><span className="live-dot"/> YOUR PROGRESS SAVES ON THIS DEVICE</div></aside>
-    </main>
-    <footer className="lobby-footer"><div className="world-selection">{(Object.keys(WORLDS) as WorldId[]).map((id,i)=><button key={id} aria-pressed={world===id} className={`world-card ${world===id?'selected':''}`} onClick={()=>selectWorld(id)}>{id==='dbms'?<Database size={23}/>:id==='dsa'?<Code2 size={23}/>:<Cpu size={23}/>}<span><small>0{i+1} · {WORLDS[id].difficulty.toUpperCase()}</small><strong>{WORLDS[id].name}</strong><small>{id==='dbms'?'Keys · Joins · Indexes':`${sitesFor(id).filter(site=>universe.puzzles[site.id]?.done).length} / ${sitesFor(id).length} topics complete`}</small></span>{world===id&&<Check size={15}/>}</button>)}</div><div className="launch-area"><span><i/> SOLO EXPEDITION <b>{mode==='combat'?'COMBAT OPERATIONS':'LEARNING WORLD'}</b></span><button className="start-button" onClick={()=>start(false,mode)}>{hasSave?'CONTINUE EXPEDITION':'START GAME'}<ArrowRight size={23}/></button>{hasSave&&<button className="new-game" onClick={()=>{if(world!=='dbms'||window.confirm('Restart this expedition? Its current mission and inventory save will be replaced.'))start(true,mode);}}>{world==='dbms'?'Start a new expedition':'Return to landing zone'}</button>}</div></footer>
-    <div className="lobby-bottom"><span><span className="live-dot"/> LOCAL SESSION READY <i/> CODEVERSE</span><button onClick={toggleMute}>{muted?<VolumeX size={14}/>:<Volume2 size={14}/>} {muted?'SOUND OFF':'SOUND ON'}</button><button onClick={()=>setPanel('help')}><HelpCircle size={14}/> HOW TO PLAY</button></div>
-  </div>;
-}
+export function Lobby(){return <Classroom brand={<Brand/>}/>;}
 
 export function MiniMap({large=false}:{large?:boolean}){
   const p=useGame(s=>s.position),solved=useGame(s=>s.solved),mode=useGame(s=>s.mode);

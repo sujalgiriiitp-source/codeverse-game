@@ -1,0 +1,199 @@
+.screen-lobby .lobby-scene:after {
+  background:linear-gradient(180deg,#061219cf,transparent 23%,transparent 64%,#07151bf7),
+    linear-gradient(90deg,#07191bd4,transparent 44%,transparent 58%,#07191b90);
+}
+.classroom {
+  --edge:clamp(16px,3.8vw,72px);
+  position:absolute; inset:0; overflow:auto; display:flex; flex-direction:column;
+  padding:max(8px,env(safe-area-inset-top)) max(var(--edge),env(safe-area-inset-right))
+    max(4px,env(safe-area-inset-bottom)) max(var(--edge),env(safe-area-inset-left));
+  color:#f6fbf7; font-weight:600;
+}
+.classroom :is(header,nav,footer,.cv-base,.cv-launch,.cv-zones),.cv-actions,.cv-row,.cv-banner {
+  display:flex; align-items:center; gap:8px;
+}
+.classroom header { min-height:68px; border-bottom:1px solid #e2fef536; }
+.classroom nav { margin-inline:auto; }
+.classroom button,.cv-sheet button {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; line-height:1.2;
+  min-height:44px; padding:8px 13px; font-weight:700; font-size:14px; border-radius:5px;
+}
+.classroom button svg { width:18px; height:18px; }
+.classroom :is(header,.cv-base) button {color:#f3fcf7; text-shadow:0 1px 4px #001015;}
+.classroom .online-entry {color:#b1f5e2; font-size:12px; border-color:#a6dbc975; background:#112c31cf;}
+.classroom main {flex:1 0 auto; display:flex; align-items:center; justify-content:space-between; gap:16px; padding-block:22px;}
+.cv-learning {width:clamp(278px,27vw,380px);}
+.cv-daily,.classroom aside {
+  background:linear-gradient(128deg,#122b30f5,#091c24ed);
+  border:1px solid #8aa79e57; border-radius:8px; padding:clamp(14px,1.5vw,24px); box-shadow:0 10px 24px #09151626;
+}
+.cv-daily {border-top:3px solid #ccef82;}
+.cv-daily h1 {font-size:clamp(24px,2.35vw,38px); line-height:1.05; margin:9px 0; letter-spacing:-.02em; text-wrap:balance;}
+.cv-daily p {color:#d1e6e1; line-height:1.42; font-weight:500; font-size:15px; margin-bottom:16px;}
+.classroom small,.cv-sheet small {display:block; font-size:11px; font-weight:700; letter-spacing:1.4px; color:#c6efa1;}
+.cv-actions {flex-wrap:wrap;}
+.cv-actions button,.cv-sheet button,.classroom .cv-drop {
+  color:#e1f7f3; background:#203d45; border:1px solid #c6f6db40;
+}
+.cv-daily button {flex:1; padding-inline:5px; white-space:nowrap;}
+.classroom .mode-switch {
+  width:100%; display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:12px 0 0; padding:0; border:0; background:none;
+}
+.classroom .mode-switch button,.classroom .world-card {
+  background:#10232dee; color:#d3e6e1; font-size:12px; border:1px solid #aacfc238; gap:9px; padding:10px;
+  min-width:0; text-align:left; justify-content:flex-start; letter-spacing:.45px;
+}
+.classroom .mode-switch button>svg:first-child {visibility:visible; display:block;}
+.classroom .mode-switch button {min-height:57px;}
+.classroom .mode-switch button[aria-pressed=true],.classroom .world-card[aria-pressed=true],.cv-sheet button[aria-pressed=true] {
+  color:#daff88; border-color:#cbf578; background:linear-gradient(110deg,#344d35,#192e2d);
+  box-shadow:inset 3px 0 #cff575;
+}
+.classroom aside {width:clamp(226px,20vw,294px); padding:8px; display:grid; gap:5px;}
+.classroom aside button {justify-content:flex-start; text-align:left; padding:12px; background:#ffffff09; min-width:0;}
+.classroom aside button>span {flex:1; min-width:0;}
+.classroom aside svg {color:#adf2da;}
+.classroom aside .cv-pass svg,.classroom .cv-pass small {color:#ffda95;}
+.classroom aside strong {font-size:17px; overflow-wrap:anywhere;}
+.classroom aside small {font-size:12px; color:#b9d6d4; margin-top:3px; letter-spacing:.25px; overflow-wrap:anywhere;}
+.classroom .cv-profile {padding:0;}
+.cv-peers {padding:0 8px;}
+.cv-peers span {display:flex; justify-content:space-between; align-items:center; gap:6px; margin-block:7px; font-size:12px;}
+.cv-peers span strong {font-size:13px;}
+.classroom footer {justify-content:space-between; gap:16px;}
+.classroom .world-card {
+  display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+  height:64px; width:clamp(132px,13vw,215px); gap:4px; padding-inline:16px;
+}
+.classroom .world-card strong {font-size:16px; color:inherit;}
+.classroom .world-card small {font-size:10px; color:#b9d6d4;}
+.classroom .cv-launch button {min-height:62px;}
+.classroom .start-button,.cv-sheet .cv-bright {
+  background:linear-gradient(115deg,#dfff97,#b8ef61); color:#122428; border:0; font-weight:800;
+}
+.classroom .start-button {
+  width:clamp(184px,20vw,325px); height:auto; font-size:clamp(16px,1.42vw,23px); letter-spacing:.4px;
+  clip-path:polygon(5% 0,100% 0,100% 85%,95% 100%,0 100%,0 15%); box-shadow:none;
+}
+.classroom .cv-base {justify-content:flex-end; padding-top:3px;}
+.classroom .cv-base button {color:#c4dbd8; font-size:13px; padding:5px;}
+.classroom button:not(:disabled):hover,.cv-sheet button:not(:disabled):hover {background-color:#346267; border-color:#cff390;}
+.classroom button:focus-visible,.cv-sheet button:focus-visible {outline:3px solid white; outline-offset:-4px; box-shadow:inset 0 0 0 5px #224842;}
+.cv-sheet {padding:clamp(16px,3vw,32px); line-height:1.45; overflow-wrap:anywhere;}
+.cv-sheet h2 {font-size:clamp(23px,3vw,35px); margin:4px 0 14px;}
+.cv-sheet p,.cv-sheet .cv-actions {margin-block:16px; color:#cfdfdc;}
+.cv-sheet p strong {color:#e3ffc4;}
+.cv-sheet .cv-actions {align-items:flex-end;}
+.cv-sheet input,.cv-sheet code {
+  background:#071b23; color:#dbfff1; display:block; letter-spacing:2px; user-select:text;
+  font:bold 18px monospace; border:1px solid #97c7b4; border-radius:4px; padding:10px; width:146px; text-transform:uppercase;
+}
+.cv-sheet+.alert,.cv-sheet+[role=alert] {padding:12px 24px; color:#ffce96; background:#352421;}
+.cv-row {justify-content:space-between; border-bottom:1px solid #91acac47; min-height:45px;}
+.cv-row span {white-space:nowrap;}
+.cv-map {display:grid; grid-template-columns:minmax(0,1fr) minmax(215px,.95fr); gap:14px;}
+.cv-map svg {width:100%; max-height:min(392px,52dvh); align-self:center;}
+.cv-map div {display:grid; gap:4px; overflow:auto; max-height:min(392px,52dvh);}
+.cv-map button {text-align:left; justify-content:flex-start;}
+.cv-banner,.cv-name {background:#12232b; padding:12px; border-radius:5px;}
+.cv-banner {margin-top:8px; min-height:72px;}
+.cv-banner span {flex:1;}
+.cv-sheet .cv-banner small,.classroom .cv-name small {color:#e8f5ef; letter-spacing:.4px;}
+.cv-banner b {display:flex; align-items:center; font-size:13px; gap:4px;}
+.cv-banner strong {display:block; font-size:17px;}
+.cv-name {display:block; width:100%;}
+.sun {--ink:#8c581f;--pin:#ffdc93}
+.circuit {--ink:#116352;--pin:#8bffdc}
+.tide {--ink:#135683;--pin:#92e0ff}
+.violet {--ink:#564082;--pin:#d4b6ff}
+.ember {--ink:#963d39;--pin:#ffca9d}
+.cv-name:is(.sun,.circuit,.tide,.violet,.ember),.cv-banner {
+  border-inline-start:4px solid var(--pin);
+  background:linear-gradient(112deg,var(--ink),transparent 82%),repeating-linear-gradient(125deg,#14272e 0 18px,#293c43 18px 21px,#112028 21px 40px);
+}
+.cv-pass progress,.cv-sheet progress {width:100%; height:7px; accent-color:#dcff88; margin-top:6px; display:block;}
+@media(max-width:995px),(max-height:650px) {
+  .classroom {--edge:14px;}
+  .classroom header {min-height:48px;}
+  .classroom header button {padding:7px; min-width:42px;}
+  .classroom nav span,.classroom .brand small {display:none;}
+  .classroom .world-card {width:119px; padding-inline:9px; height:53px;}
+  .classroom .world-card strong {font-size:14px;}
+  .classroom .cv-launch button {min-height:53px;}
+  .classroom main {padding-block:9px;}
+  .classroom aside {width:201px;}
+  .cv-learning {width:255px;}
+  .cv-daily {padding:12px;}
+  .cv-daily p {font-size:14px; margin-bottom:9px;}
+  .classroom .mode-switch button {font-size:11px; padding:6px; min-height:45px; gap:5px;}
+  .classroom .mode-switch {margin-top:6px;}
+  .cv-daily h1 {font-size:22px;}
+}
+@media(max-width:760px),(max-height:550px) {
+  .classroom {--edge:10px;}
+  .classroom header,.classroom nav,.classroom footer,.classroom .cv-zones,.classroom .cv-launch {gap:4px;}
+  .classroom .brand>span,.classroom .world-card small,.classroom .cv-peers {display:none;}
+  .classroom .brand-mark {width:32px; height:32px;}
+  .classroom .online-entry {font-size:10px; letter-spacing:.25px; padding:6px;}
+  .classroom header button {min-width:38px; padding:4px;}
+  .classroom .world-card {width:auto; flex:1; height:auto; min-height:45px; padding:5px; align-items:center; text-align:center;}
+  .classroom .cv-zones {flex:1;}
+  .classroom .cv-launch button {min-height:45px; padding:5px 10px;}
+  .classroom .start-button {width:150px; font-size:14px;}
+  .cv-daily p,.classroom .mode-switch button>svg:first-child {display:none;}
+  .classroom .cv-base {justify-content:center;}
+  .classroom .cv-base button {font-size:12px; min-height:38px;}
+  .classroom .mode-switch button {justify-content:center; text-align:center;}
+  .classroom aside {width:177px;}
+  .classroom aside button {padding:7px;}
+  .classroom aside strong {font-size:15px;}
+  .cv-learning {width:228px;}
+  .cv-daily {padding:8px;}
+  .cv-daily h1 {font-size:18px; margin:5px 0;}
+  .cv-daily small {font-size:10px;}
+  .cv-daily button {font-size:13px; padding:5px;}
+}
+@media(max-width:700px) and (orientation:portrait) {
+  .classroom main {flex-direction:column-reverse; align-items:stretch; justify-content:space-between; gap:clamp(72px,23dvh,245px);}
+  .classroom aside {width:100%; display:flex; flex-wrap:wrap; gap:5px; padding:0; background:none; border:none; box-shadow:none;}
+  .classroom aside button {flex:1; background:#0c212bfa; padding:9px;}
+  .classroom .cv-profile {flex:1 1 100%; min-height:30px;}
+  .classroom .cv-name {display:flex; justify-content:space-between; align-items:center; gap:6px; padding:7px 10px;}
+  .classroom .cv-name small {margin:0;}
+  .cv-learning {width:100%;}
+  .cv-daily {padding:12px;}
+  .cv-daily h1 {font-size:22px; margin-bottom:9px;}
+  .classroom footer {flex-direction:column; align-items:stretch; gap:7px;}
+  .classroom .cv-launch button {flex:1; min-height:50px;}
+  .classroom .cv-launch .start-button {flex:1.5;}
+  .classroom .cv-base {flex-wrap:wrap; gap:0;}
+  .classroom .mode-switch button {letter-spacing:0;}
+  .cv-map {grid-template-columns:100%; gap:6px;}
+  .cv-map svg {max-height:35dvh;}
+  .cv-map div {max-height:148px;}
+}
+@media(max-height:450px) and (orientation:landscape) {
+  .classroom {padding-top:env(safe-area-inset-top);}
+  .classroom .cv-base button {min-height:30px;}
+  .classroom .mode-switch button,.classroom .cv-daily button {min-height:40px;}
+  .classroom .cv-launch .start-button {width:130px;}
+  .cv-daily h1 {font-size:17px;}
+  .classroom .cv-base {padding:0;}
+  .classroom main {padding-block:6px;}
+}
+@media(prefers-reduced-motion:reduce) {
+  .classroom *,.cv-sheet * {transition:none!important; animation:none!important;}
+}
+@media(max-width:700px) and (orientation:portrait) {
+  .classroom footer {justify-content:center;}
+  .classroom .cv-zones,.classroom .cv-launch {width:100%;}
+  .classroom .cv-name {min-height:40px;}
+  .classroom .cv-profile {min-height:44px;}
+}
+@media(max-width:370px) {
+  .classroom aside strong {font-size:13px;}
+  .classroom .online-entry {max-width:86px;}
+}
+.screen-lobby .dialog:has(.cv-sheet) .dialog-header .eyebrow {font-size:12px; letter-spacing:1px;}
+.cv-sheet .cv-insignia {color:var(--pin); padding-inline-start:6px; border-left:3px solid currentColor;}
+.classroom [role=alert] {padding:8px; color:#ffe6c0; background:#3c2e1a; overflow-wrap:anywhere;}

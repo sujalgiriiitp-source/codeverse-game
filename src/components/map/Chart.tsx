@@ -3,7 +3,7 @@ import {projection, SIZE, type View, type Point} from '../../game/map/projection
 import type {Region} from '../../game/map/places';
 import type {Survey} from './useSurvey';
 
-const Ground = memo(function Ground({map, view}: {map: Region; view: View}) {
+export const Ground = memo(function Ground({map, view}: {map: Region; view: View}) {
   const id = useId();
   const p = projection(map.bounds, view);
   const step = 5 * p.scale;

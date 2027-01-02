@@ -1,3 +1,5 @@
+import {Studio} from './lobby/Studio';
+import {DROP_HEIGHT} from '../game/lobby/drop';
 import {facing} from '../game/map/navigation';
 import {Grade} from './environment/Grade';
 import {Particles} from './environment/Volume';
@@ -20,7 +22,7 @@ import {useArenaView} from '../network/arena-ui';
 import {Component,Suspense,lazy,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import type {ReactNode} from 'react';
 import {Canvas,useFrame,useThree} from '@react-three/fiber';
-import {Sparkles, useProgress} from '@react-three/drei';
+import {useProgress} from '@react-three/drei';
 import {Vector3} from 'three';
 import {togglePerformanceHud,useControls} from '../game/controlSettings';
 import {LiveMeter,useLiveMeter} from '../game/liveMeter';
@@ -34,7 +36,7 @@ import {AdaptiveQuality, renderDpr} from '../game/adaptiveQuality';
 import {performanceCheck,useGraphics,useSceneMeter} from '../game/graphicsSettings';
 import {SPAWN} from '../game/world';
 import {Character} from './Character';
-import {City,Skyline} from './World';
+import {City} from './World';
 import {playTone} from '../game/audio';
 import {CombatWorld} from './CombatWorld';
 import {terrainHeight,towerLiftHeight} from '../game/universe/surfaces';
@@ -42,7 +44,7 @@ import {worldColliders} from '../game/universe/worlds';
 import {useMultiplayer} from '../network/state';
 import {realtime} from '../network/client';
 import {NetworkWorld,LobbyTeammates} from './multiplayer/NetworkWorld';
-import {Atmosphere,LaunchGate} from './Atmosphere';
+import {Atmosphere} from './Atmosphere';
 import {WORLDS} from '../game/universe/worlds';
 import {NEXUS_WALLS,nexusRoom} from '../game/nexus';
 import {NexusWorld} from './social/NexusWorld';
@@ -147,7 +149,12 @@ function Player(){
   const target=useMemo(()=>new Vector3(),[]),desired=useMemo(()=>new Vector3(),[]);
   useLayoutEffect(()=>{
     const spawn=useGame.getState().position;
-    body.current=spawnBody(spawn);ads.current=0;input.reset();input.yaw=0;input.pitch=mode==='combat'?.08:world==='dbms'?.025:.25;input.zoom=useCameraPreferences.getState().distance;
+    body.current=spawnBody(spawn);
+    if(useGame.getState().arrival&&spawn[1]>10){
+      body.current.grounded=false;
+      body.current.dropFloor=terrainHeight(world,spawn[0],spawn[2]);
+    }
+    ads.current=0;input.reset();input.yaw=0;input.pitch=mode==='combat'?.08:world==='dbms'?.025:.25;input.zoom=useCameraPreferences.getState().distance;
     camera.position.set(spawn[0],spawn[1]+4,spawn[2]+6);
   },[session,camera,mode,world]);
   useEffect(()=>{
@@ -232,6 +239,11 @@ function Player(){
     desired.set(p[0]+Math.sin(input.yaw)*zoom*Math.cos(input.pitch)+Math.cos(input.yaw)*shoulder,
       p[1]+height+Math.sin(input.pitch)*zoom,
       p[2]+Math.cos(input.yaw)*zoom*Math.cos(input.pitch)-Math.sin(input.yaw)*shoulder);
+    if(body.current.dropFloor!==undefined&&!prefs.reducedMotion&&!sight){
+      const lift=Math.min(1,Math.max(0,(p[1]-body.current.dropFloor)/DROP_HEIGHT));
+      desired.y+=lift*6;
+      target.y-=lift*3;
+    }
     const walls=nexusRoom(realtime.room)?NEXUS_WALLS:realtime.snapshot?.championship?.mode==='coding'?championshipColliders(realtime.snapshot.championship.routeOpen):adventureBridge.walls()??(arena?arenaWalls():realtime.room?worldColliders(s.world,['primary','array','linked'],mode==='combat'):localWalls);
     desired.fromArray(safeCamera(target.toArray(),desired.toArray(),walls));camera.position.lerp(desired,1-Math.exp(-delta*12));
     camera.position.fromArray(safeCamera(target.toArray(),camera.position.toArray(),walls));camera.position.y=Math.max(terrainHeight(s.world,camera.position.x,camera.position.z)+.5,camera.position.y);
@@ -261,26 +273,17 @@ function Player(){
   return dead?null:<><Character body={body} avatar={avatar}/>{!nexusRoom(realtime.room)&&<CombatWorld body={body}/>}</>;
 }
 function LobbyWorld(){
-  const world=useGame(s=>s.world),accent=WORLDS[world].color;
   const avatar=useMultiplayer(s=>s.profile?.avatar);
-  useFrame(({camera,clock,size})=>{
-    const t=useCameraPreferences.getState().reducedMotion?0:clock.elapsedTime;
-    const phone=size.width<=800&&size.height>size.width;
-    const x=phone?.77:1;
-    camera.position.set(x+Math.sin(t*.25)*.14,1.56,phone?6.2:4.95);
-    camera.lookAt(phone?1-Math.min(.98,size.width/size.height*1.55):1,phone?1.1:1.02,0);
+  useFrame(({camera,size})=>{
+    const portrait=size.width<size.height;
+    const phone=portrait&&size.width<=700;
+    camera.position.set(.12,1.43,phone?7.65:size.height<=450?4.85:4.24);
+    camera.lookAt(0,phone?.19:1.09,0);
   });
   return <>
-    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.2,0]} receiveShadow><planeGeometry args={[200,200]}/><meshStandardMaterial color="#112536" metalness={.45} roughness={.6}/></mesh>
-    <group position={[1,0,0]}>
-      <mesh position={[0,-.09,0]} receiveShadow><cylinderGeometry args={[1.7,1.9,.18,64]}/><meshStandardMaterial color="#31454a" metalness={.65} roughness={.3}/></mesh>
-      <mesh position={[0,.015,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[1.62,1.67,64]}/><meshBasicMaterial color={accent} side={2}/></mesh>
-      <mesh position={[0,.02,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[1.15,1.16,64]}/><meshBasicMaterial color="#647d74" side={2}/></mesh>
-      <Character lobby avatar={avatar}/>
-    </group>
-    <LaunchGate world={world}/>
-    <LobbyTeammates/><Skyline lobby/>
-    <Sparkles count={35} size={1.7} scale={[20,9,18]} position={[0,3,-5]} color="#c7e9bc" speed={.15}/>
+    <Studio/>
+    <Character lobby avatar={avatar}/>
+    <LobbyTeammates/>
   </>;
 }
 export function GameScene(){
@@ -352,7 +355,7 @@ export function GameScene(){
   return <div className={`scene ${screen==='lobby'?'lobby-scene':''}`}>
     <SceneBoundary><Canvas shadows={profiles[quality].shadows?'soft':false} dpr={renderDpr(quality, globalThis.devicePixelRatio)} camera={{position:[4.4,2.8,7.8],fov:48,near:.1,far:160}} gl={renderer} onCreated={({gl})=>{gl.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();input.reset();useGame.getState().setPaused(true);});gl.domElement.setAttribute('aria-label','CodeVerse interactive 3D world');gl.domElement.addEventListener('webglcontextlost',()=>setLost(true));gl.domElement.addEventListener('webglcontextrestored',()=>setLost(false));}}>
       {sky?<Sky world={nexus?'nexus':world}/>:<color attach="background" args={[nexus?'#0c1427':world==='os'?'#070d21':world==='dsa'?'#102723':'#15252d']}/>}<fog attach="fog" args={[nexus?'#0c1427':world==='os'?'#070d21':world==='dsa'?'#102723':city?'#abbbc6':'#315468',city?13:22,city?81:92]}/>
-      {!sky&&!nexus&&!arena&&<Atmosphere world={world}/>}<Daylight key={city?'street':'zone'} city={city}/>
+      {screen!=='lobby'&&!sky&&!nexus&&!arena&&<Atmosphere world={world}/>}<Daylight key={city?'street':'zone'} city={city}/>
       <Suspense fallback={null}>{screen==='lobby'?<LobbyWorld/>:<>{nexus?<NexusWorld/>:arena?<ArenaWorld/>:world==='dbms'?<City adventure={story}/>:world==='dsa'?<DSAForest/>:<OSStation/>}{!nexus&&<>{!realtime.snapshot?.championship&&<LearningWorld/>}<ChampionshipWorld/><AdventureWorld/></>}<Player/><NetworkWorld/>
         {!arena&&<><Particles city={city}/><Grade city={city}/></>}
         {!lost && <FrameMonitor scene={scene} key={`${session}-${world}-${auto}`}/>}</>}</Suspense>

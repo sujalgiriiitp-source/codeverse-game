@@ -73,7 +73,7 @@ interface State {
   health:number;shield:number;boostUntil:number;activeChallenge:MissionId|null;feedback:string;answerCorrect:boolean;
   terminalPing:MissionId|null;
   selectedAnswer:number|null;hintVisible:boolean;paused:boolean;toast:{message:string;at:number}|null;
-  muted:boolean;hasSave:boolean;session:number;
+  muted:boolean;hasSave:boolean;session:number;arrival?:string;
   start:(fresh?:boolean,mode?:GameMode)=>void;toLobby:()=>void;setMode:(mode:GameMode)=>void;setDifficulty:(d:Difficulty)=>void;
   setPanel:(p:Panel)=>void;setPaused:(p:boolean)=>void;updatePosition:(p:V3)=>void;interact:()=>void;pickup:(id:string)=>boolean;
   openChallenge:(id:MissionId)=>void;chooseAnswer:(i:number)=>void;submitAnswer:()=>void;closeChallenge:()=>void;
@@ -104,7 +104,7 @@ export const useGame=create<State>((set,get)=>({
     const spawn=snapshot&&!fresh?snapshot.position:SPAWN;c.player.position=[...spawn];
     c.player.health=snapshot&&!fresh?Math.max(30,snapshot.health):100;
     for(const e of c.enemies)if(snapshot?.killed.includes(e.id)){e.state='dead';e.health=0;}
-    set({screen:'playing',mode,combat:c,position:[...spawn],inventory:{...s.inventory,...u.gear?.inventory},collected:snapshot?.collected??[],solved:[],
+    set({screen:'playing',arrival:undefined,mode,combat:c,position:[...spawn],inventory:{...s.inventory,...u.gear?.inventory},collected:snapshot?.collected??[],solved:[],
       activePuzzle:null,activeChallenge:null,panel:null,paused:false,health:c.player.health,shield:c.player.shield,boostUntil:0,combatCompleted:0,lastCombatEvent:0,combatRevision:0,session:s.session+1});
     s.notify(`${WORLDS[s.world].name} · Follow the direction marker to your next objective.`);get().save();
   },
@@ -135,12 +135,12 @@ export const useGame=create<State>((set,get)=>({
     set({activePuzzle:null,mode,combat,combatRevision:0,combatCompleted:combat.operations.filter(o=>o.status==='complete').length,lastCombatEvent:0,
       screen:'playing',panel:null,paused:false,position:mode==='combat'?[...combat.player.position]:[...SPAWN],activeChallenge:null,
       solved:saved?.solved??[],collected:saved?.collected??[],inventory:!fresh&&get().universe.gear?{...get().universe.gear!.inventory}:saved?.inventory??emptyInventory(),health:100,shield:mode==='learning'?(saved?.shield??0):combat.player.shield,boostUntil:0,
-      terminalPing:null,session:get().session+1,feedback:'',toast:{message:mode==='combat'?combat.player.owned.length?'Combat checkpoint restored.':'Press E or tap Interact to collect your blaster.':'Welcome to DBMS City. Find loot, then follow the green beacon.',at:Date.now()}});
+      terminalPing:null,arrival:undefined,session:get().session+1,feedback:'',toast:{message:mode==='combat'?combat.player.owned.length?'Combat checkpoint restored.':'Press E or tap Interact to collect your blaster.':'Welcome to DBMS City. Find loot, then follow the green beacon.',at:Date.now()}});
     get().save();
   },
   setMode:(mode)=>{if(get().screen!=='lobby')return;const saved=mode==='combat'?readCombatSave():readSave();set({mode,hasSave:get().world==='dbms'?!!saved:!!get().universe.snapshots[get().world],solved:saved?.solved??[],collected:saved?.collected??[],inventory:saved?.inventory??emptyInventory()});},
   setDifficulty:(difficulty)=>{if(get().screen==='lobby')set({difficulty});},
-  toLobby:()=>{if(adventureBridge.active()){adventureBridge.leave();return;}if(onlineBridge.isActive()){onlineBridge.leave();return;}get().save();set({screen:'lobby',panel:null,paused:false,activeChallenge:null,activePuzzle:null});},
+  toLobby:()=>{if(adventureBridge.active()){adventureBridge.leave();return;}if(onlineBridge.isActive()){onlineBridge.leave();return;}get().save();set({screen:'lobby',arrival:undefined,panel:null,paused:false,activeChallenge:null,activePuzzle:null});},
   setPanel:(panel)=>set({panel}),setPaused:(paused)=>set({paused}),updatePosition:(position)=>{if(get().mode==='combat')get().combat.player.position=[...position];set({position});},
   notify:(message)=>set({toast:{message,at:Date.now()}}),
   pickup:(id)=>{

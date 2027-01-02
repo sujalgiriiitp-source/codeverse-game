@@ -12,7 +12,8 @@ export async function openDatabase(url?:string,dataDir?:string,options:{schema?:
  const {schema,seedAccountSchema}=options;
  if(schema&&!/^[a-z][a-z0-9_]{0,49}$/.test(schema))throw Error('Invalid database schema.');
  if(seedAccountSchema&&(!schema||schema===seedAccountSchema||!/^[a-z][a-z0-9_]{0,49}$/.test(seedAccountSchema)))throw Error('Account seed requires a distinct validated target schema.');
- const migrations=[[1,migration],[2,arenaMigration],[3,learningMigration],[4,adventureMigration],[5,championshipMigration],[6,bridgeMigration]] as const;
+ const classroomMigration=await readFile(resolve('server/migrations/007_classroom.sql'),'utf8');
+ const migrations=[[1,migration],[2,arenaMigration],[3,learningMigration],[4,adventureMigration],[5,championshipMigration],[6,bridgeMigration],[7,classroomMigration]] as const;
  if(url){
   const guarded=isGuardedStagingSchema(schema);
   if(guarded&&(seedAccountSchema||new URL(url).searchParams.has('options')))throw Error((schema===PHASE9_SCHEMA?'Phase 9':'Phase 10')+' staging forbids account seeding and PostgreSQL option overrides.');
